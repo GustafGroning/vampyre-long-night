@@ -12,10 +12,12 @@ import {
   compareIds,
   createRng,
   deriveSeed,
+  learnArtifactHolder,
   minionUpkeep,
   actionOrigin,
   observerGroups,
   sortedIds,
+  sortedValues,
   type Content,
   type GameState,
   type Minion,
@@ -106,7 +108,7 @@ export function resolveRound(
   seed: string,
   opts: ResolveOptions,
 ): RoundResult {
-  if (state.phase !== 'submission') throw new Error(`Kan inte lösa ronden i fas ${state.phase}`);
+  if (state.phase !== 'submission') throw new Error(`Cannot resolve the round in phase ${state.phase}`);
   const res: RoundResolution = {
     status: 'running',
     round: state.round,
@@ -133,16 +135,16 @@ export function continueResolution(
   answers: InterruptAnswer[],
   opts: ResolveOptions,
 ): RoundResult {
-  if (resolution.status !== 'suspended') throw new Error('Upplösningen är inte pausad');
+  if (resolution.status !== 'suspended') throw new Error('The resolution is not paused');
   const res = clone(resolution);
   const registry = opts.registry ?? ACTION_CATALOG;
   for (const answer of answers) {
     const i = res.pendingInterrupts.findIndex((it) => it.id === answer.interruptId);
-    if (i < 0) throw new Error(`Okänd eller redan besvarad interrupt ${answer.interruptId}`);
+    if (i < 0) throw new Error(`Unknown or already answered interrupt ${answer.interruptId}`);
     const [interrupt] = res.pendingInterrupts.splice(i, 1);
     const entry = res.entries[interrupt!.entryId]!;
     const def = registry[entry.action.actionId];
-    if (!def?.resume) throw new Error(`${entry.action.actionId} kan inte återupptas`);
+    if (!def?.resume) throw new Error(`${entry.action.actionId} cannot be resumed`);
     emit(res, '3a_actions', 'interrupt_answered', { interruptId: interrupt!.id }, entry.playerId, entry.id);
     const ctx = makeActionContext(res, entry, registry, opts.content, '3a_actions');
     applyOutcome(res, entry, def.resume(ctx.ctx, clone(answer.result)), '3a_actions');
@@ -281,7 +283,7 @@ function payActions(
       locked: false,
       updatedAt: 0,
     };
-    if (submission.playerId !== pid) throw new Error(`Lista för ${pid} har playerId ${submission.playerId}`);
+    if (submission.playerId !== pid) throw new Error(`List for ${pid} has playerId ${submission.playerId}`);
     const norm = normalizeSubmission(state, submission, { registry, content, schemeActions: scheme[pid] ?? 0 });
     const rejected = new Map(norm.rejected.map((r) => [r.index, r.reason]));
 
@@ -423,15 +425,15 @@ function makeActionContext(
 /** Varför en entry inte kan lösas just nu, eller null. Kostnaden återbetalas då (C11). */
 function blockedReason(res: RoundResolution, entry: EntryRecord, registry: ActionRegistry): string | null {
   const player = res.state.players[entry.playerId];
-  if (!player) return 'Spelaren finns inte längre';
+  if (!player) return 'The player no longer exists';
   const def = registry[entry.action.actionId]!;
   if (entry.action.performer.kind === 'vampire') {
-    if (player.status === 'burned') return 'Vampyren är bränd';
-    if (player.status === 'torpor' && !def.allowedInTorpor) return 'Vampyren är i torpor';
+    if (player.status === 'burned') return 'The vampire is burned';
+    if (player.status === 'torpor' && !def.allowedInTorpor) return 'The vampire is in torpor';
   } else {
     const minion = res.state.minions[entry.action.performer.minionId];
-    if (!minion) return 'Minionen finns inte längre';
-    if (minion.owner.kind !== 'player' || minion.owner.id !== entry.playerId) return 'Minionen har bytt ägare';
+    if (!minion) return 'The minion no longer exists';
+    if (minion.owner.kind !== 'player' || minion.owner.id !== entry.playerId) return 'The minion has changed owner';
     if (minionIsResting(minion, res.state.round)) return 'The minion used Hide and Spy last round and cannot act';
   }
   return null;
@@ -473,6 +475,7 @@ function observeAction(res: RoundResolution, entry: EntryRecord, def: ActionDefi
       entry.action.performer.kind === 'vampire' ? partnerInCrimeBonus(state, content, res.scratch, entry.playerId) : 0,
   };
   const groups = observerGroups(state, content, observed);
+  revealArtifactUse(res, entry, def, groups);
   const performer: { [key: string]: Json } =
     entry.action.performer.kind === 'vampire'
       ? { kind: 'vampire', playerId: entry.playerId }
@@ -501,6 +504,32 @@ function observeAction(res: RoundResolution, entry: EntryRecord, def: ActionDefi
   }
   if (groups.targetOnly.length > 0) {
     emit(res, phase, 'action_observed', data(false), undefined, undefined, { kind: 'players', ids: groups.targetOnly });
+  }
+}
+
+/**
+ * Den som ser en artefaktaktion vet att utföraren har artefakten ("Or you make
+ * actions that reveal it", 2.0 Possession; V21). Undetectable-aktioner har inga
+ * observatörer och avslöjar därför inget. Har utföraren flera exemplar av samma
+ * artefakt räknas det med lägst id.
+ */
+function revealArtifactUse(
+  res: RoundResolution,
+  entry: EntryRecord,
+  def: ActionDefinition,
+  groups: ReturnType<typeof observerGroups>,
+): void {
+  const key = def.category === 'artifact' ? def.requires?.artifact : undefined;
+  if (!key || entry.action.performer.kind !== 'vampire') return;
+  const state = res.state;
+  const held = sortedValues(state.artifacts as GameState['artifacts']).find(
+    (a) => a.definition === key && a.holder.kind === 'player' && a.holder.id === entry.playerId,
+  );
+  if (!held) return;
+  const observers =
+    groups.kind === 'public' ? sortedIds(state.players as GameState['players']) : [...groups.located, ...groups.targetOnly];
+  for (const pid of observers) {
+    if (pid !== entry.playerId) learnArtifactHolder(state, pid as PlayerId, held.id, def.id);
   }
 }
 
