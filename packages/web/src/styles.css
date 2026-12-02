@@ -220,3 +220,34 @@ body { margin: 0; background: var(--bg); }
 .debate.past { padding: 8px 12px; margin-bottom: 8px; }
 .debate.past summary { cursor: pointer; }
 .debate.past .debate-options { margin-top: 8px; }
+
+/* Chattar */
+.tab { position: relative; }
+.tab-badge { position: absolute; top: 2px; right: 2px; min-width: 1.2em; padding: 0 4px; border-radius: 999px; background: var(--error); color: #fff; font-size: .7rem; line-height: 1.2em; }
+.chat-tab { height: 100%; }
+.chat { display: grid; grid-template-columns: minmax(200px, 280px) 1fr; gap: 12px; height: 100%; min-height: 400px; padding: 12px; box-sizing: border-box; }
+.chat-list { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.chat-list ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.chat-item { display: grid; grid-template-columns: 1fr auto; width: 100%; text-align: left; padding: 6px 8px; border: 1px solid #aaa; background: #fff; cursor: pointer; font: inherit; }
+.chat-item.active { outline: 2px solid var(--panel-dark); }
+.chat-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-kind { grid-column: 1; color: var(--muted); font-size: .8rem; }
+.chat-unread { grid-column: 2; grid-row: 1 / span 2; align-self: center; background: var(--error); color: #fff; border-radius: 999px; padding: 0 6px; font-size: .8rem; }
+.chat-note { color: var(--muted); font-size: .85rem; margin: 0; }
+.chat-main { display: flex; flex-direction: column; min-height: 0; }
+.chat-channel { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+.chat-channel h2 { margin: 0; }
+.chat-members { color: var(--muted); margin: 2px 0 8px; }
+.chat-messages { list-style: none; margin: 0; padding: 0; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.chat-message { background: #fff; padding: 6px 10px; border-radius: 6px; max-width: 80%; }
+.chat-message.mine { align-self: flex-end; background: var(--banner); }
+.chat-message p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-author { font-weight: 600; }
+.chat-message time { color: var(--muted); font-size: .8rem; }
+.chat-compose { display: flex; gap: 8px; margin-top: 8px; }
+.chat-compose textarea { flex: 1; min-height: 3em; font: inherit; }
+.chat-new fieldset { display: flex; flex-direction: column; gap: 4px; }
+.chat-new { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.chat-empty { color: var(--muted); }
+.gm-chats { height: calc(100vh - 60px); }
+@media (max-width: 700px) { .chat { grid-template-columns: 1fr; } }

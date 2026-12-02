@@ -136,11 +136,39 @@ describe.skipIf(!PG_URL)('SupabaseStore mot Postgres', () => {
       expect((await prince({ op: 'screen', campaignId: lobbyId })).round).toBe(1);
       await expect(prince({ op: 'lobby_leave', campaignId: lobbyId })).rejects.toThrow(/already started/);
 
+      // Chattar (C1–C14) mot riktiga RPC:er.
+      const group = await prince({ op: 'chat_create', campaignId, playerIds: [DEMO_PLAYERS.baron] });
+      if (!group.ok) throw new Error('chat_create');
+      expect(await gm({ op: 'chat_create', campaignId, playerIds: [DEMO_PLAYERS.baron, DEMO_PLAYERS.prince] })).toEqual({
+        ok: false,
+        reason: 'duplicate',
+        channelId: group.channel.channelId,
+      });
+      clock += 1000;
+      const sent = await prince({ op: 'chat_send', campaignId, channelId: group.channel.channelId, body: 'Meet me' });
+      expect(sent.message).toMatchObject({ body: 'Meet me', mine: true, at: clock, author: { kind: 'player', playerId: DEMO_PLAYERS.prince } });
+      await gm({ op: 'chat_send', campaignId, channelId: group.channel.channelId, body: 'GM here' });
+      const pc = await prince({ op: 'chat_channels', campaignId });
+      expect(pc.channels.map((c) => [c.kind, c.unread])).toEqual([
+        ['group', 1],
+        ['ask_gm', 0],
+      ]);
+      expect((await prince({ op: 'chat_messages', campaignId, channelId: group.channel.channelId })).messages.map((m) => m.author.kind)).toEqual([
+        'player',
+        'gm',
+      ]);
+      expect((await prince({ op: 'chat_channels', campaignId })).channels[0]!.unread).toBe(0);
+      await expect(prince({ op: 'chat_messages', campaignId, channelId: 'not-a-uuid' })).rejects.toThrow(/does not exist/);
+      const combat = await gm({ op: 'gm_chat_combat_open', campaignId, playerIds: [DEMO_PLAYERS.prince, DEMO_PLAYERS.baron] });
+      await gm({ op: 'gm_chat_combat_close', campaignId, channelId: combat.channel.channelId });
+      await expect(prince({ op: 'chat_send', campaignId, channelId: combat.channel.channelId, body: 'x' })).rejects.toThrow(/ended/);
+
       // Spelaren kan inte läsa speltabellerna direkt.
       await db.query('set role authenticated');
       await expect(db.query('select * from public.game_rounds')).rejects.toThrow(/permission denied/);
       await expect(db.query('select * from public.character_backlogs')).rejects.toThrow(/permission denied/);
       await expect(db.query('select * from public.game_lobbies')).rejects.toThrow(/permission denied/);
+      await expect(db.query('select * from public.game_chat_messages')).rejects.toThrow(/permission denied/);
       await db.query('reset role');
     } finally {
       await db.end();

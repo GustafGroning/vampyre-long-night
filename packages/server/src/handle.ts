@@ -52,7 +52,6 @@ import {
   type Title,
 } from '@vampyre/engine';
 import type {
-  ApiErrorCode,
   ApiRequest,
   ApiResponses,
   CampaignMapKey,
@@ -63,15 +62,10 @@ import type {
 } from './api.js';
 import type { AuthAdmin, LoadedGame, Membership, Store, StoredLobby } from './store.js';
 
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: ApiErrorCode,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+import { ApiError } from './errors.js';
+import { chatHandlers } from './chat.js';
+
+export { ApiError };
 
 export interface ServerContext {
   /** Inloggad användare (auth.users.id), eller null. */
@@ -84,6 +78,11 @@ export interface ServerContext {
   randomSeed: () => string;
   newId: () => string;
   content?: Content;
+  /**
+   * Ringklockan för chattar (C8): en innehållslös ping till användarnas privata
+   * Realtime-kanal `inbox:<userId>`. Saknas = ingen ringning (tester, lokal server).
+   */
+  notify?: (userIds: string[], payload: { campaignId: string; channelId: string }) => Promise<void>;
 }
 
 /** Standard-deadline för en ny rond (P9). */
@@ -381,6 +380,7 @@ type Handler<K extends ApiRequest['op']> = (
 ) => Promise<ApiResponses[K]>;
 
 const handlers: { [K in ApiRequest['op']]: Handler<K> } = {
+  ...chatHandlers,
   async campaigns(_req, ctx) {
     return ctx.store.userCampaigns(requireUser(ctx));
   },

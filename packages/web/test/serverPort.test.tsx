@@ -196,11 +196,15 @@ describe('Root', () => {
     expect(await screen.findByRole('button', { name: 'Open Test' })).toBeTruthy();
   });
 
-  it('GM utan spelare ser kampanjen på startsidan men kan inte öppna en spelarvy', async () => {
+  it('GM utan spelare ser kampanjen på startsidan, kan inte öppna en spelarvy men öppnar alla chattar', async () => {
     const w = await world();
+    const user = userEvent.setup();
     render(<Root auth={fakeAuth({ id: 'gm', email: 'gm@test' })} api={w.apiFor(w.users.gm)} />);
-    expect(await screen.findByText('GM (no player to show)')).toBeTruthy();
+    await user.click(await screen.findByRole('button', { name: 'Chats in Test' }));
     expect(screen.queryByRole('button', { name: 'Open Test' })).toBeNull();
+    expect(await screen.findByText(/GM view: you see and can write in every chat/)).toBeTruthy();
+    // Ask the GM för varje spelare i demon.
+    expect(within(screen.getByRole('list', { name: 'Chat list' })).getAllByText(/^Ask the GM: /)).toHaveLength(5);
   });
 
   it('nytt konto: varning om lösenord, sedan startsidan utan kampanjer', async () => {

@@ -131,6 +131,76 @@ export interface GmLobbyResponse {
 
 export type CampaignMapKey = 'british_isles' | 'test';
 
+// ---------------------------------------------------------------------------
+// Chattar (docs/backend/chat-plan.md, beslut C1–C14 i docs/decisions/chat.md)
+
+/**
+ * `group`: skapad av en spelare. `gm`: skapad av GM. `ask_gm`: automatisk, en per spelare.
+ * `combat`: tillfällig under en strid; undantagen från dubblettregeln (C4).
+ */
+export type ChatKind = 'group' | 'gm' | 'ask_gm' | 'combat';
+
+export interface ChatPlayer {
+  playerId: string;
+  /** Vampyrens namn. */
+  name: string;
+}
+
+export interface ChatChannelSummary {
+  channelId: string;
+  kind: ChatKind;
+  /** Spelarna i chatten (GM är alltid med, C2). Sorterade på spelar-id. */
+  members: ChatPlayer[];
+  /** Chattens rubrik: satt titel, eller medlemmarnas namn. */
+  title: string;
+  /** Epoch ms. */
+  createdAt: number;
+  /** Epoch ms för senaste meddelandet, eller null om chatten är tom. */
+  lastMessageAt: number | null;
+  /** Olästa meddelanden från andra. */
+  unread: number;
+  /** Avslutad combat-chatt: kan läsas men inte skrivas i (C5). */
+  closed: boolean;
+  canWrite: boolean;
+}
+
+export interface ChatChannelsResponse {
+  campaignId: string;
+  /** Den inloggade: GM (läser och skriver i alla chattar) eller en spelare. */
+  me: { role: CampaignRole; playerId: string | null };
+  /** Alla spelare i kampanjen, att välja bland när man skapar en chatt. */
+  players: ChatPlayer[];
+  /** Senast aktiva först. */
+  channels: ChatChannelSummary[];
+}
+
+export type ChatAuthor = { kind: 'player'; playerId: string; name: string } | { kind: 'gm' };
+
+export interface ChatMessage {
+  /** Växer med tiden; används som markör (`after`/`before`). */
+  id: number;
+  channelId: string;
+  author: ChatAuthor;
+  /** Den inloggade skrev det. */
+  mine: boolean;
+  body: string;
+  /** Epoch ms. */
+  at: number;
+}
+
+export interface ChatMessagesResponse {
+  channelId: string;
+  /** Äldst först. */
+  messages: ChatMessage[];
+  /** Det finns äldre meddelanden än de som skickades. */
+  more: boolean;
+}
+
+export type ChatCreateResponse =
+  | { ok: true; channel: ChatChannelSummary }
+  /** C3: exakt samma grupp har redan en chatt. Klienten kan öppna den. */
+  | { ok: false; reason: 'duplicate'; channelId: string };
+
 export type ApiRequest =
   | { op: 'campaigns' }
   /** Ägaren är alltid den inloggade (P17). */
@@ -197,7 +267,24 @@ export type ApiRequest =
   | { op: 'gm_resolve'; campaignId: string; deadlineHours?: number }
   /** Bara GM: hela förra rondens log (B3: full log är GM-only). */
   | { op: 'gm_events'; campaignId: string; round?: number }
-  | { op: 'admin_create_user'; email: string; password: string; displayName?: string };
+  | { op: 'admin_create_user'; email: string; password: string; displayName?: string }
+  /** Chattarna den inloggade ser: spelare sina egna, GM alla (C2). */
+  | { op: 'chat_channels'; campaignId: string }
+  /**
+   * Meddelanden i en chatt. Utan markör: de senaste. `after`: nyare än det id:t.
+   * `before`: äldre än det id:t. Markerar det hämtade som läst.
+   */
+  | { op: 'chat_messages'; campaignId: string; channelId: string; after?: number; before?: number }
+  | { op: 'chat_send'; campaignId: string; channelId: string; body: string }
+  /**
+   * Ny chatt. Spelare: minst en annan spelare, själv räknas alltid med (C1).
+   * GM: minst en spelare. Samma grupp som en befintlig chatt nekas (C3).
+   */
+  | { op: 'chat_create'; campaignId: string; playerIds: string[]; title?: string }
+  /** Bara GM: öppnar en combat-chatt (skapas alltid, C4). Kroken för stridsflödet. */
+  | { op: 'gm_chat_combat_open'; campaignId: string; playerIds: string[]; title?: string }
+  /** Bara GM: avslutar en combat-chatt (läsbar, men ingen kan skriva, C5). */
+  | { op: 'gm_chat_combat_close'; campaignId: string; channelId: string };
 
 export type ApiOp = ApiRequest['op'];
 
@@ -223,6 +310,12 @@ export interface ApiResponses {
   gm_resolve: GmResolveResponse;
   gm_events: { round: number; events: RoundEvent[] };
   admin_create_user: { userId: string };
+  chat_channels: ChatChannelsResponse;
+  chat_messages: ChatMessagesResponse;
+  chat_send: { message: ChatMessage };
+  chat_create: ChatCreateResponse;
+  gm_chat_combat_open: { channel: ChatChannelSummary };
+  gm_chat_combat_close: { ok: true };
 }
 
 export type ApiErrorCode =

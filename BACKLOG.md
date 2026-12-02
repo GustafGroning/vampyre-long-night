@@ -8,6 +8,8 @@ Frågor som bara lead game designern kan svara på. Designern är inte tillgäng
 
 - [ ] **Chatt: får en vampyr i torpor skriva?** Provisoriskt ja (regelboken säger inget). Plan: `docs/backend/chat-plan.md` §6. — hittad under: in-game chat-planen
 - [ ] **Chatt: ser man sektkanalens historik från före man gick med?** Provisoriskt ja, hela historiken. `docs/backend/chat-plan.md` §6. — hittad under: in-game chat-planen
+- [ ] **Chatt: ska en avslutad combat-chatt försvinna för spelarna?** Provisoriskt nej: den ligger kvar, läsbar men stängd för skrivning (C5 i `docs/decisions/chat.md`). — hittad under: chattarna (PR för in-game chat)
+- [ ] **Chatt: ska alla stridande få en combat-chatt automatiskt, och när stängs den?** Provisoriskt: GM öppnar och avslutar den för hand; `openCombatChat`/`closeCombatChat` i `packages/server/src/chat.ts` är kroken när motorn får strid (C4). — hittad under: chattarna
 - [ ] **Chatt: kanal för alla spelare?** Provisoriskt ja, "All players" (SPEC B10); news/Information highway hör till rondresultatet, inte chatten. `docs/backend/chat-plan.md` §6. — hittad under: in-game chat-planen
 - [ ] **Röster för exponerad Sabbat/Archbishop i Vampiric Society.** Provisoriskt 0 (Archbishop-titelns värde i `content/titles.ts`). Används i `baseSocietyVotes`, beslut V18 i `docs/decisions/views.md`. — hittad under: kartvyn (PR #7)
 - [ ] **Röster för Anarch-titlar (Baron) i Vampiric Society.** Provisoriskt 0 (content), medan en Anarch utan titel har 1, vilket är bakvänt. Används i `baseSocietyVotes`, beslut V18. — hittad under: kartvyn (PR #7)
@@ -142,3 +144,9 @@ Plan i `docs/ui/artifacts-tab-plan.md`, beslut S24 och V20–V21.
 - [ ] **Lösenordsåterställning och e-post** kräver egen SMTP i Supabase (P20). Tills dess: admin byter lösenord i dashboarden.
 - [ ] **Självregistrering är öppen för alla som hittar sidan** (P20). Inför skarp drift: stäng "Allow new users to sign up" eller lägg till inbjudningskod/CAPTCHA.
 - [ ] **GM utan spelare har ingen vy i webben** (P18): startsidan visar kampanjen men inget att öppna. Hör ihop med GM-gränssnittet ovan.
+
+## Chattar (in-game chat, 2026-12-02)
+
+- Automatiska sektkanaler (Camarilla/Anarch/Sabbat) och "All players" enligt planen §5 är inte byggda (C14). Sabbat-kanalen måste följa dold identitet. — hittad under: chattarna
+- Ringklockan kan också ersätta rondpollingen (`useRoundWatcher`): servern ringer när ronden löses. — hittad under: chattarna
+- Chattens skrivfält hamnar delvis under skärmkanten på låga fönster (layouten för `.main-area`). — hittad under: chattarna
