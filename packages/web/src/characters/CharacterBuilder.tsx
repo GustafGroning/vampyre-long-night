@@ -36,15 +36,19 @@ function defaultPicks(pkg: StartingPackage | null, index: number, old: readonly 
   }));
 }
 
-export function newBuild(content: Content = DEFAULT_CONTENT): CharacterBuild {
-  const title: Title = 'prince';
+/** Tomt bygge. Lobbyn skickar med titeln (och förklädnaden) GM gett spelaren. */
+export function newBuild(
+  content: Content = DEFAULT_CONTENT,
+  title: Title = 'prince',
+  disguise: CharacterBuild['disguise'] = null,
+): CharacterBuild {
   return {
     name: '',
     concept: '',
     clan: CLANS[0],
     title,
-    disguise: null,
-    minions: { packageIndex: 0, picks: defaultPicks(startingPackageFor(content, title, null), 0) },
+    disguise,
+    minions: { packageIndex: 0, picks: defaultPicks(startingPackageFor(content, title, disguise), 0) },
     masteredDisciplines: [],
     startingUpgrades: [],
     expPurchases: [],
@@ -117,8 +121,11 @@ export function CharacterBuilder({
   content = DEFAULT_CONTENT,
   onSave,
   onCancel,
+  lockTitle = false,
 }: {
   initial: CharacterBuild;
+  /** Titeln och förklädnaden kommer från GM (lobbyn) och kan inte ändras. */
+  lockTitle?: boolean;
   content?: Content;
   /** Returnerar serverns fel, eller null när det sparades. */
   onSave: (build: CharacterBuild) => Promise<readonly CreationIssue[] | string | null>;
@@ -202,6 +209,7 @@ export function CharacterBuilder({
           Title
           <select
             value={build.title}
+            disabled={lockTitle}
             onChange={(e) => {
               const title = e.target.value as Title;
               setPackage(title, title === 'archbishop' ? DISGUISE_TITLES[0] : null);
@@ -220,6 +228,7 @@ export function CharacterBuilder({
             Disguise
             <select
               value={build.disguise ?? ''}
+              disabled={lockTitle}
               onChange={(e) => setPackage('archbishop', e.target.value as CharacterBuild['disguise'])}
             >
               {DISGUISE_TITLES.map((t) => (

@@ -1,12 +1,12 @@
 # @vampyre/server
 
-Spelservern: kör motorn bakom Supabase (edge function `game`). Plan: `docs/backend/server-plan.md`, beslut P1–P15: `docs/decisions/server.md`.
+Spelservern: kör motorn bakom Supabase (edge function `game`). Plan: `docs/backend/server-plan.md` (lobbyn: `docs/backend/campaign-lobby-plan.md`), beslut P1–P26: `docs/decisions/server.md`.
 
 ```sh
 npm test -w @vampyre/server            # logiken mot MemoryStore (+ Postgres om GAME_TEST_PG_URL är satt)
 npm run typecheck -w @vampyre/server
 npm run build:function -w @vampyre/server   # bundlar till supabase/functions/game/index.js
-npm run dev:server -w @vampyre/server       # lokal server på :8787 med demokampanjen
+npm run dev:server -w @vampyre/server       # lokal server på :8787 med demokampanjen och en lobbykampanj
 npm run gm -w @vampyre/server -- status <campaignId>   # GM-verktyg, se scripts/gm.ts
 ```
 

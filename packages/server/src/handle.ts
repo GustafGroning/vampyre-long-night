@@ -8,9 +8,17 @@
  * - Inlämning valideras av motorn mot aktuell state (B5) och sparas bara hel.
  */
 import {
+  BRITISH_ISLES_MAP,
   DEFAULT_CONTENT,
   DEMO_INPUT,
+  TEST_MAP,
   addCharacter,
+  assignTitle,
+  buildCampaignInput,
+  createLobby,
+  eligibleCharacters,
+  joinCampaign,
+  leaveCampaign,
   buildPlayerView,
   emptyBacklog,
   listCharacters,
@@ -23,6 +31,7 @@ import {
   sortedIds,
   startGame,
   submitActions,
+  type CampaignLobby,
   type CharacterBacklog,
   type CharacterBuild,
   type CharacterId,
@@ -31,22 +40,28 @@ import {
   type ExpPurchase,
   type MinionPick,
   type StartingUpgradeChoice,
+  type CreationIssue,
+  type DisguiseTitle,
   type GameState,
   type Json,
+  type MapTemplate,
   type PlayerId,
   type RoundWindow,
   type SubmittedAction,
   type Submission,
+  type Title,
 } from '@vampyre/engine';
 import type {
   ApiErrorCode,
   ApiRequest,
   ApiResponses,
+  CampaignMapKey,
   CampaignRole,
   CharacterSaveResponse,
+  LobbyResponse,
   SavedSubmission,
 } from './api.js';
-import type { AuthAdmin, LoadedGame, Membership, Store } from './store.js';
+import type { AuthAdmin, LoadedGame, Membership, Store, StoredLobby } from './store.js';
 
 export class ApiError extends Error {
   constructor(
@@ -296,6 +311,53 @@ async function changeBacklog<T>(
 }
 
 // ---------------------------------------------------------------------------
+// Lobbyn (P21–P26)
+
+/** Kartorna GM kan starta en kampanj på (P25). */
+export const CAMPAIGN_MAPS: Readonly<Record<CampaignMapKey, MapTemplate>> = {
+  british_isles: BRITISH_ISLES_MAP,
+  test: TEST_MAP,
+};
+
+/** Motorns fel är skrivna i gemener; en mening till spelaren. */
+const issuesText = (issues: readonly CreationIssue[]): string =>
+  issues.map((i) => i.message.charAt(0).toUpperCase() + i.message.slice(1)).join('. ');
+
+async function requireLobby(ctx: ServerContext, campaignId: string): Promise<StoredLobby> {
+  const l = await ctx.store.getLobby(campaignId);
+  if (!l) throw notFound('The campaign has no lobby');
+  return l;
+}
+
+/** Läs, ändra och spara lobbyn; görs om om någon annan sparade emellan (som changeBacklog). */
+async function changeLobby(
+  ctx: ServerContext,
+  campaignId: string,
+  change: (lobby: CampaignLobby) => CampaignLobby,
+): Promise<void> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const stored = await requireLobby(ctx, campaignId);
+    if (stored.started) throw conflict('The campaign has already started');
+    if (await ctx.store.saveLobby(campaignId, change(stored.lobby), stored.revision)) return;
+  }
+  throw conflict('The campaign lobby was changed by someone else at the same time. Try again.');
+}
+
+/** Spelarens del av lobbyn. Bara den egna titeln och det egna valet (P24). */
+async function playerLobby(ctx: ServerContext, user: string, campaignId: string): Promise<LobbyResponse> {
+  const stored = await requireLobby(ctx, campaignId);
+  const backlog = (await ctx.store.getBacklog(user))?.backlog ?? emptyBacklog(user);
+  const seat = stored.lobby.seats.find((s) => s.userId === user);
+  return {
+    campaignId,
+    started: stored.started,
+    assignment: stored.lobby.assignments[user] ?? null,
+    choice: seat ? { characterId: seat.characterId, build: seat.build } : null,
+    eligible: eligibleCharacters(stored.lobby, backlog),
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Operationer
 
 type Handler<K extends ApiRequest['op']> = (
@@ -453,6 +515,168 @@ const handlers: { [K in ApiRequest['op']]: Handler<K> } = {
     }
     await ctx.store.assignMember({ campaignId, userId, role, playerId, displayName: req.displayName ?? null });
     return { ok: true };
+  },
+
+  async lobby(req, ctx) {
+    const campaignId = str(req.campaignId, 'campaignId');
+    await requireMember(ctx, campaignId);
+    return playerLobby(ctx, requireUser(ctx), campaignId);
+  },
+
+  async lobby_choose(req, ctx) {
+    const campaignId = str(req.campaignId, 'campaignId');
+    const characterId = str(req.characterId, 'characterId') as CharacterId;
+    const user = requireUser(ctx);
+    await requireMember(ctx, campaignId);
+    const backlog = (await ctx.store.getBacklog(user))?.backlog ?? emptyBacklog(user);
+    await changeLobby(ctx, campaignId, (lobby) => {
+      // Ett nytt val ersätter det gamla (P23).
+      const res = joinCampaign(leaveCampaign(lobby, user), backlog, { kind: 'existing', characterId }, content(ctx));
+      if (!res.ok) throw bad(issuesText(res.issues));
+      return res.lobby;
+    });
+    return playerLobby(ctx, user, campaignId);
+  },
+
+  async lobby_leave(req, ctx) {
+    const campaignId = str(req.campaignId, 'campaignId');
+    const user = requireUser(ctx);
+    await requireMember(ctx, campaignId);
+    await changeLobby(ctx, campaignId, (lobby) => leaveCampaign(lobby, user));
+    return playerLobby(ctx, user, campaignId);
+  },
+
+  async gm_create_lobby(req, ctx) {
+    const user = await requireAdmin(ctx);
+    const name = str(req.name, 'name').trim();
+    if (!name) throw bad('The campaign needs a name');
+    const maxPlayers = req.maxPlayers === undefined ? undefined : int(req.maxPlayers, 'maxPlayers', 1);
+    if (maxPlayers !== undefined && maxPlayers > 20) throw bad('At most 20 players');
+    const campaignId = ctx.newId();
+    const lobby = createLobby(campaignId, maxPlayers === undefined ? {} : { maxPlayers });
+    await ctx.store.createLobby({ campaignId, name, createdBy: user, lobby });
+    return { campaignId };
+  },
+
+  async gm_assign_title(req, ctx) {
+    const campaignId = str(req.campaignId, 'campaignId');
+    await requireGm(ctx, campaignId);
+    const userId = await ctx.store.userIdByEmail(str(req.email, 'email'));
+    if (!userId) throw notFound('No user with that email address');
+    const title = req.title === null ? null : (str(req.title, 'title') as Title);
+    const disguise = req.disguise === undefined || req.disguise === null ? null : (str(req.disguise, 'disguise') as DisguiseTitle);
+    await changeLobby(ctx, campaignId, (lobby) => {
+      if (title === null) {
+        // Ta bort titeln (och spelarens val), t.ex. om spelaren inte ska vara med.
+        const { [userId]: _removed, ...assignments } = lobby.assignments;
+        return { ...leaveCampaign(lobby, userId), assignments };
+      }
+      const res = assignTitle(lobby, userId, { title, disguise });
+      if (!res.ok) throw bad(issuesText(res.issues));
+      return res.lobby;
+    });
+    // Medlem utan spelar-id, så att kampanjen syns på spelarens startsida. En GM förblir GM.
+    const existing = await ctx.store.membership(campaignId, userId);
+    await ctx.store.assignMember({
+      campaignId,
+      userId,
+      role: existing?.role ?? 'player',
+      playerId: null,
+      displayName: req.displayName ?? null,
+    });
+    return { ok: true };
+  },
+
+  async gm_lobby(req, ctx) {
+    const campaignId = str(req.campaignId, 'campaignId');
+    await requireGm(ctx, campaignId);
+    const stored = await requireLobby(ctx, campaignId);
+    const members = await ctx.store.members(campaignId);
+    return {
+      campaignId,
+      started: stored.started,
+      rows: members.map((m) => {
+        const seat = stored.lobby.seats.find((s) => s.userId === m.userId);
+        return {
+          ...m,
+          assignment: stored.lobby.assignments[m.userId] ?? null,
+          choice: seat ? { characterId: seat.characterId, build: seat.build } : null,
+        };
+      }),
+      maps: (Object.keys(CAMPAIGN_MAPS) as CampaignMapKey[]).map((key) => ({
+        key,
+        cities: CAMPAIGN_MAPS[key].cities.map((c) => ({ key: c.key, name: c.name })),
+      })),
+    };
+  },
+
+  async gm_start_campaign(req, ctx) {
+    const campaignId = str(req.campaignId, 'campaignId');
+    await requireGm(ctx, campaignId);
+    const mapKey = (req.map ?? 'british_isles') as CampaignMapKey;
+    const map = Object.hasOwn(CAMPAIGN_MAPS, mapKey) ? CAMPAIGN_MAPS[mapKey] : undefined;
+    if (!map) throw bad(`Unknown map ${String(req.map)}`);
+    const rawPlacements = obj(req.placements, 'placements');
+    const stored = await requireLobby(ctx, campaignId);
+    if (stored.started) throw conflict('The campaign has already started');
+    const members = await ctx.store.members(campaignId);
+    const emailOf = new Map(members.map((m) => [m.userId, m.email]));
+    const byEmail = new Map(members.flatMap((m) => (m.email ? [[m.email.toLowerCase(), m.userId] as const] : [])));
+
+    // Alla med titel måste ha valt vampyr; annars startar kampanjen utan dem av misstag.
+    const seated = new Set(stored.lobby.seats.map((s) => s.userId));
+    const waiting = Object.keys(stored.lobby.assignments).filter((u) => !seated.has(u));
+    if (waiting.length > 0) {
+      throw conflict(
+        `Not everyone has chosen a vampire: ${waiting.map((u) => emailOf.get(u) ?? u).join(', ')}. ` +
+          'Wait for them, or remove their title.',
+      );
+    }
+
+    const placements: Record<string, { location: string }> = {};
+    for (const [email, city] of Object.entries(rawPlacements)) {
+      const userId = byEmail.get(email.trim().toLowerCase());
+      if (!userId) throw bad(`${email} is not in the campaign`);
+      placements[userId] = { location: str(city, `placements.${email}`) };
+    }
+
+    const built = buildCampaignInput({ lobby: stored.lobby, seed: ctx.randomSeed(), map, placements }, content(ctx));
+    if (!built.ok) {
+      // Sökvägen seats[i] säger GM inget; byt mot spelarens e-post.
+      throw bad(
+        built.issues
+          .map((i) => {
+            const m = /^seats\[(\d+)\]\.?(.*)$/.exec(i.path);
+            const seat = m ? stored.lobby.seats[Number(m[1])] : undefined;
+            const who = seat ? (emailOf.get(seat.userId) ?? seat.userId) : null;
+            return who ? `${who}: ${i.message}` : i.message;
+          })
+          .join('. '),
+      );
+    }
+    let state: GameState;
+    try {
+      state = startGame(createGameState(built.value.input, content(ctx)));
+    } catch (e) {
+      throw bad(`Invalid campaign: ${(e as Error).message}`);
+    }
+    const ok = await ctx.store.startCampaign({
+      campaignId,
+      expectedRevision: stored.revision,
+      state,
+      seed: ctx.randomSeed(),
+      deadline: ctx.now() + hours(req.deadlineHours) * 3_600_000,
+      players: built.value.playerIds,
+    });
+    if (!ok) throw conflict('The lobby changed while the campaign was starting. Try again.');
+    return {
+      campaignId,
+      players: Object.entries(built.value.playerIds).map(([userId, playerId]) => ({
+        playerId,
+        name: state.players[playerId]!.name,
+        email: emailOf.get(userId) ?? null,
+      })),
+    };
   },
 
   async gm_status(req, ctx) {

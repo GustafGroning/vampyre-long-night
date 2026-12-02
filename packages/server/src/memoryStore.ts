@@ -3,9 +3,20 @@
  * För tester och lokal utveckling. Allt kopieras in och ut som JSON, så att
  * anropare aldrig delar referenser med lagringen (som i en riktig databas).
  */
-import type { CharacterBacklog, GameState, RoundEvent, RoundResolution, Submission } from '@vampyre/engine';
+import type { CampaignLobby, CharacterBacklog, GameState, RoundEvent, RoundResolution, Submission } from '@vampyre/engine';
 import type { CampaignRole, CampaignSummary } from './api.js';
-import type { AuthAdmin, CommitArgs, LoadedGame, Membership, Store, StoredBacklog, StoredRound } from './store.js';
+import type {
+  AuthAdmin,
+  CampaignMember,
+  CommitArgs,
+  LoadedGame,
+  Membership,
+  StartCampaignArgs,
+  Store,
+  StoredBacklog,
+  StoredLobby,
+  StoredRound,
+} from './store.js';
 
 const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
@@ -13,12 +24,14 @@ interface Campaign {
   id: string;
   name: string;
   createdAt: number;
-  state: GameState;
+  /** null = lobbyläge (status setup). */
+  state: GameState | null;
   version: number;
   rounds: Map<number, StoredRound & { resolution: RoundResolution | null }>;
   submissions: Map<number, Map<string, Submission>>;
   events: Map<number, RoundEvent[]>;
   members: Map<string, Membership & { displayName: string | null }>;
+  lobby: StoredLobby | null;
 }
 
 export interface MemoryUser {
@@ -59,7 +72,9 @@ export class MemoryStore implements Store, AuthAdmin {
     const out: CampaignSummary[] = [];
     for (const c of [...this.campaigns.values()].sort((a, b) => a.createdAt - b.createdAt)) {
       const m = c.members.get(userId);
-      if (m) out.push({ campaignId: c.id, name: c.name, role: m.role, playerId: m.playerId });
+      if (m) {
+        out.push({ campaignId: c.id, name: c.name, role: m.role, playerId: m.playerId, stage: c.state ? 'game' : 'lobby' });
+      }
     }
     return out;
   }
@@ -79,10 +94,11 @@ export class MemoryStore implements Store, AuthAdmin {
 
   async load(campaignId: string): Promise<LoadedGame | null> {
     const c = this.campaign(campaignId);
-    if (!c) return null;
+    if (!c?.state) return null;
+    const state = c.state;
     const latest = Math.max(...c.rounds.keys());
     const r = c.rounds.get(latest)!;
-    const prev = [...c.events.keys()].filter((n) => n < c.state.round).sort((a, b) => b - a)[0];
+    const prev = [...c.events.keys()].filter((n) => n < state.round).sort((a, b) => b - a)[0];
     return copy({
       state: c.state,
       version: c.version,
@@ -169,6 +185,7 @@ export class MemoryStore implements Store, AuthAdmin {
       submissions: new Map(),
       events: new Map(),
       members: new Map([[a.createdBy, { role: 'gm', playerId: null, displayName: null }]]),
+      lobby: null,
     };
     this.campaigns.set(a.campaignId, c);
   }
@@ -202,5 +219,59 @@ export class MemoryStore implements Store, AuthAdmin {
     if (cur?.revision !== expectedRevision) return false;
     this.backlogs.set(userId, { backlog: copy(backlog), revision: cur.revision + 1 });
     return true;
+  }
+
+  async createLobby(a: { campaignId: string; name: string; createdBy: string; lobby: CampaignLobby }): Promise<void> {
+    this.campaigns.set(a.campaignId, {
+      id: a.campaignId,
+      name: a.name,
+      createdAt: ++this.seq,
+      state: null,
+      version: 1,
+      rounds: new Map(),
+      submissions: new Map(),
+      events: new Map(),
+      members: new Map([[a.createdBy, { role: 'gm', playerId: null, displayName: null }]]),
+      lobby: { lobby: copy(a.lobby), revision: 1, started: false },
+    });
+  }
+
+  async getLobby(campaignId: string): Promise<StoredLobby | null> {
+    const l = this.campaign(campaignId)?.lobby;
+    return l ? copy(l) : null;
+  }
+
+  async saveLobby(campaignId: string, lobby: CampaignLobby, expectedRevision: number): Promise<boolean> {
+    const l = this.campaign(campaignId)?.lobby;
+    if (!l || l.started || l.revision !== expectedRevision) return false;
+    l.lobby = copy(lobby);
+    l.revision += 1;
+    return true;
+  }
+
+  async startCampaign(a: StartCampaignArgs): Promise<boolean> {
+    const c = this.campaign(a.campaignId);
+    const l = c?.lobby;
+    if (!c || !l || l.started || l.revision !== a.expectedRevision) return false;
+    l.started = true;
+    l.revision += 1;
+    c.state = copy(a.state);
+    c.rounds.set(a.state.round, { round: a.state.round, seed: a.seed, deadline: a.deadline, status: 'open', resolution: null });
+    for (const [uid, m] of c.members) {
+      const p = a.players[uid];
+      if (p !== undefined) m.playerId = p;
+    }
+    return true;
+  }
+
+  async members(campaignId: string): Promise<CampaignMember[]> {
+    const c = this.campaign(campaignId);
+    if (!c) return [];
+    return [...c.members].map(([userId, m]) => ({
+      userId,
+      email: this.users.get(userId)?.email ?? null,
+      displayName: m.displayName,
+      role: m.role,
+    }));
   }
 }

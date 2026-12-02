@@ -10,9 +10,12 @@ import type {
   CharacterSheet,
   CreateGameInput,
   CreationIssue,
+  DisguiseTitle,
   PlayerView,
   RoundEvent,
   SubmittedAction,
+  Title,
+  TitleAssignment,
 } from '@vampyre/engine';
 
 export type CampaignRole = 'gm' | 'player';
@@ -24,7 +27,11 @@ export interface CampaignSummary {
   role: CampaignRole;
   /** Motorns spelar-id (`player-3`), eller null om användaren inte har någon spelare. */
   playerId: string | null;
+  /** `lobby`: kampanjen har inte startat, spelarna väljer vampyr (P22). */
+  stage: CampaignStage;
 }
+
+export type CampaignStage = 'lobby' | 'game';
 
 /** Spelarens inlämnade lista, som motorn sparade den. */
 export interface SavedSubmission {
@@ -86,6 +93,42 @@ export type CharacterSaveResponse =
   | ({ ok: true; characterId: string } & CharactersResponse)
   | { ok: false; issues: CreationIssue[] };
 
+/** Den valda vampyren i lobbyn (en kopia av bygget, K11). */
+export interface LobbyChoice {
+  characterId: string;
+  build: CharacterBuild;
+}
+
+/** Spelarens del av lobbyn: bara den egna titeln och det egna valet (P24). */
+export interface LobbyResponse {
+  campaignId: string;
+  started: boolean;
+  /** Titeln GM gett spelaren, eller null om GM inte gjort det än. */
+  assignment: TitleAssignment | null;
+  choice: LobbyChoice | null;
+  /** Spelarens vampyrer med exakt den titeln (och förklädnaden). */
+  eligible: CharacterSheet[];
+}
+
+export interface GmLobbyRow {
+  userId: string;
+  email: string | null;
+  displayName: string | null;
+  role: CampaignRole;
+  assignment: TitleAssignment | null;
+  choice: LobbyChoice | null;
+}
+
+export interface GmLobbyResponse {
+  campaignId: string;
+  started: boolean;
+  rows: GmLobbyRow[];
+  /** Städerna på kartorna som kan väljas vid start (P25). */
+  maps: { key: CampaignMapKey; cities: { key: string; name: string }[] }[];
+}
+
+export type CampaignMapKey = 'british_isles' | 'test';
+
 export type ApiRequest =
   | { op: 'campaigns' }
   /** Ägaren är alltid den inloggade (P17). */
@@ -120,6 +163,32 @@ export type ApiRequest =
       playerId?: string | null;
       displayName?: string;
     }
+  | { op: 'lobby'; campaignId: string }
+  /** Väljer en vampyr ur den egna backloggen; ersätter ett tidigare val (P23). */
+  | { op: 'lobby_choose'; campaignId: string; characterId: string }
+  | { op: 'lobby_leave'; campaignId: string }
+  /** Bara plattformsadmin: ny kampanj i lobbyläge. */
+  | { op: 'gm_create_lobby'; name: string; maxPlayers?: number }
+  | {
+      op: 'gm_assign_title';
+      campaignId: string;
+      email: string;
+      /** null tar bort titeln och spelarens val (spelaren är inte med). */
+      title: Title | null;
+      /** Krävs för Archbishop (Prince eller Baron). */
+      disguise?: DisguiseTitle | null;
+      displayName?: string;
+    }
+  | { op: 'gm_lobby'; campaignId: string }
+  | {
+      op: 'gm_start_campaign';
+      campaignId: string;
+      /** Standard british_isles. */
+      map?: CampaignMapKey;
+      /** Startstad per spelarens e-post (K13). */
+      placements: Record<string, string>;
+      deadlineHours?: number;
+    }
   | { op: 'gm_status'; campaignId: string }
   | { op: 'gm_resolve'; campaignId: string; deadlineHours?: number }
   /** Bara GM: hela förra rondens log (B3: full log är GM-only). */
@@ -139,6 +208,13 @@ export interface ApiResponses {
   unlock: { ok: true };
   gm_create_campaign: { campaignId: string; players: { playerId: string; name: string }[] };
   gm_assign: { ok: true };
+  lobby: LobbyResponse;
+  lobby_choose: LobbyResponse;
+  lobby_leave: LobbyResponse;
+  gm_create_lobby: { campaignId: string };
+  gm_assign_title: { ok: true };
+  gm_lobby: GmLobbyResponse;
+  gm_start_campaign: { campaignId: string; players: { playerId: string; name: string; email: string | null }[] };
   gm_status: GmStatusResponse;
   gm_resolve: GmResolveResponse;
   gm_events: { round: number; events: RoundEvent[] };
