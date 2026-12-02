@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ActionPanel } from './components/ActionPanel';
 import { ArtifactsTab } from './components/ArtifactsTab';
+import { CitiesTab } from './components/CitiesTab';
 import { GameMap } from './components/GameMap';
 import { ResourceBar } from './components/ResourceBar';
 import { TABS, TabMenu, type TabId } from './components/TabMenu';
@@ -19,9 +20,11 @@ export function App({ port }: { port: PlayerScreenPort }) {
       </header>
       <main className="main-area">
         {tab === 'map' ? (
-          <GameMap map={data.map} round={data.round} />
+          <GameMap map={data.map} round={data.round} cities={data.cities} />
         ) : tab === 'artifacts' ? (
           <ArtifactsTab artifacts={data.artifacts} />
+        ) : tab === 'cities' ? (
+          <CitiesTab cities={data.cities} />
         ) : (
           <div className="placeholder">
             <h2>{tabLabel}</h2>

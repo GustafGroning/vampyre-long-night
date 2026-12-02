@@ -1,12 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import type { MapCity } from '../screen/model';
+import type { CityEntry, MapCity } from '../screen/model';
+import { CityDetails } from './CitiesTab';
 
-/** Placeholder copy until region descriptions and status values exist in game data. */
-const PLACEHOLDER_DESCRIPTION = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer vitae neque non augue fermentum tincidunt. Nulla facilisi.';
-const PLACEHOLDER_STATUSES = ['Status 1', 'Status 2', 'Status 3'] as const;
-
-export function RegionModal({ city, onClose }: { city: MapCity; onClose: () => void }) {
+export function RegionModal({ city, details, onClose }: { city: MapCity; details?: CityEntry | undefined; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
 
@@ -38,7 +35,7 @@ export function RegionModal({ city, onClose }: { city: MapCity; onClose: () => v
     <div className="region-dialog-backdrop" onMouseDown={event => {
       if (event.target === event.currentTarget) onClose();
     }}>
-      <section className="region-dialog" role="dialog" aria-modal="true" aria-labelledby="region-dialog-title" aria-describedby="region-dialog-description" ref={dialogRef}>
+      <section className="region-dialog" role="dialog" aria-modal="true" aria-labelledby="region-dialog-title" ref={dialogRef}>
         <div className="region-dialog-header">
           <div>
             <span className="region-dialog-kicker">Region information</span>
@@ -46,11 +43,7 @@ export function RegionModal({ city, onClose }: { city: MapCity; onClose: () => v
           </div>
           <button className="region-dialog-close" ref={closeRef} type="button" aria-label="Close region information" onClick={onClose}>×</button>
         </div>
-        <p id="region-dialog-description">{PLACEHOLDER_DESCRIPTION}</p>
-        <h3>Region status</h3>
-        <ul className="region-status-list">
-          {PLACEHOLDER_STATUSES.map(status => <li key={status}>{status}</li>)}
-        </ul>
+        {details ? <CityDetails city={details} /> : <p>No information about this city.</p>}
       </section>
     </div>,
     document.body,
