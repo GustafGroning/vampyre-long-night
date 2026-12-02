@@ -29,4 +29,5 @@ npm run typecheck -w @vampyre/web
 | `src/screen/mapModel.ts` | Skalar `PlayerView.map` (bara garanterad information) till kartans rityta. |
 | `src/screen/artifactsModel.ts` | Artifacts-fliken: regelbokens artefakter ur `Content` och kända bärare ur `PlayerView.knownArtifacts` (V20). |
 | `src/screen/draft.ts` | Rena operationer på actionlistan. |
-| `src/components/` | Resursrad, karta, flikmeny, vampyrpanel, actionpanel, Artifacts-fliken (`ArtifactsTab.tsx`). |
+| `src/screen/societyModel.ts` | Vampiric Society-fliken: rondens debatt, tidigare resultat och effekter i spel ur `PlayerView` (SOC9). |
+| `src/components/` | Resursrad, karta, flikmeny, vampyrpanel, actionpanel, Artifacts-fliken (`ArtifactsTab.tsx`), Vampiric Society-fliken (`SocietyTab.tsx`; rösterna ligger i `App` och skickas med listan). |

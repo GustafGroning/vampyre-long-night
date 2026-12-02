@@ -10,6 +10,8 @@ import { EXP_UPGRADE_DEFINITIONS, type ExpUpgradeDefinition, type ExpUpgradeKey 
 import { MINION_TYPE_DEFINITIONS, type MinionTypeDefinition } from './minions.js';
 import { DEFAULT_RULES, type RulesConfig } from './rules.js';
 import { TITLE_DEFINITIONS, type TitleDefinition } from './titles.js';
+import { DEBATE_LIBRARY } from '../society/library.js';
+import type { DebateTemplate } from '../society/types.js';
 
 export interface Content {
   readonly rules: RulesConfig;
@@ -19,6 +21,8 @@ export interface Content {
   readonly minionTypes: Readonly<Record<MinionType, MinionTypeDefinition>>;
   readonly artifacts: Readonly<Record<ArtifactKey, ArtifactDefinition>>;
   readonly expUpgrades: Readonly<Record<ExpUpgradeKey, ExpUpgradeDefinition>>;
+  /** Debattmallar för Vampiric Society (SOC2). Tom lista = inga debatter. */
+  readonly debates: readonly DebateTemplate[];
 }
 
 export const DEFAULT_CONTENT: Content = {
@@ -29,6 +33,7 @@ export const DEFAULT_CONTENT: Content = {
   minionTypes: MINION_TYPE_DEFINITIONS,
   artifacts: ARTIFACT_DEFINITIONS,
   expUpgrades: EXP_UPGRADE_DEFINITIONS,
+  debates: DEBATE_LIBRARY,
 };
 
 export * from './artifacts.js';

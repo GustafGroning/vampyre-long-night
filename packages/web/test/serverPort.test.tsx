@@ -110,7 +110,7 @@ describe('serverporten', () => {
     const again = await loadServerScreen(api, w.campaignId);
     expect(again.port.isLocked()).toBe(true);
     expect(again.port.initialDraft()).toEqual([{ ...draft[0], paramLabels: {} }]);
-    expect(again.port.initialExtras()).toEqual({ royalPrivilegesToSpend: 1 });
+    expect(again.port.initialExtras()).toEqual({ royalPrivilegesToSpend: 1, votes: {} });
 
     await again.port.unlock();
     expect(again.port.isLocked()).toBe(false);

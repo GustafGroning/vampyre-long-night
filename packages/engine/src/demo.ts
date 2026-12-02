@@ -9,6 +9,7 @@ import { createGameState, type CreateGameInput } from './state/create.js';
 import type { GameState } from './state/types.js';
 import { startGame } from './round/window.js';
 import { resolveRound } from './round/resolve.js';
+import { currentDebate } from './society/round.js';
 import type { RoundEvent, Submission } from './round/types.js';
 
 export const DEMO_INPUT: CreateGameInput = {
@@ -93,8 +94,13 @@ export const DEMO_PLAYERS = {
 
 /** Demokampanjen i rond 1, öppen för inlämning. */
 export function createDemoGame(content: Content = DEFAULT_CONTENT): GameState {
-  return startGame(createGameState(DEMO_INPUT, content));
+  // Rond 1:s debatt är fast (A Tithe for the Tower) så att demons kostnader och
+  // karta inte beror på vilken mall som lottas. Senare ronder lottas som vanligt.
+  const pinned = content.debates.filter((t) => t.key === DEMO_DEBATE);
+  return startGame(createGameState(DEMO_INPUT, content), pinned.length > 0 ? { ...content, debates: pinned } : content);
 }
+
+const DEMO_DEBATE = 'tithe_for_the_tower';
 
 /**
  * Demokampanjen efter en löst rond 1 (skelettets stubbaktioner, så inga effekter
@@ -110,12 +116,17 @@ export function createDemoRound(content: Content = DEFAULT_CONTENT): { state: Ga
     updatedAt: 0,
   });
   const v = { kind: 'vampire' } as const;
+  // Röster i rond 1:s debatt, så att demon har ett avgjort resultat att visa.
+  // Baronerna betalar: Inner Circle och Prince röstar på det andra alternativet.
+  const opts = [...(currentDebate(state)?.options.map((o) => o.id) ?? [])].reverse();
+  const vote = (s: Submission, votes: Record<string, number>): Submission =>
+    opts.length >= 2 ? { ...s, votes } : s;
   const submissions: Record<PlayerId, Submission> = {
-    [DEMO_PLAYERS.innerCircle]: sub(DEMO_PLAYERS.innerCircle, [{ actionId: 'bleed', performer: v }]),
-    [DEMO_PLAYERS.prince]: sub(DEMO_PLAYERS.prince, [{ actionId: 'bleed', performer: v }]),
+    [DEMO_PLAYERS.innerCircle]: vote(sub(DEMO_PLAYERS.innerCircle, [{ actionId: 'bleed', performer: v }]), { [opts[0]!]: 4 }),
+    [DEMO_PLAYERS.prince]: vote(sub(DEMO_PLAYERS.prince, [{ actionId: 'bleed', performer: v }]), { [opts[1]!]: 2 }),
     [DEMO_PLAYERS.baron]: sub(DEMO_PLAYERS.baron, [{ actionId: 'hide', performer: v }]),
     [DEMO_PLAYERS.hiddenArchbishop]: sub(DEMO_PLAYERS.hiddenArchbishop, [{ actionId: 'bleed', performer: v }]),
-    [DEMO_PLAYERS.untitled]: sub(DEMO_PLAYERS.untitled, [{ actionId: 'bleed', performer: v }]),
+    [DEMO_PLAYERS.untitled]: vote(sub(DEMO_PLAYERS.untitled, [{ actionId: 'bleed', performer: v }]), { [opts[1]!]: 1 }),
   };
   const result = resolveRound(state, submissions, 'demo-round-1', { content });
   if (result.status !== 'completed') throw new Error('The demo round paused unexpectedly');

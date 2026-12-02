@@ -48,7 +48,7 @@ export function createLocalPort(opts: LocalPortOptions): PlayerScreenPort {
       const res = submitActions(
         window,
         state,
-        { playerId, actions, royalPrivilegesToSpend: extras.royalPrivilegesToSpend },
+        { playerId, actions, royalPrivilegesToSpend: extras.royalPrivilegesToSpend, ...(extras.votes ? { votes: extras.votes } : {}) },
         NOW,
         { content, ...(opts.registry ? { registry: opts.registry } : {}) },
       );

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   DndContext,
   KeyboardSensor,
@@ -11,7 +11,7 @@ import {
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { addAction, moveAction, removeAction, shiftAction } from '../screen/draft';
-import type { DraftAction, DraftEntryInfo, PlayerScreenPort, RoyalPrivilegeInfo } from '../screen/model';
+import type { DraftAction, DraftAnalysis, DraftEntryInfo, PlayerScreenPort, RoyalPrivilegeInfo } from '../screen/model';
 import { ActionComposer } from './ActionComposer';
 
 function Blood({ amount, income }: { amount: number | null; income?: boolean }) {
@@ -131,15 +131,25 @@ function RoyalPrivilegeControl({
   );
 }
 
-export function ActionPanel({ port, round }: { port: PlayerScreenPort; round: number }) {
+export interface ActionPanelProps {
+  port: PlayerScreenPort;
+  round: number;
+  /** Röster i Vampiric Society, som fliken ändrar. Skickas med listan vid Confirm. */
+  votes?: Record<string, number>;
+  /** Anropas när analysen eller låsningen ändras (Vampiric Society-fliken visar röstläget). */
+  onStatus?: (status: { analysis: DraftAnalysis; locked: boolean }) => void;
+}
+
+export function ActionPanel({ port, round, votes, onStatus }: ActionPanelProps) {
   // Efter omladdning: den lista som redan är inlämnad i ronden.
   const [draft, setDraft] = useState<DraftAction[]>(() => port.initialDraft());
   const [locked, setLockedState] = useState(port.isLocked());
   const [confirmErrors, setConfirmErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [royalPrivilegesToSpend, setRoyalPrivilegesToSpend] = useState(() => port.initialExtras().royalPrivilegesToSpend);
-  const extras = useMemo(() => ({ royalPrivilegesToSpend }), [royalPrivilegesToSpend]);
+  const extras = useMemo(() => ({ royalPrivilegesToSpend, ...(votes ? { votes } : {}) }), [royalPrivilegesToSpend, votes]);
   const analysis = useMemo(() => port.analyze(draft, extras), [port, draft, extras]);
+  useEffect(() => onStatus?.({ analysis, locked }), [onStatus, analysis, locked]);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),

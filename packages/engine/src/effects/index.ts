@@ -108,6 +108,14 @@ const BASE_EFFECTS: Record<string, Effect> = {
   sabbat_interrogations: { resolve: sabbatInterrogations },
   the_masters_will: { resolve: theMastersWill },
   awaken: { resolve: awaken },
+  // Vampiric Society: rösterna räknas i fas 1a (SOC4); aktionen bekräftar bara köpet.
+  buy_votes: {
+    resolve: (ctx) => {
+      const blood = ctx.entry.action.params?.blood;
+      ctx.emit('votes_bought', { votes: typeof blood === 'number' ? Math.floor(blood / 10) : 0 });
+      return ok();
+    },
+  },
   // Städer
   control_the_masquerade: { resolve: controlTheMasquerade },
   // Inkomst (fas 5c)

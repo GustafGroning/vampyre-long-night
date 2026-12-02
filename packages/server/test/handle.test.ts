@@ -133,6 +133,20 @@ describe('inlämning', () => {
     expect(s.submission).toMatchObject({ actions: [bleed], royalPrivilegesToSpend: 1, locked: true });
   });
 
+  it('röster i Vampiric Society sparas med listan, ogiltiga avvisas, andra ser dem inte', async () => {
+    const { as, users, campaignId } = await demoCampaign();
+    const p = as(users.prince);
+    const debate = (await p({ op: 'screen', campaignId })).view.debates.find((d) => d.round === 1)!;
+    const [a, b] = debate.options.map((o) => o.id);
+    const tooMany = await p({ op: 'submit', campaignId, round: 1, actions: [], royalPrivilegesToSpend: 0, votes: { [a!]: 3 } });
+    expect(tooMany.ok).toBe(false);
+    await rejects(p({ op: 'submit', campaignId, round: 1, actions: [], royalPrivilegesToSpend: 0, votes: { [a!]: 'x' } as never }), 400);
+    expect(await p({ op: 'submit', campaignId, round: 1, actions: [bleed], royalPrivilegesToSpend: 0, votes: { [a!]: 1, [b!]: 1 } })).toEqual({ ok: true });
+    expect((await p({ op: 'screen', campaignId })).submission!.votes).toEqual({ [a!]: 1, [b!]: 1 });
+    const other = await as(users.baron)({ op: 'screen', campaignId });
+    expect(other.view.debates.find((d) => d.round === 1)!.myVotes).toEqual({});
+  });
+
   it('unlock låser upp men behåller listan', async () => {
     const { as, users, campaignId } = await demoCampaign();
     const p = as(users.prince);

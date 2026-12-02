@@ -26,11 +26,11 @@ import type {
 } from '../state/ids.js';
 import { cloneJson, compareIds, sortedValues } from '../state/json.js';
 import { knownArtifactHolder } from '../state/knowledge.js';
+import { describeOption, optionEffects, societyVotes, SOCIETY_COST_EFFECT, type SocietyCostData } from '../society/index.js';
 import {
   apparentFaction,
   apparentTitle,
   baseActionBudget,
-  baseSocietyVotes,
   cityStat,
   domainCityIds,
   isHiddenArchbishop,
@@ -200,7 +200,7 @@ export interface SelfView {
   /** Grundbudget för vampyraktioner (M6), före Royal Privileges och schemes. */
   baseActionBudget: number;
   domain: CityId[];
-  /** Röster i Vampiric Society (V18). */
+  /** Röster i Vampiric Society (V18): skenbar titel + Elysium i egna städer, utan Buy Votes. */
   societyVotes: number;
   minions: OwnMinionView[];
   artifacts: OwnArtifactView[];
@@ -249,10 +249,36 @@ export interface DebateView {
   round: number;
   kind: 'regular' | 'replacement';
   title: string;
-  options: { id: string; name: string; text: string; effect: JsonValue; innerCircleVp: boolean }[];
+  /** Debattens inledande text. */
+  text: string;
+  options: {
+    id: string;
+    name: string;
+    text: string;
+    effect: JsonValue;
+    innerCircleVp: boolean;
+    /** Läsbara effektrader (SOC1), inklusive Inner Circle-VP. */
+    effectLines: string[];
+  }[];
   /** Bara spelarens egna röster (gd:578). */
   myVotes: Record<string, number>;
   result: null | { totals: Record<string, number>; winningOptionId: string };
+}
+
+/**
+ * En bestående effekt från en avgjord debatt (SOC9). Publik: debattutfall är
+ * publika. `cost` används av `actionCost` för spelarens egna kostnader.
+ */
+export interface SocietyEffectView {
+  id: string;
+  debateId: string;
+  debateTitle: string;
+  optionName: string;
+  text: string;
+  startsRound: number;
+  /** Sista ronden effekten gäller; null = permanent. */
+  expiresAfterRound: number | null;
+  cost: SocietyCostData;
 }
 
 export interface CombatSideView {
@@ -294,7 +320,7 @@ export interface ResourcesView {
   /** Egna artefakter, både de vampyren och egna minions bär. */
   artifacts: number;
   minions: number;
-  /** Röster i Vampiric Society från skenbar titel (V18), utan Buy Votes för ronden. */
+  /** Röster i Vampiric Society från skenbar titel (V18) och Elysium, utan Buy Votes för ronden. */
   votes: number;
 }
 
@@ -324,6 +350,8 @@ export interface PlayerView {
   cities: CityView[];
   seaRegions: SeaRegionView[];
   debates: DebateView[];
+  /** Bestående effekter från avgjorda debatter som gäller nu eller senare (SOC9). */
+  societyEffects: SocietyEffectView[];
   combats: CombatView[];
   /** Bara för Sabbat-spelare (sann sekt): Sabbat-baser per stad (M2). */
   sabbat: { bases: Record<CityId, { level: 1 | 2 | 3; builtRound: number }> } | null;
@@ -385,16 +413,33 @@ export function buildPlayerView(
       round: d.round,
       kind: d.kind,
       title: d.title,
+      text: d.text ?? '',
       options: d.options.map((o) => ({
         id: o.id,
         name: o.name,
         text: o.text,
         effect: cloneJson(o.effect),
         innerCircleVp: o.innerCircleVp,
+        effectLines: describeOption({ effects: optionEffects(o), innerCircleVp: o.innerCircleVp }),
       })),
       myVotes: { ...(d.votes[viewerId] ?? {}) },
       result: d.result ? { totals: { ...d.result.totals }, winningOptionId: d.result.winningOptionId } : null,
     })),
+    societyEffects: sortedValues(state.effects)
+      .filter((e) => e.key === SOCIETY_COST_EFFECT && (e.expiresAfterRound === null || e.expiresAfterRound >= state.round))
+      .map((e) => {
+        const cost = cloneJson(e.data) as unknown as SocietyCostData;
+        return {
+          id: e.id,
+          debateId: cost.debateId,
+          debateTitle: cost.debateTitle,
+          optionName: cost.optionName,
+          text: cost.text,
+          startsRound: e.startsRound,
+          expiresAfterRound: e.expiresAfterRound,
+          cost,
+        };
+      }),
     combats: sortedValues(state.combats).flatMap((c) => combatView(state, c, viewerId)),
     sabbat: isSabbat
       ? {
@@ -510,7 +555,7 @@ function selfView(state: GameState, content: Content, p: Player): SelfView {
     actionBudgetModifiers: p.actionBudgetModifiers.map((m) => cloneJson(m)),
     baseActionBudget: baseActionBudget(state, content, p.id),
     domain: p.status === 'burned' ? [] : domainCityIds(state, content, p.id),
-    societyVotes: baseSocietyVotes(content, p),
+    societyVotes: societyVotes(state, content, p),
     minions: ownMinions.map((m) => ({
       id: m.id,
       name: m.name,

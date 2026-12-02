@@ -30,6 +30,8 @@ export interface CampaignSummary {
 export interface SavedSubmission {
   actions: SubmittedAction[];
   royalPrivilegesToSpend: number;
+  /** Röster i rondens debatt i Vampiric Society (alternativ -> antal). */
+  votes: Record<string, number>;
   locked: boolean;
   /** Epoch ms. */
   updatedAt: number;
@@ -102,6 +104,8 @@ export type ApiRequest =
       round: number;
       actions: SubmittedAction[];
       royalPrivilegesToSpend: number;
+      /** Röster i rondens debatt (alternativ -> antal). Saknas = inga röster. */
+      votes?: Record<string, number>;
     }
   | { op: 'unlock'; campaignId: string; round: number }
   | {

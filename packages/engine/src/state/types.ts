@@ -438,7 +438,7 @@ export interface DebateOption {
   readonly id: string;
   readonly name: string;
   readonly text: string;
-  /** Dataformat för effekter definieras med debattbiblioteket (C9). */
+  /** `{ effects: DebateEffectSpec[] }` (src/society/types.ts, SOC1). */
   readonly effect: JsonValue;
   /** Alternativet ger Inner Circle +1 VP (gd:542). */
   readonly innerCircleVp: boolean;
@@ -451,6 +451,8 @@ export interface Debate {
   readonly kind: 'regular' | 'replacement';
   readonly templateKey: string;
   readonly title: string;
+  /** Debattens inledande text (SOC1). */
+  readonly text?: string;
   readonly options: readonly DebateOption[];
   /** Dolt: vem som röstat vad (gd:578). Röster per spelare och alternativ. */
   readonly votes: Readonly<Record<PlayerId, Readonly<Record<string, number>>>>;

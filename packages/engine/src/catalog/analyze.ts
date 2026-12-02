@@ -33,6 +33,7 @@ import type {
 import { minionIsResting } from '../state/queries.js';
 import { optionValues } from './options.js';
 import { ACTION_CATALOG } from './registry.js';
+import { boughtVotes, totalVotes, voteProblem } from '../society/votes.js';
 import type { CatalogContext, NumberRange, ParamKind, ParamOption, ParamSpec, ProjectedPositions } from './types.js';
 
 // ---------------------------------------------------------------------------
@@ -44,6 +45,8 @@ export interface DraftSubmission {
   /** Royal Privileges som förbrukas för +1 aktion vardera. */
   royalPrivilegesToSpend: number;
   sabbatScheme?: SabbatSchemeProposal;
+  /** Röster i rondens debatt (SOC4). */
+  votes?: Readonly<Record<string, number>>;
 }
 
 /** Nästa val gränssnittet ska fråga efter, med giltiga alternativ. Ren JSON. */
@@ -103,6 +106,11 @@ export interface DraftAnalysis extends ValidationResult {
   blood: number;
   /** Upkeep som dras i fas 1b. */
   upkeep: number;
+  /**
+   * Röster i rondens debatt: `available` = titel + Elysium + Buy Votes i listan,
+   * `used` = röster i utkastet. `debateId` null = ingen debatt den här ronden.
+   */
+  votes: { debateId: string | null; available: number; used: number };
   /** Listan kan lämnas in: alla val gjorda och inga fel. */
   canConfirm: boolean;
 }
@@ -551,6 +559,12 @@ export function analyzeDraft(
     });
   }
 
+  // Röster (SOC4): fel på listnivå, utan entry-koppling.
+  const debate = view.debates.find((d) => d.round === view.round && d.kind === 'regular' && d.result === null) ?? null;
+  const votesAvailable = me.societyVotes + boughtVotes(draft.actions, skip);
+  const voteIssue = voteProblem(draft.votes, debate ? debate.options.map((o) => o.id) : null, votesAvailable);
+  if (voteIssue) errors.push({ code: 'invalid_votes', message: voteIssue });
+
   const minionActions: MinionActionCount[] = me.minions.map((m) => ({
     minionId: m.id,
     used: minionUses.get(m.id) ?? 0,
@@ -569,6 +583,7 @@ export function analyzeDraft(
     totalIncome: entries.reduce((s, e) => s + (e.income ?? 0), 0),
     blood: me.blood,
     upkeep,
+    votes: { debateId: debate?.id ?? null, available: votesAvailable, used: totalVotes(draft.votes) },
     canConfirm: errors.length === 0,
   };
 }

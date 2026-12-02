@@ -10,6 +10,13 @@ Frågor som bara lead game designern kan svara på. Designern är inte tillgäng
 - [ ] **Röster för Anarch-titlar (Baron) i Vampiric Society.** Provisoriskt 0 (content), medan en Anarch utan titel har 1, vilket är bakvänt. Används i `baseSocietyVotes`, beslut V18. — hittad under: kartvyn (PR #7)
 - [ ] **Royal Privileges: får en Prince spendera flera i samma rond?** gd:923 säger "spend a royal privilege to gain 1 extra action for a round". Provisoriskt ja, +1 action per spenderad (motorns `budgetFrom`, M6 i `docs/engine/001_motorbeslut.md`). UI:t tillåter upp till innehavet (`RoyalPrivilegeControl` i `packages/web/src/components/ActionPanel.tsx`). — hittad under: Royal Privileges i UI
 
+- [ ] **Debattbiblioteket.** Regeldokumentet har bara exemplet Camarilla Segregation. Provisoriskt tre platshållardebatter (A Tithe for the Tower, The Masquerade Slips, Control of the Ports) i `packages/engine/src/society/library.ts`, märkta `fromRulebook: false` (SOC2). Designern behöver skriva riktiga debatter. — hittad under: Vampiric Society
+- [ ] **Vilket alternativ i Camarilla Segregation ger Inner Circle 1 VP?** Doc:et säger att varje debatt har ett sådant alternativ men exemplet anger inget. Provisoriskt "YES, WE MUST SEPARATE!" (SOC7). — hittad under: Vampiric Society
+- [ ] **Ett gemensamt Inner Circle-alternativ eller ett per medlem?** "both Inner circle members will always have one option that gives them 1VP" kan läsas som att varje medlem har sitt eget. Provisoriskt ett gemensamt: vinner det får alla Inner Circle +1 VP (SOC7). — hittad under: Vampiric Society
+- [ ] **Lika röster i en debatt.** Regeln säger inget. Provisoriskt seedad lottning bland de lika, även vid 0 röster (SOC8). — hittad under: Vampiric Society
+- [ ] **När gäller en debatts effekter?** Provisoriskt: debatten avgörs i fas 2b samma rond som rösterna lämnas in; blood/VP/stadsstats direkt, kostnadsändringar på actions från nästa rond, och "3 turns" = de tre följande ronderna (SOC5). — hittad under: Vampiric Society
+- [ ] **Camarilla segregation som special.** Modellerad som en permanent kostnadseffekt på de städer som var Camarilla när debatten avgjordes, inte som en `CityFeature` på städerna (syns i Vampiric Society-fliken, inte i stadens specials). Provisoriskt; flytta till en riktig special när stadsfliken visar specials. — hittad under: Vampiric Society
+
 ## Motorbeslut (hittat under `docs/engine/001_motorbeslut.md`)
 
 - [ ] **Kartdata saknas/motsägelsefull.** `docs/prototype/plans/001_map_improvement.md` listar 37 adjacency-par men säger 36; `007_campaign_setup.md` säger 34. Startvärden per stad (blood flow, stability, MS, intercept) och sea region per hamn finns inte i repot (prototypens `seed.js` följde inte med). Måste bekräftas med GM innan British Isles-kartan blir standardmall (SPEC Part C #14). — hittad under: docs/engine/001_motorbeslut.md
@@ -34,13 +41,19 @@ Frågor som bara lead game designern kan svara på. Designern är inte tillgäng
 - [ ] `ActionDefinition` är data + TypeScript-handler; utvärdera "data + effektprimitiver" (SPEC B11) när några aktioner byggts (R19).
 - [ ] Per-spelare-vyer ska filtrera `RoundResolution.events` (steg 4). Events saknar ännu `audience` (M18).
 
+## Vampiric Society (hittat under `docs/decisions/society.md`)
+- [ ] **Replacement-debatter** (Inner Circle/Justicar förlorar titeln) är inte byggda. `Debate.kind: 'replacement'` finns i typen.
+- [ ] **GM-val av debatt:** GM kan inte välja eller skriva rondens debatt (SPEC Part C #9 nämner kurering). Behöver ett GM-kommando i servern.
+- [ ] **Pågående kampanjer:** en kampanj som startade före Vampiric Society får sin första debatt först när nästa rond öppnar (5d).
+- [ ] **Actionpanelen** visar inte rösterna; fel om för många röster syns där, men röstläget bara i fliken.
+
 ## Vyer (hittat under `docs/engine/views-plan.md`)
-- [ ] **Världseffekter i vyn:** `OngoingEffect` utan ägare (debattutfall m.m.) syns inte för spelare. Behöver ett publik-fält på effekten (V13).
+- [ ] **Världseffekter i vyn:** `OngoingEffect` utan ägare syns inte för spelare. Behöver ett publik-fält på effekten (V13). Debatternas kostnadseffekter är lösta separat (`PlayerView.societyEffects`, SOC9).
 - [ ] **Torpor publikt eller dolt?** Provisoriskt dolt (V4). Bekräfta mot hur Discord-spelet gjorde.
 - [ ] **Vy av en pausad strid:** `RoundResolution` under `awaitingCombat` har ingen spelarvy. Byggs med combat.
 - [ ] **Avslöjande aktioner:** Investigate, Search, Auspex m.fl. ska kunna göra dolda fält synliga för en spelare. För artefakter finns modellen nu (S24, V20); för blood, VP och actions (Keep an Eye on Them, Auspex) behövs samma sak när aktionerna byggs.
 - [ ] **Kartan och strider/mål:** den som ser X attackera Y i A, eller är part i en strid, får inte Y/motståndaren på kartan än (V17). Bestäm när strid och Attack byggs. — hittad under: kartvyn (V15–V19)
-- [ ] **Debatterna heter fortfarande Ivory Tower** i koden (V9, `content/titles.ts`) och ska byggas om till Vampiric Society där alla sekter röstar. Röstfrågorna står under "Olösta designerfrågor". — hittad under: kartvyn (V18)
+- [x] **Debatterna heter fortfarande Ivory Tower** i koden (V9). Debatter och röstning byggda som Vampiric Society (`docs/decisions/society.md`). Kvar: fältet `ivoryTowerVotes` i `content/titles.ts` heter fortfarande så. — hittad under: kartvyn (V18)
 - [x] **Move/Sail behöver `destination` och `targets`** (V16). Löst i katalogen: `targets` läses från valen och `destination` härleds från `moves` (K21). — hittad under: kartvyn
 - [ ] **Motsägelse om controller-sikt:** gd:115 säger "target and originate", gd:498 "against or in". Tolkat som samma sak (startstad + målstäder).
 
