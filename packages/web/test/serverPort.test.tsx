@@ -263,4 +263,81 @@ describe('Root', () => {
     await user.click(screen.getByRole('button', { name: 'Yes, remove Victor II' }));
     expect(await screen.findByText('You have no vampires yet.')).toBeTruthy();
   });
+
+  it('lobbyn: spelaren väljer en vampyr med GM:s titel, drar tillbaka och bygger en ny', async () => {
+    const w = await world();
+    const me = w.store.addUser('ny@test');
+    const gm = w.apiFor(w.users.gm);
+    const api = w.apiFor(me);
+    // newId ger alltid camp-1 i world(); lobbyn behöver ett eget id.
+    w.store.campaigns.delete('camp-1');
+    const { campaignId } = await gm.call({ op: 'gm_create_lobby', name: 'Lobby' });
+    await gm.call({ op: 'gm_assign_title', campaignId, email: 'ny@test', title: 'prince' });
+    const prince = {
+      name: 'Prince Victor',
+      concept: '',
+      clan: 'nosferatu',
+      title: 'prince',
+      disguise: null,
+      minions: { packageIndex: 0, picks: [{ type: 'primogen', name: 'The Elder' }] },
+      masteredDisciplines: ['obfuscate'],
+      startingUpgrades: [
+        { option: 2, kind: 'city_blood_flow' },
+        { option: 3, kind: 'city_intercept' },
+      ],
+      expPurchases: [{ upgrade: 'unseen' }, { upgrade: 'unseen' }],
+    } as const;
+    await api.call({ op: 'character_save', build: prince });
+    // Fel titel för kampanjen: syns inte bland valen.
+    await api.call({
+      op: 'character_save',
+      build: {
+        name: 'Baron Jack',
+        concept: '',
+        clan: 'brujah',
+        title: 'baron',
+        disguise: null,
+        minions: { packageIndex: 1, picks: [{ type: 'eye', name: 'Watcher' }, { type: 'ghoul', name: 'Muscle' }] },
+        masteredDisciplines: ['potence'],
+        startingUpgrades: [
+          { option: 0, kind: 'extra_discipline', discipline: 'fortitude' },
+          { option: 3, kind: 'city_special', special: 'anarch_free_press' },
+        ],
+        expPurchases: [{ upgrade: 'mastered_discipline', discipline: 'fortitude' }, { upgrade: 'eyes_of_the_night' }, { upgrade: 'my_treasure' }],
+      },
+    });
+
+    const user = userEvent.setup();
+    render(<Root auth={fakeAuth({ id: me, email: 'ny@test' })} api={api} />);
+    const lobby = await screen.findByLabelText('Lobby for Lobby');
+    expect(await within(lobby).findByText('Prince')).toBeTruthy();
+    expect(within(lobby).queryByText(/Baron Jack/)).toBeNull();
+    await user.click(within(lobby).getByRole('button', { name: 'Play Prince Victor in Lobby' }));
+    expect(await within(lobby).findByText('Prince Victor, Nosferatu', { selector: 'strong' })).toBeTruthy();
+    expect((await w.store.getLobby(campaignId))!.lobby.seats.map((s) => s.characterId)).toEqual(['character-1']);
+    await user.click(within(lobby).getByRole('button', { name: 'Withdraw' }));
+    expect(await within(lobby).findByText('Choose which of your vampires plays this campaign.')).toBeTruthy();
+    expect((await w.store.getLobby(campaignId))!.lobby.seats).toEqual([]);
+
+    // Bygg en ny Prince i lobbyn: titeln är låst och den nya vampyren väljs direkt.
+    await user.click(within(lobby).getByRole('button', { name: '+ Build a new Prince' }));
+    const form = await screen.findByRole('form', { name: 'Build vampire' });
+    expect((within(form).getByLabelText('Title') as HTMLSelectElement).disabled).toBe(true);
+    await user.type(within(form).getByLabelText('Name'), 'Lady Ann');
+    await user.selectOptions(within(form).getByLabelText('Clan'), 'nosferatu');
+    await user.click(within(form).getAllByRole('radio')[0]!);
+    await user.type(within(form).getByLabelText('Minion 1 name'), 'The Elder');
+    await user.click(within(form).getByRole('checkbox', { name: 'City: +25 Blood flow' }));
+    await user.click(within(form).getByRole('checkbox', { name: 'City: +2 Intercept' }));
+    await user.click(within(form).getByRole('checkbox', { name: 'Obfuscate' }));
+    await user.click(within(form).getByRole('button', { name: '+ EXP purchase' }));
+    await user.click(within(form).getByRole('button', { name: '+ EXP purchase' }));
+    await user.click(within(form).getByRole('button', { name: 'Save vampire' }));
+    const again = await screen.findByLabelText('Lobby for Lobby');
+    expect(await within(again).findByText('Lady Ann, Nosferatu', { selector: 'strong' })).toBeTruthy();
+    expect((await w.store.getLobby(campaignId))!.lobby.seats.map((s) => s.characterId)).toEqual(['character-3']);
+    // "My vampires" laddades om med den nya vampyren.
+    const mine = screen.getByRole('region', { name: 'My vampires' });
+    expect(await within(mine).findByText('Lady Ann')).toBeTruthy();
+  });
 });

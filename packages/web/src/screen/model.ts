@@ -96,6 +96,42 @@ export interface ArtifactEntry {
 }
 
 // ---------------------------------------------------------------------------
+// Städer (Cities-fliken och stadsdialogen)
+
+/** Ett stadsvärde: nu (med rondens modifiers), permanent bas och max (null = inget tak). */
+export interface CityStat {
+  value: number;
+  base: number;
+  max: number | null;
+}
+
+export interface CityEntry {
+  id: string;
+  name: string;
+  /** Spelaren är controller. */
+  yours: boolean;
+  /** null = ingen controller. `name` är "You" för spelaren själv. Sekten är den skenbara. */
+  controller: { name: string; faction: FactionKey | null } | null;
+  contested: boolean;
+  contestants: string[];
+  stats: { stability: CityStat; masquerade: CityStat; intercept: CityStat; bloodFlow: CityStat };
+  /** Blood spelaren får från staden vid nästa inkomst (före bleeds), eller null om staden inte är spelarens. */
+  income: number | null;
+  /** Vad staden gav spelaren förra ronden (efter bleeds), eller null. */
+  incomeLastRound: number | null;
+  influence: number;
+  revoltCounters: number;
+  problems: string[];
+  specials: string[];
+  masqueradeViolation: boolean;
+  port: boolean;
+  seaRegions: string[];
+  adjacent: string[];
+  /** Aktioner spelaren såg i eller mot staden förra ronden, som text. */
+  seenLastRound: string[];
+}
+
+// ---------------------------------------------------------------------------
 // Vampiric Society (fliken)
 
 export interface SocietyOption {
@@ -292,6 +328,8 @@ export interface MainScreenData {
   map: MapModel;
   /** Alla artefakter i kampanjen, med bara de bärare spelaren garanterat vet. */
   artifacts: ArtifactEntry[];
+  /** Alla städer: spelarens egna först, sedan i namnordning. */
+  cities: CityEntry[];
   society: SocietyModel;
 }
 

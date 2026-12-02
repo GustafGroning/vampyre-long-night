@@ -9,6 +9,7 @@ Frågor som bara lead game designern kan svara på. Designern är inte tillgäng
 - [ ] **Röster för exponerad Sabbat/Archbishop i Vampiric Society.** Provisoriskt 0 (Archbishop-titelns värde i `content/titles.ts`). Används i `baseSocietyVotes`, beslut V18 i `docs/decisions/views.md`. — hittad under: kartvyn (PR #7)
 - [ ] **Röster för Anarch-titlar (Baron) i Vampiric Society.** Provisoriskt 0 (content), medan en Anarch utan titel har 1, vilket är bakvänt. Används i `baseSocietyVotes`, beslut V18. — hittad under: kartvyn (PR #7)
 - [ ] **Royal Privileges: får en Prince spendera flera i samma rond?** gd:923 säger "spend a royal privilege to gain 1 extra action for a round". Provisoriskt ja, +1 action per spenderad (motorns `budgetFrom`, M6 i `docs/engine/001_motorbeslut.md`). UI:t tillåter upp till innehavet (`RoyalPrivilegeControl` i `packages/web/src/components/ActionPanel.tsx`). — hittad under: Royal Privileges i UI
+- [ ] **Stadens intercept: "lower" eller "lower or equal"?** 2.0 säger "lower or equal stealth to the city's intercept" under Stealth and intercept men "lower stealth than the city's intercept" under The Cities. Provisoriskt lower or equal (≥), som för vampyrer (M16). — `observerGroups` i `packages/engine/src/view/audience.ts` — hittad under: Cities-kortet
 
 - [ ] **Debattbiblioteket.** Regeldokumentet har bara exemplet Camarilla Segregation. Provisoriskt tre platshållardebatter (A Tithe for the Tower, The Masquerade Slips, Control of the Ports) i `packages/engine/src/society/library.ts`, märkta `fromRulebook: false` (SOC2). Designern behöver skriva riktiga debatter. — hittad under: Vampiric Society
 - [ ] **Vilket alternativ i Camarilla Segregation ger Inner Circle 1 VP?** Doc:et säger att varje debatt har ett sådant alternativ men exemplet anger inget. Provisoriskt "YES, WE MUST SEPARATE!" (SOC7). — hittad under: Vampiric Society
@@ -119,7 +120,7 @@ Plan i `docs/ui/artifacts-tab-plan.md`, beslut S24 och V20–V21.
 - [ ] **Royal Privileges förbrukas även när de inte ger en action.** Motorn (`royalPrivilegesSpent`) drar det begärda antalet även om ett tak (torpor, Invite to the Camarilla) gör att de inte ger någon action. UI:t stoppar plus-knappen vid `maxUseful` och varnar, men motorn borde kanske klampa mot taket. Logikfråga till Gustaf.
 - [ ] **Inlämnade Royal Privileges vid omladdning.** När serverporten returnerar en inlämnad lista måste den också returnera `royalPrivilegesToSpend`, annars visar panelen 0. Hör till serverkopplingen.
 
-## Spelservern (hittat under `docs/backend/server-plan.md`, beslut P1–P20)
+## Spelservern (hittat under `docs/backend/server-plan.md`, beslut P1–P26)
 - [ ] **GM-gränssnitt i webben.** Idag skapas kampanjer, konton och upplösning med `packages/server/scripts/gm.ts`.
 - [ ] **Pausad upplösning (strid) kan inte återupptas.** `gm_resolve` sparar `RoundResolution` och sätter ronden till `suspended`, men det finns ingen operation för interrupt-svar och `continueResolution`. Byggs med combat (B6).
 - [ ] **Automatisk upplösning vid deadline** (M10): kräver `pg_cron` + `pg_net` eller en schemalagd funktion. Idag löser GM.
@@ -131,7 +132,10 @@ Plan i `docs/ui/artifacts-tab-plan.md`, beslut S24 och V20–V21.
 - [ ] **Migrationerna från juni 2026** finns bara i projektet (`supabase_migrations.schema_migrations`), inte som filer. Hämta in dem så att `supabase db reset` fungerar lokalt.
 - [ ] **Deadline syns inte på första sidan** (gapanalysen 2A/11). Servern skickar `window.deadline` i `screen`, men UI:t visar den inte.
 - [ ] **Latent fel i `ActionComposer`:** text-steget anropar `onDone` två gånger (rad ~98). Ingen action har text-parametrar just nu (Chimerstry är borttagen), så det går inte att återskapa i gränssnittet. Kontrollera när en text-action kommer tillbaka.
-- [ ] **Gå med i en kampanj med en vampyr från kontot** (lobbyn, K12). Motorn har `lobby.ts`/`setup.ts`, men ingen serveroperation eller UI kopplar backloggen till en kampanj än. Idag kopplar GM en färdig spelare med `gm_assign`.
+- [x] **Gå med i en kampanj med en vampyr från kontot** (lobbyn, K12): byggt 2026-12-02, P21–P26 (`docs/backend/campaign-lobby-plan.md`).
+- [ ] **Lobbyn i GM-gränssnittet:** titlar ges och kampanjen startas bara med GM-verktyget (`assign-title`, `start`, P26). Webben visar GM:s lobby som en lista.
+- [ ] **Startsidan märker inte när kampanjen startar:** spelaren i lobbyn får ladda om sidan (texten säger det). Polla `campaigns` eller `lobby` om det blir ett problem.
+- [ ] **Byte av vampyr flyttar spelaren sist i lobbyn** (`lobby_choose` = lämna + gå med), och ordningen bestämmer player-id vid start. Ingen spelpåverkan som vi vet, men om player-id-ordning får betydelse: behåll platsen vid byte.
 - [ ] **Lösenordsåterställning och e-post** kräver egen SMTP i Supabase (P20). Tills dess: admin byter lösenord i dashboarden.
 - [ ] **Självregistrering är öppen för alla som hittar sidan** (P20). Inför skarp drift: stäng "Allow new users to sign up" eller lägg till inbjudningskod/CAPTCHA.
 - [ ] **GM utan spelare har ingen vy i webben** (P18): startsidan visar kampanjen men inget att öppna. Hör ihop med GM-gränssnittet ovan.

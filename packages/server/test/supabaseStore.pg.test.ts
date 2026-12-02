@@ -71,7 +71,7 @@ describe.skipIf(!PG_URL)('SupabaseStore mot Postgres', () => {
 
       const { campaignId } = await gm({ op: 'gm_create_campaign', name: 'PG-test', demo: true });
       await gm({ op: 'gm_assign', campaignId, email: `PRINCE-${tag}@example.test`, role: 'player', playerId: DEMO_PLAYERS.prince });
-      expect(await prince({ op: 'campaigns' })).toEqual([{ campaignId, name: 'PG-test', role: 'player', playerId: DEMO_PLAYERS.prince }]);
+      expect(await prince({ op: 'campaigns' })).toEqual([{ campaignId, name: 'PG-test', role: 'player', playerId: DEMO_PLAYERS.prince, stage: 'game' }]);
 
       const s1 = await prince({ op: 'screen', campaignId });
       expect(s1.round).toBe(1);
@@ -119,10 +119,28 @@ describe.skipIf(!PG_URL)('SupabaseStore mot Postgres', () => {
       expect(await store.getBacklog(ids.prince)).toMatchObject({ revision: 4 });
       expect(await gm({ op: 'characters' })).toEqual({ characters: [] });
 
+      // Lobbyn (P21–P26): GM ger titel, spelaren väljer vampyr, GM startar.
+      const lobbyId = (await gm({ op: 'gm_create_lobby', name: 'PG-lobby' })).campaignId;
+      await gm({ op: 'gm_assign_title', campaignId: lobbyId, email: `prince-${tag}@example.test`, title: 'prince' });
+      expect((await prince({ op: 'campaigns' })).find((c) => c.campaignId === lobbyId)).toMatchObject({ stage: 'lobby', playerId: null });
+      expect((await prince({ op: 'lobby', campaignId: lobbyId })).eligible.map((c) => c.id)).toEqual(['character-1']);
+      expect((await prince({ op: 'lobby_choose', campaignId: lobbyId, characterId: 'character-1' })).choice?.characterId).toBe('character-1');
+      const rows = (await gm({ op: 'gm_lobby', campaignId: lobbyId })).rows;
+      expect(rows.map((r) => [r.email, r.role])).toEqual([
+        [`admin-${tag}@example.test`, 'gm'],
+        [`prince-${tag}@example.test`, 'player'],
+      ]);
+      const started = await gm({ op: 'gm_start_campaign', campaignId: lobbyId, placements: { [`prince-${tag}@example.test`]: 'london' } });
+      expect(started.players).toEqual([{ playerId: 'player-1', name: 'Victor II', email: `prince-${tag}@example.test` }]);
+      expect((await prince({ op: 'campaigns' })).find((c) => c.campaignId === lobbyId)).toMatchObject({ stage: 'game', playerId: 'player-1' });
+      expect((await prince({ op: 'screen', campaignId: lobbyId })).round).toBe(1);
+      await expect(prince({ op: 'lobby_leave', campaignId: lobbyId })).rejects.toThrow(/already started/);
+
       // Spelaren kan inte läsa speltabellerna direkt.
       await db.query('set role authenticated');
       await expect(db.query('select * from public.game_rounds')).rejects.toThrow(/permission denied/);
       await expect(db.query('select * from public.character_backlogs')).rejects.toThrow(/permission denied/);
+      await expect(db.query('select * from public.game_lobbies')).rejects.toThrow(/permission denied/);
       await db.query('reset role');
     } finally {
       await db.end();

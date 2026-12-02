@@ -59,7 +59,7 @@ describe('kampanj och medlemmar', () => {
     const { created, as, users, campaignId } = await demoCampaign();
     expect(created.players.map((p) => p.playerId)).toContain(DEMO_PLAYERS.prince);
     expect(await as(users.prince)({ op: 'campaigns' })).toEqual([
-      { campaignId, name: 'Demo', role: 'player', playerId: DEMO_PLAYERS.prince },
+      { campaignId, name: 'Demo', role: 'player', playerId: DEMO_PLAYERS.prince, stage: 'game' },
     ]);
     expect(await as(users.prince)({ op: 'status', campaignId })).toEqual({ round: 1, phase: 'submission', windowStatus: 'open' });
   });
@@ -410,5 +410,155 @@ describe('vampyrer på kontot (P16–P17)', () => {
     const res = await me({ op: 'character_save', build: { ...PRINCE_BUILD, name: 'Andra' } });
     expect(res).toMatchObject({ ok: true, characterId: 'character-2' });
     expect((await store.getBacklog(users.stranger))!.revision).toBe(3);
+  });
+});
+
+describe('lobbyn: välja vampyr till en kampanj (P21–P26)', () => {
+  const PRINCE_BUILD: CharacterBuild = {
+    name: 'Prince Victor',
+    concept: '',
+    clan: 'nosferatu',
+    title: 'prince',
+    disguise: null,
+    minions: { packageIndex: 0, picks: [{ type: 'primogen', name: 'The Elder' }] },
+    masteredDisciplines: ['obfuscate'],
+    startingUpgrades: [
+      { option: 2, kind: 'city_blood_flow' },
+      { option: 3, kind: 'city_intercept' },
+    ],
+    expPurchases: [{ upgrade: 'unseen' }, { upgrade: 'unseen' }],
+  };
+  const BARON_BUILD: CharacterBuild = {
+    name: 'Baron Jack',
+    concept: '',
+    clan: 'brujah',
+    title: 'baron',
+    disguise: null,
+    minions: { packageIndex: 1, picks: [{ type: 'eye', name: 'Watcher' }, { type: 'ghoul', name: 'Muscle' }] },
+    masteredDisciplines: ['potence'],
+    startingUpgrades: [
+      { option: 0, kind: 'extra_discipline', discipline: 'fortitude' },
+      { option: 3, kind: 'city_special', special: 'anarch_free_press' },
+    ],
+    expPurchases: [{ upgrade: 'mastered_discipline', discipline: 'fortitude' }, { upgrade: 'eyes_of_the_night' }, { upgrade: 'my_treasure' }],
+  };
+
+  async function lobbyCampaign() {
+    const t = setup();
+    const gm = t.as(t.users.admin);
+    const { campaignId } = await gm({ op: 'gm_create_lobby', name: 'Lobby' });
+    await gm({ op: 'gm_assign_title', campaignId, email: 'prince@example.test', title: 'prince' });
+    await gm({ op: 'gm_assign_title', campaignId, email: 'baron@example.test', title: 'baron' });
+    const prince = t.as(t.users.prince);
+    const baron = t.as(t.users.baron);
+    await prince({ op: 'character_save', build: PRINCE_BUILD });
+    await prince({ op: 'character_save', build: { ...PRINCE_BUILD, name: 'Second Prince' } });
+    await prince({ op: 'character_save', build: BARON_BUILD });
+    await baron({ op: 'character_save', build: BARON_BUILD });
+    return { ...t, gm, prince, baron, campaignId };
+  }
+
+  it('spelaren ser kampanjen i lobbyläge, sin titel och bara sina vampyrer med den titeln', async () => {
+    const { prince, campaignId } = await lobbyCampaign();
+    expect(await prince({ op: 'campaigns' })).toEqual([
+      { campaignId, name: 'Lobby', role: 'player', playerId: null, stage: 'lobby' },
+    ]);
+    const lobby = await prince({ op: 'lobby', campaignId });
+    expect(lobby.assignment).toEqual({ title: 'prince', disguise: null });
+    expect(lobby.choice).toBeNull();
+    expect(lobby.eligible.map((c) => c.build.name)).toEqual(['Prince Victor', 'Second Prince']);
+    await rejects(prince({ op: 'screen', campaignId }), 404);
+  });
+
+  it('spelaren väljer, byter och lämnar; fel titel nekas', async () => {
+    const { prince, campaignId } = await lobbyCampaign();
+    const chosen = await prince({ op: 'lobby_choose', campaignId, characterId: 'character-1' });
+    expect(chosen.choice).toMatchObject({ characterId: 'character-1', build: { name: 'Prince Victor' } });
+    const switched = await prince({ op: 'lobby_choose', campaignId, characterId: 'character-2' });
+    expect(switched.choice?.characterId).toBe('character-2');
+    const e = await rejects(prince({ op: 'lobby_choose', campaignId, characterId: 'character-3' }), 400);
+    expect(e.message).toMatch(/^The character is baron, but you have been given prince/);
+    // Det tidigare valet ligger kvar när ett nytt val nekas.
+    expect((await prince({ op: 'lobby', campaignId })).choice?.characterId).toBe('character-2');
+    await rejects(prince({ op: 'lobby_choose', campaignId, characterId: 'character-99' }), 400);
+    expect((await prince({ op: 'lobby_leave', campaignId })).choice).toBeNull();
+  });
+
+  it('spelaren ser inte andras titlar; GM ser alla', async () => {
+    const { prince, baron, gm, campaignId } = await lobbyCampaign();
+    await baron({ op: 'lobby_choose', campaignId, characterId: 'character-1' });
+    const own = JSON.stringify(await prince({ op: 'lobby', campaignId }));
+    expect(own).not.toContain('baron@example.test');
+    expect(own).not.toContain('Baron Jack');
+    const all = await gm({ op: 'gm_lobby', campaignId });
+    expect(all.rows.map((r) => [r.email, r.role, r.assignment?.title ?? null, r.choice?.build.name ?? null])).toEqual([
+      ['gm@example.test', 'gm', null, null],
+      ['prince@example.test', 'player', 'prince', null],
+      ['baron@example.test', 'player', 'baron', 'Baron Jack'],
+    ]);
+    expect(all.maps.find((m) => m.key === 'british_isles')?.cities.length).toBeGreaterThan(5);
+  });
+
+  it('bara admin skapar lobbyn, bara GM ger titlar, ser lobbyn och startar; främlingar ser ingenting', async () => {
+    const { prince, campaignId, as, users } = await lobbyCampaign();
+    await rejects(prince({ op: 'gm_create_lobby', name: 'x' }), 403);
+    await rejects(prince({ op: 'gm_assign_title', campaignId, email: 'stranger@example.test', title: 'prince' }), 403);
+    await rejects(prince({ op: 'gm_lobby', campaignId }), 403);
+    await rejects(prince({ op: 'gm_start_campaign', campaignId, placements: {} }), 403);
+    await rejects(as(users.stranger)({ op: 'lobby', campaignId }), 404);
+    await rejects(as(users.stranger)({ op: 'lobby_choose', campaignId, characterId: 'character-1' }), 404);
+  });
+
+  it('GM kan ta bort en titel; Archbishop kräver förklädnad', async () => {
+    const { gm, prince, campaignId } = await lobbyCampaign();
+    await prince({ op: 'lobby_choose', campaignId, characterId: 'character-1' });
+    await gm({ op: 'gm_assign_title', campaignId, email: 'prince@example.test', title: null });
+    expect(await prince({ op: 'lobby', campaignId })).toMatchObject({ assignment: null, choice: null, eligible: [] });
+    await rejects(gm({ op: 'gm_assign_title', campaignId, email: 'prince@example.test', title: 'archbishop' }), 400);
+    await rejects(gm({ op: 'gm_assign_title', campaignId, email: 'prince@example.test', title: 'justicar' }), 400);
+    await gm({ op: 'gm_assign_title', campaignId, email: 'prince@example.test', title: 'archbishop', disguise: 'prince' });
+    expect((await prince({ op: 'lobby', campaignId })).eligible).toEqual([]);
+  });
+
+  it('GM startar kampanjen: spelarna får sina vampyrer och kan öppna spelet', async () => {
+    const { gm, prince, baron, campaignId, store } = await lobbyCampaign();
+    await prince({ op: 'lobby_choose', campaignId, characterId: 'character-2' });
+    // Inte alla har valt: start nekas.
+    const waiting = await rejects(gm({ op: 'gm_start_campaign', campaignId, placements: { 'prince@example.test': 'london' } }), 409);
+    expect(waiting.message).toContain('baron@example.test');
+    await baron({ op: 'lobby_choose', campaignId, characterId: 'character-1' });
+    // Okänd stad: felet pekar ut spelaren med e-post.
+    const badCity = await rejects(
+      gm({ op: 'gm_start_campaign', campaignId, placements: { 'prince@example.test': 'atlantis', 'baron@example.test': 'glasgow' } }),
+      400,
+    );
+    expect(badCity.message).toContain('prince@example.test');
+    await rejects(gm({ op: 'gm_start_campaign', campaignId, placements: { 'nobody@example.test': 'london' } }), 400);
+
+    const started = await gm({
+      op: 'gm_start_campaign',
+      campaignId,
+      placements: { 'PRINCE@example.test': 'london', 'baron@example.test': 'glasgow' },
+    });
+    expect(started.players).toEqual([
+      { playerId: 'player-1', name: 'Second Prince', email: 'prince@example.test' },
+      { playerId: 'player-2', name: 'Baron Jack', email: 'baron@example.test' },
+    ]);
+    expect(await prince({ op: 'campaigns' })).toEqual([
+      { campaignId, name: 'Lobby', role: 'player', playerId: 'player-1', stage: 'game' },
+    ]);
+    const screen = await prince({ op: 'screen', campaignId });
+    expect(screen.round).toBe(1);
+    expect(screen.window.status).toBe('open');
+    const state = (await store.load(campaignId))!.state;
+    expect(state.players['player-1' as never]).toMatchObject({ name: 'Second Prince', title: 'prince', location: 'london' });
+    expect(state.cities['glasgow' as never]).toMatchObject({ controllerId: 'player-2' });
+
+    // Efter start är lobbyn låst.
+    await rejects(prince({ op: 'lobby_leave', campaignId }), 409);
+    await rejects(gm({ op: 'gm_start_campaign', campaignId, placements: {} }), 409);
+    // Ändringar i backloggen påverkar inte kampanjen (K11).
+    await prince({ op: 'character_delete', characterId: 'character-2' });
+    expect((await store.load(campaignId))!.state.players['player-1' as never]).toBeDefined();
   });
 });

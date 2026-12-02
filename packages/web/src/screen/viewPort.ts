@@ -20,6 +20,7 @@ import {
   type SubmittedAction,
 } from '@vampyre/engine';
 import { buildArtifactEntries } from './artifactsModel';
+import { buildCityEntries } from './citiesModel';
 import { buildMapModel } from './mapModel';
 import { buildSocietyModel } from './societyModel';
 import type {
@@ -222,6 +223,7 @@ export function createViewPort(opts: ViewPortOptions): PlayerScreenPort {
         vampire: { name: view.me.name, titleLabel: titleLabel(view, content), stats: { ...view.me.stats } },
         map: buildMapModel(view.map),
         artifacts: buildArtifactEntries(view, content, registry),
+        cities: buildCityEntries(view, content, registry),
         society: buildSocietyModel(view),
       };
     },

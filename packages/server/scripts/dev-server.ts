@@ -7,6 +7,8 @@
  *
  * Konton (lösenord "vampyre"): gm@dev (plattformsadmin + GM), och en per
  * demospelare: innerCircle@dev, prince@dev, baron@dev, hiddenArchbishop@dev, untitled@dev.
+ * Dessutom en kampanj i lobbyläge där prince@dev är Prince och baron@dev Baron,
+ * så att man kan välja vampyr (P21–P26).
  *
  * Extra endpoints, bara här: POST /dev/login {email, password} → {token, user},
  * POST /dev/signup {email, password} → {token, user} (som självregistrering i Supabase),
@@ -27,6 +29,9 @@ for (const [key, playerId] of Object.entries(DEMO_PLAYERS)) {
   store.addUser(`${key}@dev`, { password: PASSWORD });
   await handle({ op: 'gm_assign', campaignId, email: `${key}@dev`, role: 'player', playerId }, ctx(gmId));
 }
+const lobby = await handle({ op: 'gm_create_lobby', name: 'Lobby (lokal)' }, ctx(gmId));
+await handle({ op: 'gm_assign_title', campaignId: lobby.campaignId, email: 'prince@dev', title: 'prince' }, ctx(gmId));
+await handle({ op: 'gm_assign_title', campaignId: lobby.campaignId, email: 'baron@dev', title: 'baron' }, ctx(gmId));
 
 const tokenFor = (userId: string) => `dev-${userId}`;
 const userFromToken = async (jwt: string) => {

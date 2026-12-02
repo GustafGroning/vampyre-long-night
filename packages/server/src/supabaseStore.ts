@@ -3,9 +3,19 @@
  * `supabase/migrations/` (game_server, character_backlogs), med service role-nyckeln.
  * Bara `fetch`, inga beroenden, så samma kod körs i Deno (edge function) och Node.
  */
-import type { CharacterBacklog, GameState, RoundEvent, Submission } from '@vampyre/engine';
+import type { CampaignLobby, CharacterBacklog, GameState, RoundEvent, Submission } from '@vampyre/engine';
 import type { CampaignRole, CampaignSummary } from './api.js';
-import type { AuthAdmin, CommitArgs, LoadedGame, Membership, Store, StoredBacklog } from './store.js';
+import type {
+  AuthAdmin,
+  CampaignMember,
+  CommitArgs,
+  LoadedGame,
+  Membership,
+  StartCampaignArgs,
+  Store,
+  StoredBacklog,
+  StoredLobby,
+} from './store.js';
 
 export interface SupabaseConfig {
   url: string;
@@ -147,6 +157,33 @@ export class SupabaseStore implements Store, AuthAdmin {
 
   saveBacklog(userId: string, backlog: CharacterBacklog, expectedRevision: number): Promise<boolean> {
     return this.rpc('game_backlog_save', { _user: userId, _backlog: backlog, _expected_revision: expectedRevision });
+  }
+
+  async createLobby(a: { campaignId: string; name: string; createdBy: string; lobby: CampaignLobby }): Promise<void> {
+    await this.rpc('game_create_lobby', { _id: a.campaignId, _name: a.name, _created_by: a.createdBy, _lobby: a.lobby });
+  }
+
+  getLobby(campaignId: string): Promise<StoredLobby | null> {
+    return this.rpc('game_lobby_get', { _campaign: campaignId });
+  }
+
+  saveLobby(campaignId: string, lobby: CampaignLobby, expectedRevision: number): Promise<boolean> {
+    return this.rpc('game_lobby_save', { _campaign: campaignId, _lobby: lobby, _expected_revision: expectedRevision });
+  }
+
+  startCampaign(a: StartCampaignArgs): Promise<boolean> {
+    return this.rpc('game_start_campaign', {
+      _campaign: a.campaignId,
+      _expected_revision: a.expectedRevision,
+      _state: a.state,
+      _seed: a.seed,
+      _deadline_ms: a.deadline,
+      _players: a.players,
+    });
+  }
+
+  members(campaignId: string): Promise<CampaignMember[]> {
+    return this.rpc('game_campaign_members', { _campaign: campaignId });
   }
 
   /** Supabase Auth admin-API. `email_confirm` = inget mejl behövs (P3). */
