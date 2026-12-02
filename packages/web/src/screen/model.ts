@@ -132,6 +132,53 @@ export interface CityEntry {
 }
 
 // ---------------------------------------------------------------------------
+// Vampiric Society (fliken)
+
+export interface SocietyOption {
+  id: string;
+  name: string;
+  /** Alternativets text, som den står i debatten. */
+  text: string;
+  /** Vad alternativet gör, en rad per effekt. */
+  effectLines: string[];
+  /** Röster efter avgörandet, annars null. */
+  votes: number | null;
+  winner: boolean;
+}
+
+export interface SocietyDebate {
+  id: string;
+  round: number;
+  title: string;
+  text: string;
+  options: SocietyOption[];
+  /** Avgjord: totalt antal röster. null = röstningen pågår. */
+  totalVotes: number | null;
+  /** Spelarens egna röster (sparade vid upplösningen). */
+  myVotes: Record<string, number>;
+}
+
+/** En bestående effekt från en tidigare debatt. */
+export interface SocietyEffect {
+  id: string;
+  text: string;
+  /** T.ex. "Camarilla Segregation (round 1): YES, WE MUST SEPARATE!". */
+  source: string;
+  /** T.ex. "Rounds 2–4", "Permanent", "Round 3 only". */
+  duration: string;
+  /** Gäller redan nu (annars från en senare rond). */
+  active: boolean;
+}
+
+export interface SocietyModel {
+  /** Rondens debatt, eller null om ingen finns. */
+  current: SocietyDebate | null;
+  /** Avgjorda debatter, senaste först. */
+  past: SocietyDebate[];
+  effects: SocietyEffect[];
+}
+
+// ---------------------------------------------------------------------------
 // Actions
 
 export type PerformerRef = { kind: 'vampire' } | { kind: 'minion'; minionId: string };
@@ -235,6 +282,17 @@ export interface RoyalPrivilegeInfo {
 /** Det som lämnas in med listan utöver själva actions. */
 export interface DraftExtras {
   royalPrivilegesToSpend: number;
+  /** Röster i rondens debatt i Vampiric Society: alternativets id -> antal. */
+  votes?: Record<string, number>;
+}
+
+/** Röster i rondens debatt, räknat från listan (Buy Votes ger fler). */
+export interface VoteInfo {
+  /** Titel + Elysium + Buy Votes i listan. */
+  available: number;
+  used: number;
+  /** Det finns en debatt att rösta på den här ronden. */
+  open: boolean;
 }
 
 export interface DraftAnalysis {
@@ -244,6 +302,7 @@ export interface DraftAnalysis {
   /** Inklusive extra actions från spenderade Royal Privileges. */
   apTotal: number;
   royalPrivileges: RoyalPrivilegeInfo;
+  votes: VoteInfo;
   /** En rad per egen minion, i id-ordning. */
   minionActions: MinionActionCount[];
   totalCost: number;
@@ -271,6 +330,7 @@ export interface MainScreenData {
   artifacts: ArtifactEntry[];
   /** Alla städer: spelarens egna först, sedan i namnordning. */
   cities: CityEntry[];
+  society: SocietyModel;
 }
 
 export interface PlayerScreenPort {
@@ -296,6 +356,6 @@ export interface PlayerScreenPort {
   isLocked(): boolean;
   /** Listan som redan är inlämnad i ronden (efter omladdning), annars tom. */
   initialDraft(): DraftAction[];
-  /** Royal Privileges i den inlämnade listan. */
+  /** Royal Privileges och röster i den inlämnade listan. */
   initialExtras(): DraftExtras;
 }

@@ -104,7 +104,7 @@ export function normalizeSubmission(
   const rejected: Array<{ index: number; reason: string }> = [];
   // Royal Privileges klampas och schemes avgörs separat (agreedSabbatScheme);
   // fel på dem ska inte stryka entries.
-  const { sabbatScheme: _ignored, ...rest } = submission;
+  const { sabbatScheme: _ignored, votes: _votes, ...rest } = submission;
   const sub: Submission = {
     ...rest,
     royalPrivilegesToSpend: Math.max(0, Math.min(submission.royalPrivilegesToSpend, state.players[submission.playerId]?.royalPrivileges ?? 0)),

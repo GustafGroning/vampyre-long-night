@@ -42,6 +42,7 @@ import { normalizeSubmission } from './validate.js';
 import { payBleedIncome, payCityIncome, payOtherIncome } from '../effects/income.js';
 import { archonLoyaltyPhase, minionAllegiancePhase, partnerInCrimeBonus } from '../effects/minions.js';
 import { minionIsResting } from '../state/queries.js';
+import { boughtVotes, ensureDebate, expireSocietyEffects, recordVotes, resolveDebatePhase, societyVotes } from '../society/index.js';
 
 /** Rondens faser i exakt ordning (SPEC A16, game_design.txt rad 935–960). */
 export const PHASES: readonly PhaseId[] = [
@@ -178,6 +179,9 @@ function run(res: RoundResolution, submissions: Record<PlayerId, Submission> | n
           return { status: 'suspended', interrupts: clone(res.pendingInterrupts), resolution: res };
         }
         break;
+      case '2b_event_effects':
+        resolveDebatePhase(phaseContext(res, phase, opts));
+        break;
       case '4b_player_end_effects':
         minionAllegiancePhase(phaseContext(res, phase, opts));
         break;
@@ -195,6 +199,8 @@ function run(res: RoundResolution, submissions: Record<PlayerId, Submission> | n
         break;
       case '5d_advance_round':
         advanceRound(res);
+        expireSocietyEffects(res.state);
+        ensureDebate(res.state, opts.content);
         break;
       default:
         break;
@@ -300,6 +306,10 @@ function payActions(
     });
     res.budgets[pid] = norm.analysis.budget?.total ?? 0;
     if (player.status === 'burned') continue;
+
+    // Röster (SOC4): det spelaren har efter att listan normaliserats. En struken Buy Votes ger inga röster.
+    const skipped = new Set(norm.rejected.map((r) => r.index));
+    recordVotes(state, pid, submission.votes, societyVotes(state, content, player) + boughtVotes(submission.actions, skipped));
 
     const rp = royalPrivilegesSpent(player, submission);
     if (rp > 0) {

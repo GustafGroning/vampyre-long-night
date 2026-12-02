@@ -23,7 +23,14 @@ export function createServerPort(api: ApiClient, screen: ScreenResponse, content
     submitted: screen.submission,
     async submit(actions, extras) {
       try {
-        const res = await api.call({ op: 'submit', campaignId, round, actions, royalPrivilegesToSpend: extras.royalPrivilegesToSpend });
+        const res = await api.call({
+          op: 'submit',
+          campaignId,
+          round,
+          actions,
+          royalPrivilegesToSpend: extras.royalPrivilegesToSpend,
+          ...(extras.votes ? { votes: extras.votes } : {}),
+        });
         if (!res.ok) return { ok: false, errors: res.errors };
         locked = true;
         return { ok: true, errors: [] };

@@ -22,6 +22,7 @@ import {
 import { buildArtifactEntries } from './artifactsModel';
 import { buildCityEntries } from './citiesModel';
 import { buildMapModel } from './mapModel';
+import { buildSocietyModel } from './societyModel';
 import type {
   ConfirmResult,
   DraftAction,
@@ -44,7 +45,7 @@ export interface ViewPortOptions {
   unlock: () => void | Promise<void>;
   isLocked: () => boolean;
   /** Redan inlämnad lista i ronden (från servern efter omladdning). */
-  submitted?: { actions: readonly SubmittedAction[]; royalPrivilegesToSpend: number } | null;
+  submitted?: { actions: readonly SubmittedAction[]; royalPrivilegesToSpend: number; votes?: Record<string, number> } | null;
 }
 
 export function toSubmitted(a: Pick<DraftAction, 'uid' | 'actionId' | 'performer' | 'params'>): SubmittedAction {
@@ -54,6 +55,12 @@ export function toSubmitted(a: Pick<DraftAction, 'uid' | 'actionId' | 'performer
     performer: a.performer.kind === 'vampire' ? { kind: 'vampire' } : { kind: 'minion', minionId: a.performer.minionId as MinionId },
     params: Object.fromEntries(Object.entries(a.params).map(([k, v]) => [k, Array.isArray(v) ? [...v] : v])),
   };
+}
+
+/** Röster utan nollor; undefined om inga röster läggs. */
+export function nonZero(votes: Record<string, number> | undefined): Record<string, number> | undefined {
+  const out = Object.fromEntries(Object.entries(votes ?? {}).filter(([, n]) => n !== 0));
+  return Object.keys(out).length > 0 ? out : undefined;
 }
 
 export function toStep(r: ParamRequest): TargetStep {
@@ -176,7 +183,8 @@ export function createViewPort(opts: ViewPortOptions): PlayerScreenPort {
   const analyze = (draft: readonly DraftAction[], extras?: DraftExtras): DraftAnalysis => {
     const actions = draft.map(toSubmitted);
     const spending = extras?.royalPrivilegesToSpend ?? 0;
-    const a = analyzeDraft(view, content, { actions, royalPrivilegesToSpend: spending }, { registry });
+    const votes = nonZero(extras?.votes);
+    const a = analyzeDraft(view, content, { actions, royalPrivilegesToSpend: spending, ...(votes ? { votes } : {}) }, { registry });
     const rp = royalPrivilegeInfo(view.me.royalPrivileges, spending, a.budget, a.ap.used);
     const byIndex = new Map(a.entries.map((e) => [e.index, e]));
     return {
@@ -194,6 +202,7 @@ export function createViewPort(opts: ViewPortOptions): PlayerScreenPort {
       apUsed: a.ap.used,
       apTotal: a.ap.total,
       royalPrivileges: rp,
+      votes: { available: a.votes.available, used: a.votes.used, open: a.votes.debateId !== null },
       minionActions: view.me.minions.map((m) => {
         const c = a.minionActions.find((x) => x.minionId === m.id);
         return { minionId: m.id, name: m.name, used: c?.used ?? 0, allowed: c?.allowed ?? 1 };
@@ -215,6 +224,7 @@ export function createViewPort(opts: ViewPortOptions): PlayerScreenPort {
         map: buildMapModel(view.map),
         artifacts: buildArtifactEntries(view, content, registry),
         cities: buildCityEntries(view, content, registry),
+        society: buildSocietyModel(view),
       };
     },
     actionChoices(draft) {
@@ -240,13 +250,18 @@ export function createViewPort(opts: ViewPortOptions): PlayerScreenPort {
       return r ? toStep(r) : null;
     },
     analyze,
-    confirm: async (draft, extras) =>
-      opts.submit(draft.map(toSubmitted), { royalPrivilegesToSpend: extras?.royalPrivilegesToSpend ?? 0 }),
+    confirm: async (draft, extras) => {
+      const votes = nonZero(extras?.votes);
+      return opts.submit(draft.map(toSubmitted), { royalPrivilegesToSpend: extras?.royalPrivilegesToSpend ?? 0, ...(votes ? { votes } : {}) });
+    },
     unlock: async () => {
       await opts.unlock();
     },
     isLocked: opts.isLocked,
     initialDraft: () => (opts.submitted ? restoreDraft(view, content, opts.submitted.actions, registry) : []),
-    initialExtras: () => ({ royalPrivilegesToSpend: opts.submitted?.royalPrivilegesToSpend ?? 0 }),
+    initialExtras: () => ({
+      royalPrivilegesToSpend: opts.submitted?.royalPrivilegesToSpend ?? 0,
+      votes: { ...(opts.submitted?.votes ?? {}) },
+    }),
   };
 }

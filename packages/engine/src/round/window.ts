@@ -1,4 +1,5 @@
-import { sortedIds, type GameState, type PlayerId } from './deps.js';
+import { sortedIds, type Content, type GameState, type PlayerId } from './deps.js';
+import { withDebate } from '../society/round.js';
 import type { RoundWindow, Submission, ValidationResult } from './types.js';
 import { validateSubmission, type ValidateOptions } from './validate.js';
 
@@ -6,9 +7,11 @@ import { validateSubmission, type ValidateOptions } from './validate.js';
  * Startar spelet: från `setup` (rond 0, efter createGameState) till rond 1 med
  * öppen inlämning.
  */
-export function startGame(state: GameState): GameState {
+export function startGame(state: GameState, content?: Content): GameState {
   if (state.phase !== 'setup') throw new Error(`The game has already started (phase ${state.phase})`);
-  return { ...state, round: 1, phase: 'submission' };
+  const started: GameState = { ...state, round: 1, phase: 'submission' };
+  // Rond 1:s debatt i Vampiric Society (SOC3). Utan content: ingen debatt (äldre anrop och tester).
+  return content ? withDebate(started, content) : started;
 }
 
 // Inlämningsfönstrets livscykel. Alla funktioner är rena: de returnerar ett nytt

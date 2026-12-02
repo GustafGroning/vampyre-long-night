@@ -102,6 +102,15 @@ function str(v: unknown, name: string): string {
   return v;
 }
 
+/** Röster: `{ optionId: antal }`. Motorn kontrollerar alternativ och antal; här bara formen. */
+function parseVotes(v: unknown): Record<string, number> | undefined {
+  if (v === undefined || v === null) return undefined;
+  if (typeof v !== 'object' || Array.isArray(v)) throw bad('votes must be an object');
+  const out: Record<string, number> = {};
+  for (const [k, n] of Object.entries(v as Record<string, unknown>)) out[k] = int(n, `votes.${k}`);
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 function int(v: unknown, name: string, min = 0): number {
   if (typeof v !== 'number' || !Number.isInteger(v) || v < min) throw bad(`${name} must be an integer ≥ ${min}`);
   return v;
@@ -282,7 +291,13 @@ function windowOf(game: LoadedGame): RoundWindow {
 
 function saved(s: Submission | undefined): SavedSubmission | null {
   if (!s) return null;
-  return { actions: s.actions, royalPrivilegesToSpend: s.royalPrivilegesToSpend, locked: s.locked, updatedAt: s.updatedAt };
+  return {
+    actions: s.actions,
+    royalPrivilegesToSpend: s.royalPrivilegesToSpend,
+    votes: { ...(s.votes ?? {}) },
+    locked: s.locked,
+    updatedAt: s.updatedAt,
+  };
 }
 
 function content(ctx: ServerContext): Content {
@@ -441,6 +456,7 @@ const handlers: { [K in ApiRequest['op']]: Handler<K> } = {
     const round = int(req.round, 'round', 1);
     const actions = parseActions(req.actions);
     const royalPrivilegesToSpend = int(req.royalPrivilegesToSpend ?? 0, 'royalPrivilegesToSpend');
+    const votes = parseVotes(req.votes);
     const m = await requireMember(ctx, campaignId);
     const game = await loadGame(ctx, campaignId);
     const playerId = requirePlayer(m, game.state);
@@ -448,7 +464,7 @@ const handlers: { [K in ApiRequest['op']]: Handler<K> } = {
       throw conflict(`The round has changed: the current round is ${game.state.round}`);
     }
     const now = ctx.now();
-    const res = submitActions(windowOf(game), game.state, { playerId, actions, royalPrivilegesToSpend }, now, {
+    const res = submitActions(windowOf(game), game.state, { playerId, actions, royalPrivilegesToSpend, ...(votes ? { votes } : {}) }, now, {
       content: content(ctx),
     });
     if (!res.ok) return { ok: false, errors: res.validation.errors.map((e) => e.message) };
@@ -485,7 +501,7 @@ const handlers: { [K in ApiRequest['op']]: Handler<K> } = {
     const input: CreateGameInput = { ...base, campaignId, seed: ctx.randomSeed() };
     let state: GameState;
     try {
-      state = startGame(createGameState(input, content(ctx)));
+      state = startGame(createGameState(input, content(ctx)), content(ctx));
     } catch (e) {
       throw bad(`Invalid campaign: ${(e as Error).message}`);
     }

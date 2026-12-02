@@ -31,4 +31,5 @@ npm run typecheck -w @vampyre/web
 | `src/screen/artifactsModel.ts` | Artifacts-fliken: regelbokens artefakter ur `Content` och kända bärare ur `PlayerView.knownArtifacts` (V20). |
 | `src/screen/citiesModel.ts` | Cities-fliken och stadsdialogen: stadens värden ur `PlayerView.cities`, inkomst (`city_income`) och aktioner spelaren såg i staden (`action_observed`) ur förra rondens events. |
 | `src/screen/draft.ts` | Rena operationer på actionlistan. |
-| `src/components/` | Resursrad, karta, flikmeny, vampyrpanel, actionpanel, Artifacts-fliken (`ArtifactsTab.tsx`), Cities-fliken och stadsdetaljerna (`CitiesTab.tsx`, används också i kartans `RegionModal.tsx`). |
+| `src/screen/societyModel.ts` | Vampiric Society-fliken: rondens debatt, tidigare resultat och effekter i spel ur `PlayerView` (SOC9). |
+| `src/components/` | Resursrad, karta, flikmeny, vampyrpanel, actionpanel, Artifacts-fliken (`ArtifactsTab.tsx`), Cities-fliken och stadsdetaljerna (`CitiesTab.tsx`, används också i kartans `RegionModal.tsx`), Vampiric Society-fliken (`SocietyTab.tsx`; rösterna ligger i `App` och skickas med listan). |

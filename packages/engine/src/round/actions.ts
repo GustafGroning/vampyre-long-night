@@ -2,6 +2,7 @@ import type { ActionRequirements, CatalogContext, ParamSpec, ProjectedMove } fro
 import type { Content, Faction, GameState, MinionId, MinionType, Mutable, Player, Rng, Title, WorkingState } from './deps.js';
 import type { ActionId, Audience, EntryRecord, Json, SubmittedAction } from './types.js';
 import type { CityId, PlayerId } from './deps.js';
+import { applySocietyCost } from '../society/cost.js';
 
 export type ActionCategory = 'personal' | 'faction' | 'minion' | 'discipline' | 'artifact';
 export type ActionStealth = number | 'undetectable' | 'cant_be_hidden';
@@ -154,7 +155,10 @@ export function effectiveFactions(player: Pick<Player, 'title' | 'disguise' | 'f
 }
 
 export function actionCost(def: ActionDefinition, ctx: CatalogContext): number {
-  return typeof def.cost === 'function' ? def.cost(ctx) : def.cost;
+  const base = typeof def.cost === 'function' ? def.cost(ctx) : def.cost;
+  // Debatternas kostnadsändringar (SOC5). Ogiltiga baskostnader lämnas orörda.
+  if (!Number.isInteger(base) || base < 0) return base;
+  return applySocietyCost(def.id, base, ctx.view, ctx.action.params);
 }
 
 export function actionIncome(def: ActionDefinition, ctx: CatalogContext): number {

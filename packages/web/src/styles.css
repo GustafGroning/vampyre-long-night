@@ -186,3 +186,37 @@ body { margin: 0; background: var(--bg); }
 .city-details h4 { margin: 16px 0 6px; font-size: .95rem; }
 .city-details p { margin: 4px 0; }
 .city-seen ul { margin: 0; padding-left: 1.1em; }
+
+/* Vampiric Society-fliken */
+.society-tab { display: flex; gap: 16px; padding: 16px; height: 100%; box-sizing: border-box; overflow: auto; align-items: flex-start; flex-wrap: wrap; }
+.society-main { flex: 2 1 420px; min-width: 0; }
+.society-main h2 { margin: 0 0 8px; }
+.society-side { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.society-side h3 { margin: 0 0 6px; }
+.society-hint { margin: 4px 0 12px; color: var(--muted); font-size: .9rem; }
+.debate { background: #fff; border: 2px solid var(--panel-dark); padding: 12px 16px; }
+.debate header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.debate h3 { margin: 0; }
+.debate-round { color: var(--muted); font-size: .85rem; }
+.debate-text { font-style: italic; margin: 6px 0; }
+.vote-count { font-weight: 600; margin: 8px 0 0; }
+.vote-count.over { color: #b00020; }
+.debate-options { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.debate-option { background: var(--banner); padding: 8px 12px; border-left: 4px solid transparent; }
+.debate-option.winner { border-left-color: #c9a227; }
+.option-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.option-head h4 { margin: 0; }
+.option-text { margin: 6px 0 4px; }
+.effect-lines { margin: 0; padding-left: 1.1em; font-size: .9rem; }
+.vote-stepper { display: flex; align-items: center; gap: 6px; }
+.vote-stepper button { width: 28px; height: 28px; font: inherit; cursor: pointer; }
+.vote-stepper span { min-width: 1.5em; text-align: center; font-weight: 600; }
+.option-votes { white-space: nowrap; font-weight: 600; }
+.society-effects ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.society-effect { background: #fff; border: 1px solid var(--panel-dark); padding: 6px 10px; }
+.society-effect p { margin: 0; }
+.society-effect.upcoming { border-style: dashed; }
+.effect-meta { color: var(--muted); font-size: .85rem; margin-top: 2px !important; }
+.debate.past { padding: 8px 12px; margin-bottom: 8px; }
+.debate.past summary { cursor: pointer; }
+.debate.past .debate-options { margin-top: 8px; }

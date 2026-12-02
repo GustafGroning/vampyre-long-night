@@ -34,6 +34,8 @@ export interface Submission {
   /** Royal Privileges som förbrukas för +1 aktion vardera. */
   royalPrivilegesToSpend: number;
   sabbatScheme?: SabbatSchemeProposal;
+  /** Röster i rondens debatt i Vampiric Society: alternativ -> antal (SOC4). */
+  votes?: Record<string, number>;
   /** Spelaren har markerat listan som klar. Påverkar bara isReadyToResolve. */
   locked: boolean;
   /** Tidpunkt (epoch ms, från plattformen) för senaste ändring. */
@@ -84,7 +86,9 @@ export type ValidationCode =
   /** Minionen gjorde Hide and Spy förra ronden och får inte agera (E27). */
   | 'minion_resting'
   /** Samma mål två gånger där regeln säger en gång per mål och rond. */
-  | 'max_per_target';
+  | 'max_per_target'
+  /** Rösterna i Vampiric Society är ogiltiga (för många, okänt alternativ). */
+  | 'invalid_votes';
 
 export interface ValidationIssue {
   code: ValidationCode;
