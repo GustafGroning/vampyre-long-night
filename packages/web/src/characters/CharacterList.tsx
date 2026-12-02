@@ -11,7 +11,17 @@ const message = (e: unknown) => (e instanceof Error ? e.message : 'Something wen
 
 type Editing = { kind: 'new' } | { kind: 'edit'; sheet: CharacterSheet } | null;
 
-export function CharacterList({ api }: { api: ApiClient }) {
+export function CharacterList({
+  api,
+  refreshKey = 0,
+  onChange,
+}: {
+  api: ApiClient;
+  /** Ändras när vampyrer skapats någon annanstans på sidan (lobbyn). */
+  refreshKey?: number;
+  /** Efter varje sparning och borttagning, så att lobbyerna kan ladda om sina val. */
+  onChange?: () => void;
+}) {
   const [characters, setCharacters] = useState<CharacterSheet[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<Editing>(null);
@@ -24,7 +34,7 @@ export function CharacterList({ api }: { api: ApiClient }) {
       .call({ op: 'characters' })
       .then((r) => setCharacters(r.characters))
       .catch((e: unknown) => setError(message(e)));
-  }, [api]);
+  }, [api, refreshKey]);
 
   const save = async (build: CharacterBuild) => {
     try {
@@ -36,6 +46,7 @@ export function CharacterList({ api }: { api: ApiClient }) {
       if (!res.ok) return res.issues;
       setCharacters(res.characters);
       setEditing(null);
+      onChange?.();
       return null;
     } catch (e) {
       return message(e);
@@ -46,6 +57,7 @@ export function CharacterList({ api }: { api: ApiClient }) {
     try {
       setCharacters((await api.call({ op: 'character_delete', characterId: sheet.id })).characters);
       setConfirming(null);
+      onChange?.();
       setError(null);
     } catch (e) {
       setError(message(e));

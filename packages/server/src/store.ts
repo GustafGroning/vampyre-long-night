@@ -2,7 +2,7 @@
  * Lagringen bakom spelservern. Varje metod är en atomisk operation; i Supabase
  * motsvarar de RPC-funktionerna i `supabase/migrations/20261121170000_game_server.sql`.
  */
-import type { CharacterBacklog, GameState, RoundEvent, RoundResolution, Submission } from '@vampyre/engine';
+import type { CampaignLobby, CharacterBacklog, GameState, RoundEvent, RoundResolution, Submission } from '@vampyre/engine';
 import type { CampaignRole, CampaignSummary, RoundStatus } from './api.js';
 
 export interface Membership {
@@ -83,6 +83,39 @@ export interface Store {
   getBacklog(userId: string): Promise<StoredBacklog | null>;
   /** 0 = skapa. false = någon annan sparade emellan (eller den fanns redan). */
   saveBacklog(userId: string, backlog: CharacterBacklog, expectedRevision: number): Promise<boolean>;
+  /** Ny kampanj i lobbyläge (status setup, ingen state). Skaparen blir gm. */
+  createLobby(args: { campaignId: string; name: string; createdBy: string; lobby: CampaignLobby }): Promise<void>;
+  getLobby(campaignId: string): Promise<StoredLobby | null>;
+  /** false = någon annan sparade emellan, eller kampanjen har startat. */
+  saveLobby(campaignId: string, lobby: CampaignLobby, expectedRevision: number): Promise<boolean>;
+  /** Låser lobbyn, sparar state och första ronden och kopplar spelar-id, atomiskt. false = lobbyn ändrades. */
+  startCampaign(args: StartCampaignArgs): Promise<boolean>;
+  members(campaignId: string): Promise<CampaignMember[]>;
+}
+
+/** Kampanjens lobby med revision för optimistisk låsning (P21). */
+export interface StoredLobby {
+  lobby: CampaignLobby;
+  revision: number;
+  /** Kampanjen har startat; lobbyn ändras inte längre. */
+  started: boolean;
+}
+
+export interface CampaignMember {
+  userId: string;
+  email: string | null;
+  displayName: string | null;
+  role: CampaignRole;
+}
+
+export interface StartCampaignArgs {
+  campaignId: string;
+  expectedRevision: number;
+  state: GameState;
+  seed: string;
+  deadline: number;
+  /** Användare → motorns spelar-id. */
+  players: Record<string, string>;
 }
 
 /** Skapar användarkonton (Supabase Auth admin-API). */

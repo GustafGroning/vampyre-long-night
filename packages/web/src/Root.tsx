@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { CampaignSummary } from '@vampyre/server/api';
 import { App } from './App';
+import { CampaignLobby } from './characters/CampaignLobby';
 import { CharacterList } from './characters/CharacterList';
 import { ApiClientError, type ApiClient } from './server/apiClient';
 import type { AuthClient, AuthUser } from './server/auth';
@@ -149,6 +150,9 @@ function HomeScreen({
   error: string | null;
   onOpen: (id: string) => void;
 }) {
+  // Räknas upp när vampyrerna ändras, så att lobbyerna och listan laddar om varandra.
+  const [refreshKey, setRefreshKey] = useState(0);
+  const changed = () => setRefreshKey((n) => n + 1);
   return (
     <main className="home">
       <section aria-label="My campaigns">
@@ -163,7 +167,9 @@ function HomeScreen({
             {campaigns.map((c) => (
               <li key={c.campaignId}>
                 <strong>{c.name}</strong>{' '}
-                {c.playerId ? (
+                {c.stage === 'lobby' ? (
+                  <CampaignLobby api={api} campaign={c} refreshKey={refreshKey} onCharactersChanged={changed} />
+                ) : c.playerId ? (
                   <button type="button" onClick={() => onOpen(c.campaignId)} aria-label={`Open ${c.name}`}>
                     Open
                   </button>
@@ -175,7 +181,7 @@ function HomeScreen({
           </ul>
         )}
       </section>
-      <CharacterList api={api} />
+      <CharacterList api={api} refreshKey={refreshKey} onChange={changed} />
     </main>
   );
 }
@@ -254,7 +260,7 @@ export function Root({ auth, api }: { auth: AuthClient; api: ApiClient }) {
         setCampaigns(list);
         // Bara efter omladdning i samma flik; annars börjar man på startsidan.
         const open = openedCampaign();
-        setCampaignId(list.find((c) => c.campaignId === open && c.playerId)?.campaignId ?? null);
+        setCampaignId(list.find((c) => c.campaignId === open && c.playerId && c.stage === 'game')?.campaignId ?? null);
       })
       .catch((e: unknown) => {
         if (e instanceof ApiClientError && e.status === 401) void auth.signOut();

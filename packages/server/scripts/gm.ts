@@ -15,6 +15,14 @@
  *   status <campaignId>                        vem har lämnat in och låst
  *   resolve <campaignId> [deadlineHours]       lös ronden och öppna nästa
  *   events <campaignId> [rond]                 hela logen för en löst rond
+ *
+ * Kampanj med lobby (spelarna väljer själva vampyr, P21–P26):
+ *   create-lobby <namn> [maxPlayers]                      ny kampanj i lobbyläge (plattformsadmin)
+ *   assign-title <campaignId> <email> <titel|none> [förklädnad]
+ *                                              ge en spelare en titel: inner_circle, prince, baron,
+ *                                              archbishop (+ prince|baron). none tar bort titeln.
+ *   lobby <campaignId>                         titlar, valda vampyrer och kartornas städer
+ *   start <campaignId> <karta> <email=stad>... starta: karta british_isles|test, en stad per spelare
  */
 import type { ApiRequest } from '../src/api.ts';
 
@@ -40,6 +48,7 @@ async function signIn(url: string, anonKey: string): Promise<string> {
 
 function parse(argv: string[]): ApiRequest {
   const [cmd, a, b, c, d] = argv;
+  const rest = argv.slice(3);
   const num = (v: string | undefined) => (v === undefined ? undefined : Number(v));
   switch (cmd) {
     case 'campaigns':
@@ -54,6 +63,30 @@ function parse(argv: string[]): ApiRequest {
         : { op: 'gm_assign', campaignId: a!, email: b!, role: 'player', playerId: c!, ...(d ? { displayName: d } : {}) };
     case 'status':
       return { op: 'gm_status', campaignId: a! };
+    case 'create-lobby':
+      return { op: 'gm_create_lobby', name: a ?? 'Lobby', ...(b ? { maxPlayers: Number(b) } : {}) };
+    case 'assign-title':
+      return {
+        op: 'gm_assign_title',
+        campaignId: a!,
+        email: b!,
+        title: c === 'none' ? null : (c as never),
+        disguise: (d ?? null) as never,
+      };
+    case 'lobby':
+      return { op: 'gm_lobby', campaignId: a! };
+    case 'start':
+      return {
+        op: 'gm_start_campaign',
+        campaignId: a!,
+        map: b as never,
+        placements: Object.fromEntries(
+          rest.map((p) => {
+            const i = p.lastIndexOf('=');
+            return [p.slice(0, i), p.slice(i + 1)];
+          }),
+        ),
+      };
     case 'resolve':
       return { op: 'gm_resolve', campaignId: a!, ...(b ? { deadlineHours: Number(b) } : {}) };
     case 'events': {
