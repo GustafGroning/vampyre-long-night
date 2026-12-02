@@ -30,3 +30,13 @@ create policy "creator becomes first gm" on public.campaign_members for insert t
 -- Som i Supabase: nya tabeller och funktioner i public får rättigheter för anon/authenticated som standard.
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+
+-- Realtime (Supabase skapar schemat själv): bara det policyn i 20261202150000_game_chat.sql behöver.
+create schema realtime;
+create table realtime.messages (id bigserial primary key, topic text not null, extension text not null, event text, payload jsonb, private boolean default false, inserted_at timestamptz not null default now());
+create function realtime.topic() returns text language sql stable as $$ select nullif(current_setting('realtime.topic', true), '') $$;
+alter table realtime.messages enable row level security;
+grant usage on schema realtime to anon, authenticated, service_role;
+grant select, insert on realtime.messages to anon, authenticated;
+grant all on realtime.messages to service_role;
+grant usage on all sequences in schema realtime to anon, authenticated, service_role;

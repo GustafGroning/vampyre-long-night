@@ -15,7 +15,16 @@ export const TABS = [
 
 export type TabId = (typeof TABS)[number]['id'];
 
-export function TabMenu({ active, onSelect }: { active: TabId; onSelect: (t: TabId) => void }) {
+export function TabMenu({
+  active,
+  onSelect,
+  badges = {},
+}: {
+  active: TabId;
+  onSelect: (t: TabId) => void;
+  /** T.ex. olästa chattmeddelanden. 0 = inget märke. */
+  badges?: Partial<Record<TabId, number>>;
+}) {
   return (
     <nav className="tab-menu" aria-label="Tabs">
       {TABS.map((t) => (
@@ -29,6 +38,11 @@ export function TabMenu({ active, onSelect }: { active: TabId; onSelect: (t: Tab
         >
           <span aria-hidden>{t.icon}</span>
           <span className="sr-only">{t.label}</span>
+          {(badges[t.id] ?? 0) > 0 && (
+            <span className="tab-badge" aria-label={`${badges[t.id]} unread`}>
+              {badges[t.id]}
+            </span>
+          )}
         </button>
       ))}
     </nav>

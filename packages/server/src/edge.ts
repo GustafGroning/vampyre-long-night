@@ -22,7 +22,7 @@ const store = new SupabaseStore({ url, serviceRoleKey });
 Deno.serve((req) =>
   handleHttp(req, {
     userFromToken: (jwt) => store.userFromToken(jwt),
-    context: () => ({ store, auth: store, ...cryptoContext() }),
+    context: () => ({ store, auth: store, notify: (users, payload) => store.notify(users, payload), ...cryptoContext() }),
     logError: (e) => console.error(e),
   }),
 );
