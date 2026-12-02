@@ -6,6 +6,9 @@ Sidofynd som inte hör till pågående scope. Skriv var fyndet gjordes.
 
 Frågor som bara lead game designern kan svara på. Designern är inte tillgänglig live (se CLAUDE.md), så arbetet fortsätter med det provisoriska valet. Format: fråga, provisoriskt val, var det används.
 
+- [ ] **Chatt: får en vampyr i torpor skriva?** Provisoriskt ja (regelboken säger inget). Plan: `docs/backend/chat-plan.md` §6. — hittad under: in-game chat-planen
+- [ ] **Chatt: ser man sektkanalens historik från före man gick med?** Provisoriskt ja, hela historiken. `docs/backend/chat-plan.md` §6. — hittad under: in-game chat-planen
+- [ ] **Chatt: kanal för alla spelare?** Provisoriskt ja, "All players" (SPEC B10); news/Information highway hör till rondresultatet, inte chatten. `docs/backend/chat-plan.md` §6. — hittad under: in-game chat-planen
 - [ ] **Röster för exponerad Sabbat/Archbishop i Vampiric Society.** Provisoriskt 0 (Archbishop-titelns värde i `content/titles.ts`). Används i `baseSocietyVotes`, beslut V18 i `docs/decisions/views.md`. — hittad under: kartvyn (PR #7)
 - [ ] **Röster för Anarch-titlar (Baron) i Vampiric Society.** Provisoriskt 0 (content), medan en Anarch utan titel har 1, vilket är bakvänt. Används i `baseSocietyVotes`, beslut V18. — hittad under: kartvyn (PR #7)
 - [ ] **Royal Privileges: får en Prince spendera flera i samma rond?** gd:923 säger "spend a royal privilege to gain 1 extra action for a round". Provisoriskt ja, +1 action per spenderad (motorns `budgetFrom`, M6 i `docs/engine/001_motorbeslut.md`). UI:t tillåter upp till innehavet (`RoyalPrivilegeControl` i `packages/web/src/components/ActionPanel.tsx`). — hittad under: Royal Privileges i UI
