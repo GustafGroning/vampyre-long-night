@@ -1,4 +1,20 @@
-import type { VampireSummary } from '../screen/model';
+import type { ClanSummary, VampireSummary } from '../screen/model';
+
+/** Klanens boon och curse med regeltext. Används också i byggformuläret. */
+export function ClanTraits({ clan }: { clan: ClanSummary }) {
+  return (
+    <dl className="clan-traits" aria-label={`${clan.name} boon and curse`}>
+      <div>
+        <dt>Boon: {clan.boon.name}</dt>
+        <dd>{clan.boon.text}</dd>
+      </div>
+      <div>
+        <dt>Curse: {clan.curse.name}</dt>
+        <dd>{clan.curse.text}</dd>
+      </div>
+    </dl>
+  );
+}
 
 export function VampirePanel({ vampire }: { vampire: VampireSummary }) {
   const s = vampire.stats;
@@ -20,6 +36,7 @@ export function VampirePanel({ vampire }: { vampire: VampireSummary }) {
           <dd data-testid="stat-intercept">{s.intercept}</dd>
         </div>
       </dl>
+      <ClanTraits clan={vampire.clan} />
     </section>
   );
 }

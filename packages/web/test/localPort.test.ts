@@ -18,7 +18,13 @@ describe('data från PlayerView', () => {
     // 100 − 20 upkeep + 25 stadsinkomst (5a) + 75 Bleed (5b) i demorondens upplösning (PR #10).
     // The demo Prince starts with 100 blood and earns 80 from Bleed in round 1.
     expect(d.resources).toEqual({ blood: 180, vp: 0, artifacts: 0, minions: 1, votes: 2 });
-    expect(d.vampire).toEqual({ name: 'Prince Edmund Hale', titleLabel: 'Prince of North', stats: { strength: 0, stealth: 0, intercept: 1 } });
+    expect(d.vampire).toMatchObject({ name: 'Prince Edmund Hale', titleLabel: 'Prince of North', stats: { strength: 0, stealth: 0, intercept: 1 } });
+    // Klanens boon och curse följer med till vampyrpanelen (regeltext ur Content).
+    expect(d.vampire.clan).toEqual({
+      name: 'Hecata',
+      boon: { name: 'Necromancers', text: 'If this vampire loses a minion, they gain a lvl 1 Ghoul.' },
+      curse: { name: 'A cursed kiss', text: 'Recruiting a minion costs +10 blood.' },
+    });
     expect(d.round).toEqual({ round: 2, maxRounds: 8 });
   });
 
