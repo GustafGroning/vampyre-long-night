@@ -64,6 +64,7 @@ Frågor som bara lead game designern kan svara på. Designern är inte tillgäng
 ## Karaktärsskapande (hittat under `docs/decisions/characters.md`)
 - [ ] **Ring of Tremere är avstängd** (K14): den ligger inte i slumppoolen eftersom man ska välja disciplin när man får den (gd:420). Hitta ett sätt att hantera valet (startartefakt, Search, My treasure, stöld) och slå på den igen.
 - [ ] **Toreador-obsession** (C8) dras fortfarande inte vid kampanjstart.
+- [ ] **Klanernas boons och curses:** visas i byggformuläret och vampyrpanelen (2026-12-02), men bara 6 av 28 verkar i spelet. Frågorna till designern och vad som väntar på strid står på Trello-kortet "Clan Boons & Curses: frågor till designern" (https://trello.com/c/CnO8tyo1).
 
 ## Actionkatalog (hittat under `docs/decisions/catalog.md`)
 - [ ] **Bundna discipliner:** Ring of Tremere och (M)Thaumaturgy-skapade artefakter har ingen aktion i katalogen; inte heller artefaktaktioner som (M)Thaumaturgy gett permanent (`grantedArtifactActions`) (K15).

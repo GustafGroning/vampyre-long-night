@@ -25,6 +25,8 @@ import {
   type StartingUpgradeChoice,
   type Title,
 } from '@vampyre/engine';
+import { ClanTraits } from '../components/VampirePanel';
+import { clanSummary } from '../screen/clanModel';
 
 const STAT_NAMES: Record<string, string> = { strength: 'Strength', stealth: 'Stealth', intercept: 'Intercept' };
 
@@ -204,6 +206,7 @@ export function CharacterBuilder({
             ))}
           </select>
         </label>
+        {content.clans[build.clan] && <ClanTraits clan={clanSummary(content, build.clan)} />}
         <Issues issues={issues} prefix="clan" />
         <label>
           Title

@@ -20,11 +20,24 @@ export interface Resources {
   votes: number;
 }
 
+export interface ClanTrait {
+  name: string;
+  text: string;
+}
+
+/** Klanens namn, boon och curse (regeltext ur Content). */
+export interface ClanSummary {
+  name: string;
+  boon: ClanTrait;
+  curse: ClanTrait;
+}
+
 export interface VampireSummary {
   name: string;
   /** Titel som text, t.ex. "Prince of North". null = ingen titel. */
   titleLabel: string | null;
   stats: { strength: number; stealth: number; intercept: number };
+  clan: ClanSummary;
 }
 
 export interface RoundInfo {

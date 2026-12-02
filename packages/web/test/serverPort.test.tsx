@@ -160,6 +160,10 @@ describe('Root', () => {
     await user.click(await screen.findByRole('button', { name: 'Open Test' }));
     expect(await screen.findByText('Actions round 1')).toBeTruthy();
     expect(screen.getByText('Prince Edmund Hale')).toBeTruthy();
+    // Vampyrpanelen visar klanens boon och curse.
+    const panel = screen.getByRole('region', { name: 'Your vampire' });
+    expect(within(panel).getByText('Boon: Necromancers')).toBeTruthy();
+    expect(within(panel).getByText('Curse: A cursed kiss')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: '+ Add action' }));
     const select = screen.getByRole('combobox', { name: 'Choose action' });
@@ -237,6 +241,11 @@ describe('Root', () => {
     await user.type(screen.getByLabelText('Name'), 'Prince Victor');
     await user.selectOptions(screen.getByLabelText('Clan'), 'nosferatu');
     await user.selectOptions(screen.getByLabelText('Title'), 'prince');
+    // Klanens boon och curse visas när man väljer klan.
+    const traits = screen.getByLabelText('Nosferatu boon and curse');
+    expect(within(traits).getByText('Boon: Always listening')).toBeTruthy();
+    expect(within(traits).getByText('Curse: Monstrous')).toBeTruthy();
+    expect(within(traits).getByText('The Move action costs +5 blood.')).toBeTruthy();
     await user.click(screen.getAllByRole('radio')[0]!);
     // Paket 0 = en LV1 Primogen; en enda typ, så ingen typväljare.
     expect(screen.queryByLabelText('Minion 1 type')).toBeNull();

@@ -21,6 +21,7 @@ import {
 } from '@vampyre/engine';
 import { buildArtifactEntries } from './artifactsModel';
 import { buildCityEntries } from './citiesModel';
+import { clanSummary } from './clanModel';
 import { buildMapModel } from './mapModel';
 import { buildSocietyModel } from './societyModel';
 import type {
@@ -220,7 +221,12 @@ export function createViewPort(opts: ViewPortOptions): PlayerScreenPort {
       return {
         round: { round: view.round, maxRounds: view.maxRounds },
         resources: { ...view.resources },
-        vampire: { name: view.me.name, titleLabel: titleLabel(view, content), stats: { ...view.me.stats } },
+        vampire: {
+          name: view.me.name,
+          titleLabel: titleLabel(view, content),
+          stats: { ...view.me.stats },
+          clan: clanSummary(content, view.me.clan),
+        },
         map: buildMapModel(view.map),
         artifacts: buildArtifactEntries(view, content, registry),
         cities: buildCityEntries(view, content, registry),
