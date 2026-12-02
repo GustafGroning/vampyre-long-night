@@ -64,8 +64,8 @@ describe('region map integration', () => {
     const user = setup();
     await user.click(screen.getByTestId('city-east'));
     const dialog = screen.getByRole('dialog', { name: 'East' });
-    expect(dialog.textContent).toContain('Lorem ipsum');
-    for (let i = 1; i <= 3; i++) expect(dialog.textContent).toContain(`Status ${i}`);
+    expect(dialog.textContent).toContain('Count Viktor Szabo');
+    expect(dialog.textContent).toContain('Blood flow');
     expect(screen.getByTestId('territory-east').getAttribute('data-selected')).toBe('true');
     await user.click(screen.getByRole('button', { name: 'Close region information' }));
     expect(screen.queryByRole('dialog')).toBeNull();

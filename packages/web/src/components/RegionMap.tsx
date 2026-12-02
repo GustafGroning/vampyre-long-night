@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { FactionKey, MapCity, MapModel, MapPiece, RoundInfo } from '../screen/model';
+import type { CityEntry, FactionKey, MapCity, MapModel, MapPiece, RoundInfo } from '../screen/model';
 import {
   REGION_COLORS, REGION_NODE_POSITIONS, REGION_PATHS, REGION_VIEWBOX,
   type DemoRegionId,
@@ -15,7 +15,7 @@ function pieceTitle(p: MapPiece): string {
   return p.own ? `${p.name}: your ${what.toLowerCase()}` : `${p.name}: ${what.toLowerCase()} owned by ${p.ownerName}`;
 }
 
-export function RegionMap({ map, round }: { map: MapModel; round: RoundInfo }) {
+export function RegionMap({ map, round, cities: details = [] }: { map: MapModel; round: RoundInfo; cities?: CityEntry[] }) {
   const [hoveredCityId, setHoveredCityId] = useState<DemoRegionId | null>(null);
   const [selectedCityId, setSelectedCityId] = useState<DemoRegionId | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -96,7 +96,7 @@ export function RegionMap({ map, round }: { map: MapModel; round: RoundInfo }) {
         <li><span className="swatch faction-none" /> No controller</li>
       </ul>
       {modalOpen && selectedCity && (
-        <RegionModal city={selectedCity} onClose={closeRegion} />
+        <RegionModal city={selectedCity} details={details.find(c => c.id === selectedCity.id)} onClose={closeRegion} />
       )}
     </div>
   );
