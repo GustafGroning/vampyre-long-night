@@ -1,6 +1,6 @@
 # Klanernas boons och curses (effektsteg 7, del 1)
 
-Trello-kortet "Clan Boons & Curses: frågor till designern" (2026-12-06). Regeltext: Long Night 2.0, "THE CLANS". Jakob svarade på kortets frågor 2026-12-03; svaren står i kortet och är inarbetade i besluten E34–E47 (`docs/decisions/effects.md`).
+Trello-kortet "Clan Boons & Curses: frågor till designern" (2026-12-06). Regeltext: Long Night 2.0, "THE CLANS". Jakob svarade på kortets frågor 2026-12-03; svaren står i kortet och är inarbetade i besluten CL1–CL14 (`docs/decisions/effects.md`).
 
 ## Läge före
 
@@ -10,23 +10,23 @@ Trello-kortet "Clan Boons & Curses: frågor till designern" (2026-12-06). Regelt
 
 | Klan | Trait | Var | Beslut |
 |---|---|---|---|
-| Ventrue | Ventrue wealth (+10/rond) | fas 5c, `effects/clans.ts` | E35 |
-| Ministry | Decadence (−5/rond) | fas 4b | E43 |
-| Ministry | Seduction (Eye/Archon −1 intercept) | `view/audience.ts`, hunt roll | E45 |
-| Gangrel | Apex predators (+1 hunt) | hunt roll | E45 |
-| Ravnos | Master thieves (+1 stealth på Steal an artifact) | observation i fas 3a | E45 |
-| Ravnos | A need for speed (−5 utan Move/Sail) | fas 4b | E43 |
-| Nosferatu | Always listening (+1 intercept) | runt aktionens resolve | E45 |
-| Salubri | Hated by kindred (en Give/rond) | utkastanalysen | E41 |
-| Toreador | Socialites (faction actions −5) | `actionCost` | E40 |
-| Toreador | Obsession (artefakt, −10) | `createGameState` + fas 4b | E38 |
-| Tremere | Blood mage (enda Thaumaturgy gratis) | utkastanalysen | E39 |
-| Tzimisce | Bound by earth (−10 utanför domänen) | fas 4b, domän utan titel = ingen | E36, E43 |
-| Lasombra | Over ambitious (ingen Trifle) | fas 1a sparar, analysen spärrar | E37 |
-| Lasombra | Masters of shadows (vald aktion Undetectable) | extra val på Oblivion, fas 1a, observation | E42 |
-| Malkavian | Madness of prophecy (25 % flytt) | fas 4b | E44 |
-| Malkavian | Prophecy of madness (en uppgift/rond) | fas 4b | E46 |
-| Hecata | Necromancers (Lvl 1 Ghoul när en minion dödas) | `killMinion` | E47 |
+| Ventrue | Ventrue wealth (+10/rond) | fas 5c, `effects/clans.ts` | CL2 |
+| Ministry | Decadence (−5/rond) | fas 4b | CL10 |
+| Ministry | Seduction (Eye/Archon −1 intercept) | `view/audience.ts`, hunt roll | CL12 |
+| Gangrel | Apex predators (+1 hunt) | hunt roll | CL12 |
+| Ravnos | Master thieves (+1 stealth på Steal an artifact) | observation i fas 3a | CL12 |
+| Ravnos | A need for speed (−5 utan Move/Sail) | fas 4b | CL10 |
+| Nosferatu | Always listening (+1 intercept) | runt aktionens resolve | CL12 |
+| Salubri | Hated by kindred (en Give/rond) | utkastanalysen | CL8 |
+| Toreador | Socialites (faction actions −5) | `actionCost` | CL7 |
+| Toreador | Obsession (artefakt, −10) | `createGameState` + fas 4b | CL5 |
+| Tremere | Blood mage (enda Thaumaturgy gratis) | utkastanalysen | CL6 |
+| Tzimisce | Bound by earth (−10 utanför domänen) | fas 4b, domän utan titel = ingen | CL3, CL10 |
+| Lasombra | Over ambitious (ingen Trifle) | fas 1a sparar, analysen spärrar | CL4 |
+| Lasombra | Masters of shadows (vald aktion Undetectable) | extra val på Oblivion, fas 1a, observation | CL9 |
+| Malkavian | Madness of prophecy (25 % flytt) | fas 4b | CL11 |
+| Malkavian | Prophecy of madness (en uppgift/rond) | fas 4b | CL13 |
+| Hecata | Necromancers (Lvl 1 Ghoul när en minion dödas) | `killMinion` | CL14 |
 
 Flesh artist (Tzimisce) är kopplad i `killMinion`, men ingen aktion som dödar en annan spelares minion finns före strid.
 

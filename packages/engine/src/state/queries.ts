@@ -224,7 +224,7 @@ export function actingTitle(player: Player): Title | null {
 /**
  * Spelarens domän (gd:534): kontrollerade städer för Prince/Baron/Archbishop;
  * alla Camarilla-städer för Justicar och Inner Circle. En vampyr utan titel har
- * ingen domän (Jakob 2026-12-03, E36). En dold Archbishop med förklädnad följer
+ * ingen domän (Jakob 2026-12-03, CL3). En dold Archbishop med förklädnad följer
  * förklädnadens titel, som är en stadstitel.
  */
 export function domainCityIds(state: GameState, content: Content, playerId: PlayerId): CityId[] {

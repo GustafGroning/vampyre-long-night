@@ -162,7 +162,7 @@ export const suicideMission = (ctx: ActionContext): ActionOutcome => {
   } else {
     const minionId = m.id;
     ctx.emit('minion_burned', { minionId, reason: 'suicide_mission', roll, level: lvl });
-    // Minionen dör: Necromancers (E47).
+    // Minionen dör: Necromancers (CL14).
     killMinion(ctx.state, ctx.content, minionId, (kind, data, pid) => ctx.notify(kind, data, { kind: 'players', ids: [pid] }));
   }
   return ok();

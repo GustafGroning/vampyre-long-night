@@ -171,7 +171,7 @@ export interface Player {
   readonly blood: number;
   /**
    * Blood direkt efter att förra rondens aktioner betalats (fas 1a). Over ambitious
-   * (Lasombra-curse) jämför det med blood i början av ronden (E37). `null` före första ronden.
+   * (Lasombra-curse) jämför det med blood i början av ronden (CL4). `null` före första ronden.
    */
   readonly bloodAfterPayingLastRound: number | null;
 

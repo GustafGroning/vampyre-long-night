@@ -73,7 +73,7 @@ export interface DraftEntryAnalysis {
   ap: 0 | 1;
   /** Entryn är gratis för att den är rondens första Trifle. */
   trifleFree: boolean;
-  /** Entryn kostar ingen action point tack vare klanen (Blood mage, E39). */
+  /** Entryn kostar ingen action point tack vare klanen (Blood mage, CL6). */
   clanFree: boolean;
   /** Aktionen kostar aldrig en action point (Give, Buy Votes, vissa artefakter). */
   freeSlot: boolean;
@@ -414,7 +414,7 @@ export function analyzeDraft(
   const movingVampire: number[] = [];
   const forbidsMovement: number[] = [];
   const locked = new Map<MinionId, number>();
-  // Klanregler (E37, E39, E41)
+  // Klanregler (CL4, CL6, CL8)
   const noTrifle = trifleBlocked(me, content);
   const bloodMageIdx = bloodMageFreeIndex(me.clan, content, draft.actions, registry, skip);
   const maxGives = maxGivesPerRound(me.clan, content);
@@ -540,7 +540,7 @@ export function analyzeDraft(
     errors.push(issue);
   };
 
-  // Masters of shadows (E42): den valda entryn visas som Undetectable.
+  // Masters of shadows (CL9): den valda entryn visas som Undetectable.
   const shadowIdx = mastersOfShadowsIndex(me.clan, content, draft.actions, registry, skip);
   const shadowEntry = shadowIdx === null ? undefined : entries.find((x) => x.index === shadowIdx);
   if (shadowEntry) shadowEntry.stealth = 'undetectable';

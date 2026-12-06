@@ -38,7 +38,7 @@ export function performerParty(ctx: ActionContext): HuntParty {
 export function huntRoll(ctx: ActionContext, hunter: HuntParty, target: HuntParty): HuntResult {
   const h = ctx.rng.die(4);
   const t = ctx.rng.die(4);
-  // Klanens modifiers (Apex predators, Seduction; E45).
+  // Klanens modifiers (Apex predators, Seduction; CL12).
   const ht = h + stat(ctx, hunter, 'intercept') + clanHuntModifier(ctx.state as GameState, ctx.content, hunter, target);
   const tt = t + stat(ctx, target, 'stealth');
   return { success: ht > tt, hunter: { roll: h, total: ht }, target: { roll: t, total: tt } };

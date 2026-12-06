@@ -145,7 +145,7 @@ export const EFFECTS: Readonly<Record<string, Effect>> = {
 export function withEffects(defs: readonly ActionDefinition[]): ActionDefinition[] {
   return defs.map((d) => {
     const e = EFFECTS[d.id];
-    // Klanregler som hänger på en aktions utfall (Always listening, E45).
+    // Klanregler som hänger på en aktions utfall (Always listening, CL12).
     return withAlwaysListening(e ? { ...d, ...e } : d);
   });
 }

@@ -2,7 +2,7 @@
  * Klanernas boons och curses som verkar under upplösningen (Long Night 2.0,
  * "THE CLANS"; designerns svar 2026-12-03 på Trello-kortet "Clan Boons & Curses").
  * Reglerna som påverkar listan före inlämning (kostnad, Trifle, budget, val) står
- * i `catalog/clans.ts`. Beslut E34–E47 i docs/decisions/effects.md.
+ * i `catalog/clans.ts`. Beslut CL1–CL14 i docs/decisions/effects.md.
  *
  * Fas 4b ("player end of round effects"), i den här ordningen per spelare:
  * Madness of prophecy (flytt), sedan blood-förluster (Decadence, A need for speed,
@@ -40,9 +40,9 @@ export const MADNESS_CHANCE = 0.25;
 /** Flesh artist: blood per level på den brända minionen (10/20/30). */
 export const FLESH_ARTIST_PER_LEVEL = 10;
 
-/** Egna förflyttningsaktioner som räknas för A need for speed (E43). */
+/** Egna förflyttningsaktioner som räknas för A need for speed (CL10). */
 const OWN_MOVES = new Set(['move', 'sail']);
-/** Aktioner som ger Always listening (Nosferatu, E45). */
+/** Aktioner som ger Always listening (Nosferatu, CL12). */
 const ALWAYS_LISTENING_ACTIONS = new Set(['obfuscate', 'obfuscate_m', 'hide', 'in_the_shadows']);
 
 // ---------------------------------------------------------------------------
@@ -105,7 +105,7 @@ export function clanEndOfRoundPhase(ctx: PhaseContext): void {
   }
 }
 
-/** Madness of prophecy (Malkavian): 25 % att flytta till en slumpad grannstad (E44). */
+/** Madness of prophecy (Malkavian): 25 % att flytta till en slumpad grannstad (CL11). */
 function madnessOfProphecy(ctx: PhaseContext, p: Mutable<Player>): void {
   if (!has(ctx.content, p.clan, 'madness_of_prophecy') || p.status !== 'active' || p.location === null) return;
   const rng = ctx.rng('madness', p.id);
@@ -119,7 +119,7 @@ function madnessOfProphecy(ctx: PhaseContext, p: Mutable<Player>): void {
 }
 
 // ---------------------------------------------------------------------------
-// Prophecy of madness (Malkavian, E46)
+// Prophecy of madness (Malkavian, CL13)
 
 type Fact = { [key: string]: Json };
 
@@ -181,7 +181,7 @@ function prophecyOfMadness(ctx: PhaseContext, p: Player): void {
 // ---------------------------------------------------------------------------
 // Fas 5c
 
-/** Ventrue wealth: +10 blood varje rond (fas 5c, E35). Inte för brända. */
+/** Ventrue wealth: +10 blood varje rond (fas 5c, CL2). Inte för brända. */
 export function clanIncomePhase(ctx: PhaseContext): void {
   for (const pid of sortedIds(ctx.state.players)) {
     const p = ctx.state.players[pid]!;
@@ -198,7 +198,7 @@ export type ClanEmit = (kind: string, data: { [key: string]: Json }, playerId: P
 
 /**
  * En minion dödas av strid eller en annan effekt. Bränner den och kör klanreglerna:
- * - Necromancers (Hecata): ägaren får en Lvl 1 Ghoul i sin stad (E47). Inte vid
+ * - Necromancers (Hecata): ägaren får en Lvl 1 Ghoul i sin stad (CL14). Inte vid
  *   obetald upkeep, eftersom det inte är att bli dödad.
  * - Flesh artist (Tzimisce): `killer` får 10/20/30 blood om minionen var en annans.
  */
@@ -244,14 +244,14 @@ export function killMinion(
 // ---------------------------------------------------------------------------
 // Stealth, intercept och hunt rolls
 
-/** Master thieves (Ravnos): +1 stealth på Steal an artifact (E45). */
+/** Master thieves (Ravnos): +1 stealth på Steal an artifact (CL12). */
 export function clanStealthBonus(content: Content, player: Player, actionId: string, performerKind: 'vampire' | 'minion'): number {
   if (performerKind !== 'vampire') return 0;
   return has(content, player.clan, 'master_thieves') && actionId === 'steal_an_artifact' ? 1 : 0;
 }
 
 /**
- * Hunt roll-modifier för jägaren (E45):
+ * Hunt roll-modifier för jägaren (CL12):
  * - Apex predators (Gangrel): +1 när vampyren själv jagar.
  * - Seduction (Ministry): Eye och Archon får −1 intercept när de jagar Ministry-vampyren.
  */
@@ -276,7 +276,7 @@ export function clanHuntModifier(
 
 /**
  * Always listening (Nosferatu): efter Obfuscate, (M)Obfuscate, Hide eller In the
- * shadows får vampyren +1 intercept ronden ut. Staplas inte inom samma rond (E45).
+ * shadows får vampyren +1 intercept ronden ut. Staplas inte inom samma rond (CL12).
  */
 export function withAlwaysListening(def: ActionDefinition): ActionDefinition {
   if (!ALWAYS_LISTENING_ACTIONS.has(def.id)) return def;

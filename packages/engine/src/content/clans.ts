@@ -188,7 +188,7 @@ export function clanHasTrait(clans: Readonly<Record<Clan, ClanDefinition>>, clan
   return c !== undefined && (c.boon.key === key || c.curse.key === key);
 }
 
-/** Seduction (Ministry): gäller Eye- och Archon-minions mot vampyren (E45). */
+/** Seduction (Ministry): gäller Eye- och Archon-minions mot vampyren (CL12). */
 export function seductionApplies(clans: Readonly<Record<Clan, ClanDefinition>>, clan: Clan, minionType: string): boolean {
   return (minionType === 'eye' || minionType === 'archon') && clanHasTrait(clans, clan, 'seduction');
 }

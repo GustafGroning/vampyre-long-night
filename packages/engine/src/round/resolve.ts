@@ -330,11 +330,11 @@ function payActions(
     }
     // normalizeSubmission garanterar total ≤ blood.
     player.blood -= total;
-    // Over ambitious jämför nästa rond med blood efter betalningen (E37).
+    // Over ambitious jämför nästa rond med blood efter betalningen (CL4).
     player.bloodAfterPayingLastRound = player.blood;
     emit(res, '1a_pay_actions', 'actions_paid', { amount: total, budget: res.budgets[pid]! }, pid);
 
-    // Masters of shadows (E42): den valda entryn blir Undetectable om Oblivion-entryn inte ströks.
+    // Masters of shadows (CL9): den valda entryn blir Undetectable om Oblivion-entryn inte ströks.
     const shadow = mastersOfShadowsIndex(player.clan, content, submission.actions, registry, skipped);
     if (shadow !== null) {
       const list = (res.scratch.undetectable ?? []) as string[];

@@ -98,7 +98,7 @@ export function observerGroups(state: GameState, content: Content, action: Obser
       if (m.owner.kind !== 'player' || m.location !== origin) continue;
       if (state.players[m.owner.id]?.status !== 'active') continue;
       if (!content.minionTypes[m.type].traits.includes('informant')) continue;
-      // Seduction (Ministry, E45): Eye och Archon har −1 intercept mot vampyren.
+      // Seduction (Ministry, CL12): Eye och Archon har −1 intercept mot vampyren.
       const seduced =
         action.performer.kind === 'vampire' && performer !== undefined && seductionApplies(content.clans, performer.clan, m.type) ? 1 : 0;
       if (minionStat(state, content, m.id, 'intercept') - seduced >= stealth) located.add(m.owner.id);

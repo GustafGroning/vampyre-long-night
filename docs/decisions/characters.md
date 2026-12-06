@@ -65,6 +65,6 @@
 **Beslut (Gustaf 2026-11-19):** Ringen kräver att man väljer disciplin när man får den (gd:420), och det finns inget flöde för det än. Den har `inRandomPool: false` och kan inte dras som startartefakt eller ligga i en kampanjs pool (`buildCampaignInput` nekar den). Uppföljning i BACKLOG.md.
 
 ## Inte med än
-- Toreador-obsessionen (C8) dras i `createGameState` sedan 2026-12-06 (E38).
+- Toreador-obsessionen (C8) dras i `createGameState` sedan 2026-12-06 (CL5).
 - Justicar-missions.
 - GM-godkännande av karaktärer (SPEC B2 nämner det som alternativ).

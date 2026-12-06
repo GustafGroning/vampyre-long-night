@@ -4,7 +4,7 @@
  * serverns fas 1a ger samma svar (K1). Rondens klanregler (blood i slutet av
  * ronden, Madness, Prophecy …) ligger i `effects/clans.ts`.
  *
- * Beslut E34–E47 i docs/decisions/effects.md.
+ * Beslut CL1–CL14 i docs/decisions/effects.md.
  */
 import { clanHasTrait } from '../content/clans.js';
 import type { Content } from '../content/index.js';
@@ -20,12 +20,12 @@ export interface ClanSelf {
   bloodAfterPayingLastRound: number | null;
 }
 
-/** Socialites (Toreador): faction actions kostar 5 mindre, aldrig under 0 (E40). */
+/** Socialites (Toreador): faction actions kostar 5 mindre, aldrig under 0 (CL7). */
 export const SOCIALITES_DISCOUNT = 5;
 
 /**
  * Faction actions där kostnaden är blood som flyttas (Give) eller som köper
- * något per 10 (Buy Votes), inte en avgift. Socialites ger ingen rabatt där (E40).
+ * något per 10 (Buy Votes), inte en avgift. Socialites ger ingen rabatt där (CL7).
  */
 const NOT_A_FEE = new Set(['give', 'buy_votes']);
 
@@ -39,7 +39,7 @@ export function applyClanCost(def: ActionDefinition, cost: number, clan: Clan, c
 
 /**
  * Over ambitious (Lasombra): har vampyren mindre blood nu än direkt efter att
- * förra rondens aktioner betalats får den inte använda Trifle (E37).
+ * förra rondens aktioner betalats får den inte använda Trifle (CL4).
  */
 export function trifleBlocked(me: ClanSelf, content: Content): boolean {
   if (!clanHasTrait(content.clans, me.clan, 'over_ambitious')) return false;
@@ -53,7 +53,7 @@ export const isThaumaturgy = (def: ActionDefinition | undefined): boolean =>
 
 /**
  * Blood mage (Tremere): är listans enda Thaumaturgy-aktion den här, kostar den
- * ingen action (E39). Returnerar index för den entryn, eller null.
+ * ingen action (CL6). Returnerar index för den entryn, eller null.
  */
 export function bloodMageFreeIndex(
   clan: Clan,
@@ -70,13 +70,13 @@ export function bloodMageFreeIndex(
   return idx.length === 1 ? idx[0]! : null;
 }
 
-/** Hated by kindred (Salubri): högst en Give per rond (E41). */
+/** Hated by kindred (Salubri): högst en Give per rond (CL8). */
 export function maxGivesPerRound(clan: Clan, content: Content): number | null {
   return clanHasTrait(content.clans, clan, 'hated_by_kindred') ? 1 : null;
 }
 
 // ---------------------------------------------------------------------------
-// Masters of shadows (Lasombra, E42)
+// Masters of shadows (Lasombra, CL9)
 
 export const MASTERS_OF_SHADOWS_PARAM = 'undetectable';
 

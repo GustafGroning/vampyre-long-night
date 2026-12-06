@@ -305,7 +305,7 @@ export function createGameState(input: CreateGameInput, content: Content): GameS
 
   for (const a of input.artifactPool ?? []) addArtifact(a, { kind: 'pool' });
 
-  // Obsession (Toreador-curse, E38): en seedad artefakt i kampanjen, inte en egen.
+  // Obsession (Toreador-curse, CL5): en seedad artefakt i kampanjen, inte en egen.
   for (const pid of Object.keys(players).sort(compareIds) as PlayerId[]) {
     const p = players[pid]!;
     if (!clanHasTrait(content.clans, p.clan, 'obsession')) continue;
@@ -340,7 +340,7 @@ export function createGameState(input: CreateGameInput, content: Content): GameS
 }
 
 /**
- * Drar en obsession (E38): helst en artefakt som någon annan redan har (spelare,
+ * Drar en obsession (CL5): helst en artefakt som någon annan redan har (spelare,
  * minion, NPC eller i en stad), annars en ur poolen. Aldrig en som spelaren själv
  * bär från start. `null` om kampanjen saknar sådana artefakter.
  */

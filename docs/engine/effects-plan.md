@@ -22,7 +22,7 @@
 | 4 | Stealth per entry (Obfuscate, Partner in Crime, (M)Oblivion) in i observationen, och informationsaktioner (Auspex, Search, Keep an Eye on Them, Sabbat Interrogations) med en modell för "känd information" (BACKLOG). Artefaktkunskapen finns redan (`src/state/knowledge.ts`, S24/V20). | |
 | 5 | Territorium: contest och contest-kostnad, Fight for Control (fas 4a), Conquer New Territory, Expansion, Second Tradition, Anarch Revolt, Go Anarch, Invite to the Camarilla, VP för tagna städer, Claim Credit, blood för förlorad stad. | |
 | 6 | Resten av sekt- och titelaktionerna (Sabbat, Anarch, Justicar, Inner Circle) och artefakterna. | |
-| 7 | Klanernas boons och curses, fas 4b och 4d (masquerade-kollaps), start-of-round-effekter (2a–2c). | Klanerna utom strid: `clan-rules-plan.md`, E34–E47 (2026-12-06) |
+| 7 | Klanernas boons och curses, fas 4b och 4d (masquerade-kollaps), start-of-round-effekter (2a–2c). | Klanerna utom strid: `clan-rules-plan.md`, CL1–CL14 (2026-12-06) |
 
 Minionernas aktioner och traits (allt utom strid) byggdes som en egen PR 2026-11-27: [`minions-plan.md`](minions-plan.md), E22–E33.
 

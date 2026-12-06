@@ -160,7 +160,7 @@ export function actionCost(def: ActionDefinition, ctx: CatalogContext): number {
   // Debatternas kostnadsändringar (SOC5). Ogiltiga baskostnader lämnas orörda.
   if (!Number.isInteger(base) || base < 0) return base;
   const society = applySocietyCost(def.id, base, ctx.view, ctx.action.params);
-  // Klanens rabatter (Socialites, E40) efter debatternas.
+  // Klanens rabatter (Socialites, CL7) efter debatternas.
   return applyClanCost(def, society, ctx.view.me.clan, ctx.content);
 }
 
@@ -171,7 +171,7 @@ export function actionIncome(def: ActionDefinition, ctx: CatalogContext): number
 
 export function actionParams(def: ActionDefinition, ctx: CatalogContext): readonly ParamSpec[] {
   const own = !def.params ? [] : typeof def.params === 'function' ? def.params(ctx) : def.params;
-  // Klanens extra val (Masters of shadows, E42) kommer sist.
+  // Klanens extra val (Masters of shadows, CL9) kommer sist.
   const extra = clanParams(def, ctx);
   return extra.length === 0 ? own : [...own, ...extra];
 }
