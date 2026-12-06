@@ -557,6 +557,56 @@ const ANARCH: ActionDefinition[] = [
 ];
 
 // ---------------------------------------------------------------------------
+// Anarch-specialerna på städer (gd:1287–1288). Specialerna gör ett val varje
+// rond, så de är gratisaktioner som bara syns för den som kontrollerar en stad
+// med specialen (AN11). Ingen sektkrav: en ny controller tar över specialen.
+
+const specialCity = (key: string): ParamSpec =>
+  cityParam('city', 'City with the special', (ctx) =>
+    allCities(ctx, (c) => c.controllerId === ctx.view.me.id && c.specials.some((s) => s.key === key)),
+  );
+
+const CITY_SPECIALS: ActionDefinition[] = [
+  define({
+    id: 'political_hub',
+    name: 'Anarch Political Hub',
+    category: 'faction',
+    performer: 'vampire',
+    stealth: 0,
+    cost: 0,
+    slot: 'free',
+    oncePerRoundPer: 'city',
+    requires: { citySpecial: 'anarch_political_hub' },
+    params: [
+      specialCity('anarch_political_hub'),
+      anyCity('target', 'Named city'),
+      choiceParam('direction', 'Stability', [
+        ['raise', '+1 Stability'],
+        ['lower', '−1 Stability'],
+      ]),
+    ],
+  }),
+  define({
+    id: 'free_press_recruit',
+    name: 'Anarch Free Press: new minion',
+    category: 'faction',
+    performer: 'vampire',
+    stealth: 0,
+    cost: 0,
+    slot: 'free',
+    oncePerRoundPer: 'city',
+    requires: { citySpecial: 'anarch_free_press' },
+    params: [
+      specialCity('anarch_free_press'),
+      choiceParam('type', 'Minion', [
+        ['ghoul', 'LV1 Ghoul'],
+        ['eye', 'LV1 Eye'],
+      ]),
+    ],
+  }),
+];
+
+// ---------------------------------------------------------------------------
 // Sabbat
 
 const SABBAT: ActionDefinition[] = [
@@ -685,4 +735,4 @@ const SABBAT: ActionDefinition[] = [
   }),
 ];
 
-export const FACTION_ACTIONS: ActionDefinition[] = [...COMMON, ...CAMARILLA, ...ANARCH, ...SABBAT];
+export const FACTION_ACTIONS: ActionDefinition[] = [...COMMON, ...CAMARILLA, ...ANARCH, ...CITY_SPECIALS, ...SABBAT];

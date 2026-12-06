@@ -56,6 +56,7 @@ export const DEMO_INPUT: CreateGameInput = {
       blood: 150,
       disciplines: { celerity: 'basic', potence: 'mastered', presence: 'basic' },
       minions: [{ name: 'The Dockers', type: 'harpy', level: 1 }],
+      startingCityUpgrades: [{ kind: 'special', key: 'anarch_political_hub' }],
     },
     {
       name: 'Count Viktor Szabo',

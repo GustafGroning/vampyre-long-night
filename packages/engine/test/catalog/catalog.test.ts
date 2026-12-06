@@ -199,7 +199,7 @@ describe('målval steg för steg', () => {
   });
 });
 
-/** Vyn med allt (vyn är ren data, så testet kan bygga den direkt): alla discipliner bemästrade, alla artefakter, Sabbat-baser, problem, contest och en zombie. */
+/** Vyn med allt (vyn är ren data, så testet kan bygga den direkt): alla discipliner bemästrade, alla artefakter, Sabbat-baser, problem, Anarch-specialer, contest och en zombie. */
 function superView(base: PlayerView, variant: 'plain' | 'torpor' | 'exposed'): PlayerView {
   const view = cloneJson(base) as PlayerView;
   for (const d of Object.keys(content.disciplines)) (view.me.disciplines as Record<string, string>)[d] = 'mastered';
@@ -213,7 +213,12 @@ function superView(base: PlayerView, variant: 'plain' | 'torpor' | 'exposed'): P
   view.sabbat = { bases: { north: { level: 3, builtRound: 0 }, east: { level: 1, builtRound: 0 } } as never };
   for (const c of view.cities) {
     c.problems = [{ id: `feature-p-${c.id}` as never, key: 'p', name: 'Problem', createdRound: 0, expiresAfterRound: null }];
-    c.specials = [{ id: `feature-s-${c.id}` as never, key: 's', name: 'Special', createdRound: 0, expiresAfterRound: null }];
+    c.specials = [
+      { id: `feature-s-${c.id}` as never, key: 's', name: 'Special', createdRound: 0, expiresAfterRound: null },
+      // Anarch-specialerna (AN11) på alla städer; de egna städerna ger aktionerna.
+      { id: `feature-h-${c.id}` as never, key: 'anarch_political_hub', name: 'Hub', createdRound: 0, expiresAfterRound: null },
+      { id: `feature-f-${c.id}` as never, key: 'anarch_free_press', name: 'Press', createdRound: 0, expiresAfterRound: null },
+    ];
     c.contestants = [{ playerId: view.me.id, sinceRound: 0 }];
   }
   view.players = view.players.map((p) => ({ ...p, bloodHunt: true }));

@@ -11,6 +11,16 @@ import type { ActionContext, ActionDefinition, ActionOutcome } from '../round/ac
 import type { Json } from '../round/types.js';
 import { domainCityIds, minionEffectiveLevel } from '../state/queries.js';
 import type { GameState } from '../state/types.js';
+import {
+  anarchFreePress,
+  anarchHighway,
+  anarchMission,
+  anarchRevolt,
+  anarchSabotage,
+  freePressRecruit,
+  organizeResistance,
+  politicalHub,
+} from './anarch.js';
 import { addIncome, bleedCity, rollSum } from './blood.js';
 import { moveEffect } from './movement.js';
 import { awaken, bestowGifts, controlTheMasquerade, getAMinion, statBuff } from './simple.js';
@@ -116,6 +126,15 @@ const BASE_EFFECTS: Record<string, Effect> = {
       return ok();
     },
   },
+  // Anarch och Baron (AN1–AN11, docs/decisions/anarch.md)
+  anarch_highway: { resolve: anarchHighway },
+  anarch_free_press: { resolve: anarchFreePress },
+  anarch_mission: { resolve: anarchMission },
+  anarch_sabotage: { resolve: anarchSabotage },
+  anarch_revolt: { resolve: anarchRevolt },
+  organize_resistance: { resolve: organizeResistance },
+  political_hub: { resolve: politicalHub },
+  free_press_recruit: { resolve: freePressRecruit },
   // Städer
   control_the_masquerade: { resolve: controlTheMasquerade },
   // Inkomst (fas 5c)
@@ -150,5 +169,7 @@ export function withEffects(defs: readonly ActionDefinition[]): ActionDefinition
 
 export { addIncome, bleedCity } from './blood.js';
 export { moveEffect, moveBlocked, cityDistance } from './movement.js';
+export { baronCityVpPhase, revoltOustPhase } from './anarch.js';
+export { takeCity, type TakeCityResult } from './territory.js';
 export { huntRoll, type HuntParty, type HuntResult } from './hunt.js';
 export { archonLoyaltyPhase, minionAllegiancePhase, partnerInCrimeBonus, HIDE_AND_SPY_SOURCE } from './minions.js';
