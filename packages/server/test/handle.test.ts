@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEMO_PLAYERS, type CharacterBuild, type SubmittedAction } from '@vampyre/engine';
+import { BRITISH_ISLES_MAP, DEMO_PLAYERS, type CharacterBuild, type SubmittedAction } from '@vampyre/engine';
 import { ApiError, MemoryStore, handle, handleHttp, type ApiRequest, type ApiResponses, type ServerContext } from '../src/index.js';
 
 const HOUR = 3_600_000;
@@ -560,5 +560,90 @@ describe('lobbyn: välja vampyr till en kampanj (P21–P26)', () => {
     // Ändringar i backloggen påverkar inte kampanjen (K11).
     await prince({ op: 'character_delete', characterId: 'character-2' });
     expect((await store.load(campaignId))!.state.players['player-1' as never]).toBeDefined();
+  });
+
+  describe('GM:s uppsättning (P27–P29)', () => {
+    const london = BRITISH_ISLES_MAP.cities.find((c) => c.key === 'london')!;
+    const york = BRITISH_ISLES_MAP.cities.find((c) => c.key === 'york')!;
+    const glasgow = BRITISH_ISLES_MAP.cities.find((c) => c.key === 'glasgow')!;
+    const customMap = {
+      key: 'custom',
+      name: 'Three cities',
+      provisional: false,
+      seaRegions: [{ key: 'north_sea', name: 'North Sea' }],
+      cities: [
+        { ...london, seaRegions: ['north_sea'], sect: 'camarilla' as const },
+        { ...york, sect: 'sabbat' as const, problems: [{ key: 'too_many_vampires', name: 'Too many vampires', text: '-20' }] },
+        { ...glasgow, isPort: false, seaRegions: [] },
+      ],
+      adjacencies: [
+        ['london', 'york'],
+        ['york', 'glasgow'],
+      ] as [string, string][],
+    };
+
+    it('GM sparar uppsättningen och startar från den: egen karta, sekter, features och artefakter', async () => {
+      const { gm, prince, baron, campaignId, store, users } = await lobbyCampaign();
+      await prince({ op: 'lobby_choose', campaignId, characterId: 'character-1' });
+      await baron({ op: 'lobby_choose', campaignId, characterId: 'character-1' });
+      const saved = await gm({
+        op: 'gm_setup_save',
+        campaignId,
+        setup: {
+          map: customMap,
+          placements: { [users.prince]: 'london' },
+          artifacts: { [users.baron]: ['black_gloves'] },
+        },
+      });
+      expect(saved.setup?.map.cities.map((c) => c.key)).toEqual(['london', 'york', 'glasgow']);
+      expect(saved.setupIssues?.join()).toMatch(/Baron Jack has no starting location/);
+      await rejects(gm({ op: 'gm_start_campaign', campaignId }), 400);
+
+      const ready = await gm({
+        op: 'gm_setup_save',
+        campaignId,
+        setup: { ...saved.setup!, placements: { [users.prince]: 'london', [users.baron]: 'glasgow' } },
+      });
+      expect(ready.setupIssues).toEqual([]);
+      await gm({ op: 'gm_start_campaign', campaignId });
+
+      const state = (await store.load(campaignId))!.state;
+      expect(Object.keys(state.cities).sort()).toEqual(['glasgow', 'london', 'york']);
+      expect(state.cities['york' as never]).toMatchObject({ allegiance: 'sabbat', controllerId: null });
+      expect((state.cities['york' as never] as { problems: { key: string }[] }).problems.map((f) => f.key)).toEqual(['too_many_vampires']);
+      expect(state.cities['glasgow' as never]).toMatchObject({ controllerId: 'player-2', allegiance: 'anarch' });
+      const baronArtifacts = Object.values(state.artifacts).filter((a) => a.holder.kind === 'player' && a.holder.id === 'player-2');
+      expect(baronArtifacts.map((a) => a.definition)).toEqual(['black_gloves']);
+      // Sekten syns för spelarna (publik som kartan).
+      const view = (await prince({ op: 'screen', campaignId })).view;
+      expect(view.cities.find((c) => c.id === 'york')?.allegiance).toBe('sabbat');
+      expect(view.map.cities.find((c) => c.id === 'york')?.faction).toBe('sabbat');
+    });
+
+    it('formen kontrolleras; bara GM sparar', async () => {
+      const { gm, prince, campaignId } = await lobbyCampaign();
+      await rejects(gm({ op: 'gm_setup_save', campaignId, setup: { map: { ...customMap, cities: 'x' } } as never }), 400);
+      await rejects(
+        gm({ op: 'gm_setup_save', campaignId, setup: { map: customMap, placements: {}, artifacts: { u: ['excalibur'] } } as never }),
+        400,
+      );
+      await rejects(prince({ op: 'gm_setup_save', campaignId, setup: { map: customMap, placements: {}, artifacts: {} } }), 403);
+      expect((await gm({ op: 'gm_lobby', campaignId })).setup).toBeNull();
+    });
+
+    it('GM lägger till spelare och slumpar titlar; fel antal nekas; den som får annan titel väljer om', async () => {
+      const { gm, prince, campaignId, users } = await lobbyCampaign();
+      await prince({ op: 'lobby_choose', campaignId, characterId: 'character-1' });
+      const added = await gm({ op: 'gm_add_player', campaignId, email: 'stranger@example.test' });
+      expect(added.rows.find((r) => r.userId === users.stranger)).toMatchObject({ role: 'player', assignment: null });
+      await rejects(gm({ op: 'gm_randomize_titles', campaignId, counts: { prince: 2 } }), 400);
+      await rejects(gm({ op: 'gm_randomize_titles', campaignId, counts: { emperor: 3 } as never }), 400);
+      const r = await gm({ op: 'gm_randomize_titles', campaignId, counts: { inner_circle: 1, prince: 1, archbishop: 1 } });
+      const players = r.rows.filter((row) => row.role === 'player');
+      expect(players.map((p) => p.assignment?.title).sort()).toEqual(['archbishop', 'inner_circle', 'prince']);
+      const princeRow = r.rows.find((row) => row.userId === users.prince)!;
+      expect(princeRow.choice === null).toBe(princeRow.assignment?.title !== 'prince');
+      expect(r.rows.find((row) => row.role === 'gm')?.assignment).toBeNull();
+    });
   });
 });
