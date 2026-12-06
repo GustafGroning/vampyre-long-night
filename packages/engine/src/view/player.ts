@@ -236,6 +236,8 @@ export interface CityView {
   problems: CityFeatureView[];
   specials: CityFeatureView[];
   masqueradeViolation: { sinceRound: number } | null;
+  /** Sekt för en stad utan controller (GM:s uppsättning, K16). Publik som kartan. */
+  allegiance: Faction | null;
 }
 
 export interface SeaRegionView {
@@ -626,6 +628,7 @@ function cityView(state: GameState, content: Content, c: City): CityView {
     problems: c.problems.map(featureView),
     specials: c.specials.map(featureView),
     masqueradeViolation: c.masqueradeViolation ? { sinceRound: c.masqueradeViolation.sinceRound } : null,
+    allegiance: c.allegiance ?? null,
   };
 }
 

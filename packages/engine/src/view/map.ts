@@ -152,7 +152,7 @@ export function buildMapView(
       position: c.position ? { x: c.position.x, y: c.position.y } : null,
       adjacent: [...c.adjacent],
       controllerId: c.controllerId,
-      faction: controller ? apparentFaction(controller) : null,
+      faction: controller ? apparentFaction(controller) : (c.allegiance ?? null),
       contested: c.contestants.length > 0,
       occupants: (occupants.get(c.id) ?? []).sort((a, b) => (occupantOrder(a) < occupantOrder(b) ? -1 : 1)),
     };

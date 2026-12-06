@@ -5,15 +5,16 @@
  */
 import type { Content } from '../content/index.js';
 import type { ArtifactKey } from '../content/artifacts.js';
-import type { MapTemplate } from '../content/maps/types.js';
+import type { MapTemplate, StartingFeature } from '../content/maps/types.js';
 import { STARTING_CITY_SPECIALS } from '../content/titles.js';
-import type { Clan, Discipline, DisciplineLevel, Faction, MinionLevel, MinionType, Stat, Title } from './enums.js';
+import { FACTIONS, type Clan, type Discipline, type DisciplineLevel, type Faction, type MinionLevel, type MinionType, type Stat, type Title } from './enums.js';
 import {
   cityId as toCityId,
   emptyIdCounters,
   seaRegionId as toSeaRegionId,
   takeId,
   type ArtifactId,
+  type IdCounters,
   type CityId,
   type NpcId,
   type PlayerId,
@@ -55,6 +56,14 @@ export function validateMapTemplate(map: MapTemplate): string[] {
     keys.add(c.key);
     if (c.isPort !== c.seaRegions.length > 0) errors.push(`${c.key}: port ⇔ at least one sea region`);
     for (const r of c.seaRegions) if (!seas.has(r)) errors.push(`${c.key}: unknown sea region ${r}`);
+    if (c.sect !== undefined && !FACTIONS.includes(c.sect)) errors.push(`${c.key}: unknown sect ${String(c.sect)}`);
+    const featureKeys = new Set<string>();
+    for (const f of [...(c.problems ?? []), ...(c.specials ?? [])]) {
+      if (!CITY_KEY.test(f.key)) errors.push(`${c.key}: invalid problem/special key "${f.key}"`);
+      if (!f.name.trim()) errors.push(`${c.key}: a problem/special has no name`);
+      if (featureKeys.has(f.key)) errors.push(`${c.key}: ${f.key} occurs twice`);
+      featureKeys.add(f.key);
+    }
   }
   const pairs = new Set<string>();
   for (const [a, b] of map.adjacencies) {
@@ -68,7 +77,10 @@ export function validateMapTemplate(map: MapTemplate): string[] {
 }
 
 /** Instansierar en kartmall till städer och havsregioner för state. */
-export function instantiateMap(map: MapTemplate): {
+export function instantiateMap(
+  map: MapTemplate,
+  counters: IdCounters = emptyIdCounters(),
+): {
   cities: Record<CityId, City>;
   seaRegions: Record<SeaRegionId, SeaRegion>;
 } {
@@ -102,8 +114,23 @@ export function instantiateMap(map: MapTemplate): {
       problems: [],
       specials: [],
       masqueradeViolation: null,
+      ...(t.sect !== undefined ? { allegiance: t.sect } : {}),
       ...(t.position ? { position: { x: t.position.x, y: t.position.y } } : {}),
     };
+  }
+  // Startfeatures (K17) får id i stadsordning, problems före specials.
+  for (const t of [...map.cities].sort((x, y) => compareIds(x.key, y.key))) {
+    const c = cities[toCityId(t.key)] as unknown as Mutable<City>;
+    const feature = (f: StartingFeature, kind: 'problem' | 'special') => ({
+      id: takeId(counters, 'feature'),
+      key: f.key,
+      name: f.name,
+      createdRound: 0,
+      expiresAfterRound: null,
+      data: { origin: 'campaign_setup', kind, text: f.text },
+    });
+    for (const f of t.problems ?? []) c.problems.push(feature(f, 'problem'));
+    for (const f of t.specials ?? []) c.specials.push(feature(f, 'special'));
   }
   const seaRegions = {} as Record<SeaRegionId, SeaRegion>;
   for (const r of [...map.seaRegions].sort((x, y) => compareIds(x.key, y.key))) {
@@ -186,8 +213,8 @@ export interface CreateGameInput {
  * - Id:n delas ut i indataordning: `player-1`, `minion-1` …
  */
 export function createGameState(input: CreateGameInput, content: Content): GameState {
-  const { cities, seaRegions } = instantiateMap(input.map);
   const counters = emptyIdCounters();
+  const { cities, seaRegions } = instantiateMap(input.map, counters);
   const players = {} as Record<PlayerId, Player>;
   const npcs = {} as Record<NpcId, Npc>;
   const minions = {} as Record<string, Minion>;
