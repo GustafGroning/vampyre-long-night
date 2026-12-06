@@ -144,11 +144,11 @@ export interface ActionBudgetModifier {
   readonly source: SourceKey;
 }
 
-/** Toreador-obsession (gd:825, C8): en artefakt, stad eller minion. */
-export type ObsessionTarget =
-  | { readonly kind: 'artifact'; readonly id: ArtifactId }
-  | { readonly kind: 'city'; readonly id: CityId }
-  | { readonly kind: 'minion'; readonly id: MinionId };
+/**
+ * Toreador-obsession (Obsession-cursen, C8): alltid en artefakt i kampanjen
+ * (Jakob 2026-12-03, Trello "Clan Boons & Curses"; städer och minions är borttagna).
+ */
+export type ObsessionTarget = { readonly kind: 'artifact'; readonly id: ArtifactId };
 
 export interface Player {
   readonly id: PlayerId;
@@ -169,8 +169,11 @@ export interface Player {
   readonly location: CityId | null;
 
   readonly blood: number;
-  /** Blood vid slutet av förra ronden (Lasombra-cursen, gd:785). `null` före första ronden. */
-  readonly bloodAtEndOfLastRound: number | null;
+  /**
+   * Blood direkt efter att förra rondens aktioner betalats (fas 1a). Over ambitious
+   * (Lasombra-curse) jämför det med blood i början av ronden (E37). `null` före första ronden.
+   */
+  readonly bloodAfterPayingLastRound: number | null;
 
   readonly exp: {
     /** Ospenderad EXP (Grow in Power spenderas direkt, men fältet finns för skapandeflödet). */

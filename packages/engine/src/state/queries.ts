@@ -222,14 +222,16 @@ export function actingTitle(player: Player): Title | null {
 }
 
 /**
- * Spelarens domän (gd:534): kontrollerade städer för Prince/Baron/Archbishop och
- * vampyrer utan titel; alla Camarilla-städer för Justicar och Inner Circle.
- * En dold Archbishop med förklädnad följer förklädnadens titel, som är en stadstitel.
+ * Spelarens domän (gd:534): kontrollerade städer för Prince/Baron/Archbishop;
+ * alla Camarilla-städer för Justicar och Inner Circle. En vampyr utan titel har
+ * ingen domän (Jakob 2026-12-03, E36). En dold Archbishop med förklädnad följer
+ * förklädnadens titel, som är en stadstitel.
  */
 export function domainCityIds(state: GameState, content: Content, playerId: PlayerId): CityId[] {
   const p = getPlayer(state, playerId);
   const title = actingTitle(p);
-  const rule = title ? content.titles[title].domain : 'controlled_cities';
+  if (title === null) return [];
+  const rule = content.titles[title].domain;
   if (rule === 'camarilla_cities') {
     return sortedIds(state.cities).filter((id) => citySect(state, id) === 'camarilla');
   }

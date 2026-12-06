@@ -20,6 +20,8 @@ import {
   type SeaRegionId,
 } from './ids.js';
 import { compareIds } from './json.js';
+import { clanHasTrait } from '../content/clans.js';
+import { createRng, deriveSeed, type Rng } from '../rng.js';
 import type {
   Artifact,
   ArtifactHolder,
@@ -237,7 +239,7 @@ export function createGameState(input: CreateGameInput, content: Content): GameS
       torpor: null,
       location,
       blood: s.blood,
-      bloodAtEndOfLastRound: null,
+      bloodAfterPayingLastRound: null,
       exp: { unspent: 0, spentTotal: s.expSpent ?? 0 },
       modifiers,
       disciplines: { ...s.disciplines },
@@ -303,6 +305,13 @@ export function createGameState(input: CreateGameInput, content: Content): GameS
 
   for (const a of input.artifactPool ?? []) addArtifact(a, { kind: 'pool' });
 
+  // Obsession (Toreador-curse, E38): en seedad artefakt i kampanjen, inte en egen.
+  for (const pid of Object.keys(players).sort(compareIds) as PlayerId[]) {
+    const p = players[pid]!;
+    if (!clanHasTrait(content.clans, p.clan, 'obsession')) continue;
+    (p as Mutable<Player>).obsession = drawObsession(artifacts, pid, createRng(deriveSeed(input.seed, 'obsession', pid)));
+  }
+
   const state: GameState = {
     schemaVersion: STATE_SCHEMA_VERSION,
     campaignId: input.campaignId,
@@ -328,4 +337,24 @@ export function createGameState(input: CreateGameInput, content: Content): GameS
 
   assertValidState(state, content);
   return state;
+}
+
+/**
+ * Drar en obsession (E38): helst en artefakt som någon annan redan har (spelare,
+ * minion, NPC eller i en stad), annars en ur poolen. Aldrig en som spelaren själv
+ * bär från start. `null` om kampanjen saknar sådana artefakter.
+ */
+export function drawObsession(
+  artifacts: Readonly<Record<ArtifactId, Artifact>>,
+  playerId: PlayerId,
+  rng: Rng,
+): Player['obsession'] {
+  const candidates = (Object.keys(artifacts) as ArtifactId[])
+    .sort(compareIds)
+    .map((id) => artifacts[id]!)
+    .filter((a) => !(a.holder.kind === 'player' && a.holder.id === playerId));
+  const inPlay = candidates.filter((a) => a.holder.kind !== 'pool');
+  const pool = inPlay.length > 0 ? inPlay : candidates;
+  if (pool.length === 0) return null;
+  return { kind: 'artifact', id: rng.pick(pool).id };
 }

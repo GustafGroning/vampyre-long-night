@@ -28,6 +28,7 @@ import {
   theMastersWill,
 } from './minions.js';
 import { fail, ok, performerCity, performerMinion } from './util.js';
+import { withAlwaysListening } from './clans.js';
 
 export type Effect = Pick<ActionDefinition, 'resolve'> & Partial<Pick<ActionDefinition, 'resume'>>;
 
@@ -144,11 +145,13 @@ export const EFFECTS: Readonly<Record<string, Effect>> = {
 export function withEffects(defs: readonly ActionDefinition[]): ActionDefinition[] {
   return defs.map((d) => {
     const e = EFFECTS[d.id];
-    return e ? { ...d, ...e } : d;
+    // Klanregler som hänger på en aktions utfall (Always listening, E45).
+    return withAlwaysListening(e ? { ...d, ...e } : d);
   });
 }
 
 export { addIncome, bleedCity } from './blood.js';
 export { moveEffect, moveBlocked, cityDistance } from './movement.js';
 export { huntRoll, type HuntParty, type HuntResult } from './hunt.js';
+export { clanEndOfRoundPhase, clanIncomePhase, killMinion, prophecyFacts } from './clans.js';
 export { archonLoyaltyPhase, minionAllegiancePhase, partnerInCrimeBonus, HIDE_AND_SPY_SOURCE } from './minions.js';

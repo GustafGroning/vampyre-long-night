@@ -182,7 +182,7 @@ export interface SelfView {
   torpor: TorporState | null;
   location: CityId | null;
   blood: number;
-  bloodAtEndOfLastRound: number | null;
+  bloodAfterPayingLastRound: number | null;
   exp: { unspent: number; spentTotal: number };
   vp: number;
   vpLedger: VpEntry[];
@@ -538,7 +538,8 @@ function selfView(state: GameState, content: Content, p: Player): SelfView {
     torpor: p.torpor ? { ...p.torpor } : null,
     location: p.location,
     blood: p.blood,
-    bloodAtEndOfLastRound: p.bloodAtEndOfLastRound,
+    // Äldre sparade states saknar fältet.
+    bloodAfterPayingLastRound: p.bloodAfterPayingLastRound ?? null,
     exp: { unspent: p.exp.unspent, spentTotal: p.exp.spentTotal },
     vp: playerVp(p),
     vpLedger: p.vpLedger.map((e) => cloneJson(e)),

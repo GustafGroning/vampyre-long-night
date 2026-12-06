@@ -14,6 +14,14 @@ Frågor som bara lead game designern kan svara på. Designern är inte tillgäng
 - [ ] **Royal Privileges: får en Prince spendera flera i samma rond?** gd:923 säger "spend a royal privilege to gain 1 extra action for a round". Provisoriskt ja, +1 action per spenderad (motorns `budgetFrom`, M6 i `docs/engine/001_motorbeslut.md`). UI:t tillåter upp till innehavet (`RoyalPrivilegeControl` i `packages/web/src/components/ActionPanel.tsx`). — hittad under: Royal Privileges i UI
 - [ ] **Stadens intercept: "lower" eller "lower or equal"?** 2.0 säger "lower or equal stealth to the city's intercept" under Stealth and intercept men "lower stealth than the city's intercept" under The Cities. Provisoriskt lower or equal (≥), som för vampyrer (M16). — `observerGroups` i `packages/engine/src/view/audience.ts` — hittad under: Cities-kortet
 
+- [ ] **Masters of shadows: när gäller det?** Provisoriskt: valet görs på rondens första Oblivion-aktion vid inlämning och gäller om Oblivion-entryn inte ströks i fas 1a, oavsett ordning i listan och om Oblivion sedan misslyckas (E42). `mastersOfShadowsIndex` i `packages/engine/src/catalog/clans.ts`. — hittad under: Clan Boons & Curses
+- [ ] **A need for speed: räknas Sail?** Jakob: "Bara Move actionen räknas" (svar på frågan om Dominate). Provisoriskt räknas egen Move och Sail; vampyrer i torpor drabbas inte (E43). `OWN_MOVES` i `packages/engine/src/effects/clans.ts`. — hittad under: Clan Boons & Curses
+- [ ] **Socialites på Give och Buy Votes.** Båda är faction actions men kostnaden är blood som ges bort eller köper röster. Provisoriskt ingen rabatt där (E40). `NOT_A_FEE` i `packages/engine/src/catalog/clans.ts`. — hittad under: Clan Boons & Curses
+- [ ] **Obsession: vilka artefakter kan dras?** Provisoriskt en artefakt som någon annan har (spelare, minion, NPC, stad) före poolen, aldrig en egen; "own" inkluderar egna minions (E38). `drawObsession` i `packages/engine/src/state/create.ts`. — hittad under: Clan Boons & Curses
+- [ ] **Necromancers: räknas en Primogen/Archon som lämnar (Loyal to the Prince, loyalty 0) som dödad?** Provisoriskt nej, och inte heller obetald upkeep (E47). `killMinion` i `packages/engine/src/effects/clans.ts`. — hittad under: Clan Boons & Curses
+- [ ] **Prophecy of madness: fördelning.** Provisoriskt likvärdig chans per kategori (bland dem som har något att säga), sedan likvärdig per uppgift; artefakter spelaren redan vet om räknas inte (E46). — hittad under: Clan Boons & Curses
+- [ ] **Always listening: staplas det?** Provisoriskt +1 intercept en gång per rond även om flera av aktionerna görs (E45). — hittad under: Clan Boons & Curses
+- [ ] **Master thieves: "Hunt for blood".** Det finns ingen sådan aktion i 2.0. Provisoriskt gäller boonen bara Steal an artifact (E45). — hittad under: Clan Boons & Curses
 - [ ] **Debattbiblioteket.** Regeldokumentet har bara exemplet Camarilla Segregation. Provisoriskt tre platshållardebatter (A Tithe for the Tower, The Masquerade Slips, Control of the Ports) i `packages/engine/src/society/library.ts`, märkta `fromRulebook: false` (SOC2). Designern behöver skriva riktiga debatter. — hittad under: Vampiric Society
 - [ ] **Vilket alternativ i Camarilla Segregation ger Inner Circle 1 VP?** Doc:et säger att varje debatt har ett sådant alternativ men exemplet anger inget. Provisoriskt "YES, WE MUST SEPARATE!" (SOC7). — hittad under: Vampiric Society
 - [ ] **Ett gemensamt Inner Circle-alternativ eller ett per medlem?** "both Inner circle members will always have one option that gives them 1VP" kan läsas som att varje medlem har sitt eget. Provisoriskt ett gemensamt: vinner det får alla Inner Circle +1 VP (SOC7). — hittad under: Vampiric Society
@@ -36,10 +44,9 @@ Frågor som bara lead game designern kan svara på. Designern är inte tillgäng
 
 ## Ronden (hittat under rondens skelett, `docs/engine/round-skeleton-plan.md`)
 - [ ] Riktiga aktionseffekter: pågår i `src/effects/` (plan `docs/engine/effects-plan.md`). `stubbedActionIds()` listar det som återstår.
-- [ ] Faserna 2a–2c, 4a–4d och 5a–5c är tomma krokar: contest-straff, storm, masquerade-kaskad, Ventrue +10, klan-curses, missions, start-of-turn-VP. (Archon-loyalty och minionernas ägarkrav ligger i 4b/4c sedan minions-PR:en.) (Income från städer, bleeds och aktioner, 5a–5c, är byggt: E9–E11.)
+- [ ] Faserna 2a–2c, 4a–4d och 5a–5c är tomma krokar: contest-straff, storm, masquerade-kaskad, Ventrue +10, missions, start-of-turn-VP. (Klanernas boons och curses i 4b och 5c är byggda: E34–E47.) (Archon-loyalty och minionernas ägarkrav ligger i 4b/4c sedan minions-PR:en.) (Income från städer, bleeds och aktioner, 5a–5c, är byggt: E9–E11.)
 - [ ] Fight for Control-strider som löses i fas 4a nästa rond (spänner över rondgränsen).
 - [ ] Pending choices för målet (M8): fight/flee, acceptera Invite, återvända till contestad stad.
-- [ ] Klanregler som påverkar budget eller Trifle: Lasombra (ingen Trifle om mindre blood än förra ronden), Tremere (enda Thaumaturgy kostar ingen action), Salubri (en Give per rond).
 - [ ] Bränd minion kan lämna dinglande referenser (strider, effekter). Follow Them och Partner in Crime kontrollerar att minionen finns kvar. Behöver en gemensam `burnMinion` i state när de modellerna används.
 - [ ] Brujah-rabatt mitt i ronden ska återbetalas i fas 5 (M7).
 - [ ] `ActionDefinition` är data + TypeScript-handler; utvärdera "data + effektprimitiver" (SPEC B11) när några aktioner byggts (R19).
@@ -63,7 +70,6 @@ Frågor som bara lead game designern kan svara på. Designern är inte tillgäng
 
 ## Karaktärsskapande (hittat under `docs/decisions/characters.md`)
 - [ ] **Ring of Tremere är avstängd** (K14): den ligger inte i slumppoolen eftersom man ska välja disciplin när man får den (gd:420). Hitta ett sätt att hantera valet (startartefakt, Search, My treasure, stöld) och slå på den igen.
-- [ ] **Toreador-obsession** (C8) dras fortfarande inte vid kampanjstart.
 
 ## Actionkatalog (hittat under `docs/decisions/catalog.md`)
 - [ ] **Bundna discipliner:** Ring of Tremere och (M)Thaumaturgy-skapade artefakter har ingen aktion i katalogen; inte heller artefaktaktioner som (M)Thaumaturgy gett permanent (`grantedArtifactActions`) (K15).
@@ -114,11 +120,11 @@ Plan i `docs/ui/artifacts-tab-plan.md`, beslut S24 och V20–V21.
 - [ ] **Informationsaktioner ska skriva artefaktkunskap:** Look for Artifacts (vid lyckad hunt roll) och Keep an Eye on Them (frågan om artefakter) ska anropa `learnArtifactsOf`, (M) Auspex "locate" ska anropa `learnArtifactHolder` för varje namngiven artefakt (S24). Effekterna är stubbar tills hunt roll finns (steg 3–4). — hittad under: Artifacts-fliken
 - [ ] **Blood för förlorad stad:** "If you lose control of a city you will gain the city's full blood flow at the start of the next round" (gd:521–522). Byggs när något kan byta controller (steg 5).
 - [ ] **Summon the Storm** ska ge storm *från nästa rond*. `SeaRegion.storm` har bara `untilEndOfRound`, så en storm som sätts under ronden blockerar Sail redan samma rond. Behöver en startrond (eller en OngoingEffect som sätter stormen i fas 2). Byggs med Summon the Storm (steg 2).
-- [ ] **Brujah m.fl. klan-curses som rör blood** (Decadence −5, Ventrue wealth +10, Gangrel/Tzimisce-förluster) dras inte än. Byggs i steg 7; Picky eater och Monstrous är redan med eftersom de hör till Bleed och Move.
-- [ ] **`bloodAtEndOfLastRound`** sätts aldrig. Lasombra-cursen (gd:785) behöver det. Sätt det i fas 5d när klanreglerna byggs.
-- [ ] **Nosferatus boon (Always listening)** ska ge +1 intercept när de gör Obfuscate, Hide eller In the Shadows (gd:803). Byggs med klanreglerna (steg 7).
+
+- [ ] **Klanregler som väntar på strid** (steg 3): Assassins, Brujah debate (−10 på faction actions, staplas, golv 0), Frenzy, More beast than man, och Flesh artists utlösare (`killMinion` med `killer`). Se `docs/engine/clan-rules-plan.md`.
 
 ## Spelarens gränssnitt (hittat under Royal Privileges i UI)
+- [ ] **Obsession och Prophecy syns inte i gränssnittet.** `PlayerView.me.obsession` finns men visas inte (passar i vampyrpanelen efter PR #24), och `prophecy`, `madness_moved`, `clan_blood_lost`, `clan_income` och `necromancers_ghoul` saknar en nyhetsvy. — hittad under: Clan Boons & Curses
 - [ ] **Bild på vampyren i Artifacts-fliken** (Trello-kortet): visar namnet tills det finns porträtt. — hittad under: Artifacts-fliken
 - [ ] **Royal Privileges förbrukas även när de inte ger en action.** Motorn (`royalPrivilegesSpent`) drar det begärda antalet även om ett tak (torpor, Invite to the Camarilla) gör att de inte ger någon action. UI:t stoppar plus-knappen vid `maxUseful` och varnar, men motorn borde kanske klampa mot taket. Logikfråga till Gustaf.
 - [ ] **Inlämnade Royal Privileges vid omladdning.** När serverporten returnerar en inlämnad lista måste den också returnera `royalPrivilegesToSpend`, annars visar panelen 0. Hör till serverkopplingen.

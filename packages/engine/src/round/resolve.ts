@@ -41,6 +41,8 @@ import type {
 import { normalizeSubmission } from './validate.js';
 import { payBleedIncome, payCityIncome, payOtherIncome } from '../effects/income.js';
 import { archonLoyaltyPhase, minionAllegiancePhase, partnerInCrimeBonus } from '../effects/minions.js';
+import { clanEndOfRoundPhase, clanIncomePhase, clanStealthBonus } from '../effects/clans.js';
+import { mastersOfShadowsIndex } from '../catalog/clans.js';
 import { minionIsResting } from '../state/queries.js';
 import { boughtVotes, ensureDebate, expireSocietyEffects, recordVotes, resolveDebatePhase, societyVotes } from '../society/index.js';
 
@@ -184,6 +186,7 @@ function run(res: RoundResolution, submissions: Record<PlayerId, Submission> | n
         break;
       case '4b_player_end_effects':
         minionAllegiancePhase(phaseContext(res, phase, opts));
+        clanEndOfRoundPhase(phaseContext(res, phase, opts));
         break;
       case '4c_missions':
         archonLoyaltyPhase(phaseContext(res, phase, opts));
@@ -196,6 +199,7 @@ function run(res: RoundResolution, submissions: Record<PlayerId, Submission> | n
         break;
       case '5c_other_income':
         payOtherIncome(phaseContext(res, phase, opts));
+        clanIncomePhase(phaseContext(res, phase, opts));
         break;
       case '5d_advance_round':
         advanceRound(res);
@@ -326,7 +330,16 @@ function payActions(
     }
     // normalizeSubmission garanterar total ≤ blood.
     player.blood -= total;
+    // Over ambitious jämför nästa rond med blood efter betalningen (E37).
+    player.bloodAfterPayingLastRound = player.blood;
     emit(res, '1a_pay_actions', 'actions_paid', { amount: total, budget: res.budgets[pid]! }, pid);
+
+    // Masters of shadows (E42): den valda entryn blir Undetectable om Oblivion-entryn inte ströks.
+    const shadow = mastersOfShadowsIndex(player.clan, content, submission.actions, registry, skipped);
+    if (shadow !== null) {
+      const list = (res.scratch.undetectable ?? []) as string[];
+      res.scratch.undetectable = [...list, res.lists[pid]![shadow]!];
+    }
   }
 }
 
@@ -475,14 +488,16 @@ function observeAction(res: RoundResolution, entry: EntryRecord, def: ActionDefi
   const state = res.state as GameState;
   const targets = def.targets?.({ state, content, entry }) ?? {};
   const destination = def.destination?.({ state, content, entry }) ?? null;
+  const undetectable = ((res.scratch.undetectable ?? []) as string[]).includes(entry.id);
   const observed = {
     playerId: entry.playerId,
     performer: entry.action.performer,
-    stealth: def.stealth,
+    stealth: undetectable ? ('undetectable' as const) : def.stealth,
     targetCities: targets.cities ?? [],
     destination,
     stealthBonus:
-      entry.action.performer.kind === 'vampire' ? partnerInCrimeBonus(state, content, res.scratch, entry.playerId) : 0,
+      (entry.action.performer.kind === 'vampire' ? partnerInCrimeBonus(state, content, res.scratch, entry.playerId) : 0) +
+      clanStealthBonus(content, state.players[entry.playerId]!, def.id, entry.action.performer.kind),
   };
   const groups = observerGroups(state, content, observed);
   revealArtifactUse(res, entry, def, groups);
