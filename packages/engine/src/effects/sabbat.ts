@@ -1,6 +1,6 @@
 /**
  * Sabbatens aktioner och Sabbat-baserna (2.0, "THE SABBAT" och "Sabbat actions").
- * Plan: docs/engine/sabbat-plan.md. Beslut E34–E43 i docs/decisions/effects.md,
+ * Plan: docs/engine/sabbat-plan.md. Beslut SB1–SB10 i docs/decisions/effects.md,
  * S25 i state.md och V22 i views.md.
  *
  * Baserna ligger i `state.sabbat.bases` (S17) och syns bara för Sabbat-spelare,
@@ -70,7 +70,7 @@ const ownerIsSabbat = (state: WorkingState, m: Minion): boolean =>
 /**
  * Slår en D4 per minion; över minionens level bränns den (Burn the Weak!,
  * Shovelhead Attack!). Archbishopen får 1 VP per bränd minion som en spelare
- * utanför Sabbat kontrollerade (Archbishops VP, E39).
+ * utanför Sabbat kontrollerade (Archbishops VP, SB6).
  */
 function burnRoll(ctx: ActionContext, cityId: CityId, candidates: Minion[], reason: string): { [key: string]: Json }[] {
   const rolls: { [key: string]: Json }[] = [];
@@ -99,7 +99,7 @@ const minionsIn = (state: WorkingState, cityId: CityId): Minion[] =>
 // ---------------------------------------------------------------------------
 // Aktionerna
 
-/** Sabbat Sabotage: staden får −1 Masquerade eller −1 Intercept, permanent (E34). */
+/** Sabbat Sabotage: staden får −1 Masquerade eller −1 Intercept, permanent (SB1). */
 export const sabbatSabotage = (ctx: ActionContext): ActionOutcome => {
   const cityId = cityArg(ctx, 'city');
   if (cityId === null) return fail('Unknown city');
@@ -113,7 +113,7 @@ export const sabbatSabotage = (ctx: ActionContext): ActionOutcome => {
 /**
  * Build the Base: ny Lvl 1-bas, eller +1 level (högst 3). Staden måste ha en bas
  * eller tillhöra förklädnadens sekt; en exponerad Archbishop bygger i
- * Sabbat-städer (E35, E36). Kontrolleras igen vid upplösning.
+ * Sabbat-städer (SB2, SB3). Kontrolleras igen vid upplösning.
  */
 export const buildTheBase = (ctx: ActionContext): ActionOutcome => {
   const cityId = cityArg(ctx, 'city');
@@ -143,7 +143,7 @@ const baseIn = (ctx: ActionContext, cityId: CityId | null, minLevel = 1): Mutabl
   return b && b.level >= minLevel ? b : null;
 };
 
-/** Burn the Weak!: D4 per minion i staden med level ≤ basens; över minionens level bränns den (E37). */
+/** Burn the Weak!: D4 per minion i staden med level ≤ basens; över minionens level bränns den (SB4). */
 export const burnTheWeak = (ctx: ActionContext): ActionOutcome => {
   const cityId = cityArg(ctx, 'city');
   const base = baseIn(ctx, cityId);
@@ -176,7 +176,7 @@ export const spreadingTheTruthOfCain = (ctx: ActionContext): ActionOutcome => {
 /**
  * Shovelhead Attack!: Lvl 3-bas krävs. D4 per minion utanför Sabbat, −2
  * stability, −2 MS och −25 blood flow i två ronder (denna och nästa). 2 VP.
- * Basen sjunker till Lvl 1 (E38).
+ * Basen sjunker till Lvl 1 (SB5).
  */
 export const shovelheadAttack = (ctx: ActionContext): ActionOutcome => {
   const cityId = cityArg(ctx, 'city');
@@ -204,7 +204,7 @@ const bleedPenalty = (ctx: ActionContext): number =>
   ctx.content.clans[ctx.player.clan].curse.key === 'picky_eater' ? 10 : 0;
 
 /**
- * Esbat: bleeda en stad med bas för 2X D10 (X = basens level, E41). Med
+ * Esbat: bleeda en stad med bas för 2X D10 (X = basens level, SB8). Med
  * `reward: vp` får spelaren ingen blood utan 1 VP per 20 blood den hade fått.
  */
 export const esbat = (ctx: ActionContext): ActionOutcome => {
@@ -232,7 +232,7 @@ const CRUSADE_TYPES: readonly MinionType[] = ['ghoul', 'harpy', 'eye'];
 /**
  * Call a Crusade!: +250 blood (fas 5c), två Lvl 2-minions av vald typ i
  * vampyrens stad, +1 action nästa rond. Archbishopen blir exponerad: förlorar
- * förklädnaden men behåller sina städer (E40, öppen fråga i BACKLOG).
+ * förklädnaden men behåller sina städer (SB7, öppen fråga i BACKLOG).
  */
 export const callACrusade = (ctx: ActionContext): ActionOutcome => {
   if (!ctx.player.disguise) return fail('You are already exposed');
@@ -257,7 +257,7 @@ export const callACrusade = (ctx: ActionContext): ActionOutcome => {
 /**
  * Conquer in the Name of Cain!: exponerad Archbishop flyttar till en grannstad
  * (eller en stad med Sabbat-bas, som räknas som granne för Sabbat-aktioner) och
- * contestar den (E42). Själva striden om staden (fas 4a) byggs i effektsteg 5.
+ * contestar den (SB9). Själva striden om staden (fas 4a) byggs i effektsteg 5.
  */
 export const conquerInTheNameOfCain = (ctx: ActionContext): ActionOutcome => {
   if (ctx.player.disguise) return fail('Only an exposed Archbishop can conquer in the name of Cain');
@@ -287,7 +287,7 @@ export const conquerInTheNameOfCain = (ctx: ActionContext): ActionOutcome => {
 
 /**
  * Fas 5c: varje Sabbat-spelare får 5 blood per base-level, summerat över alla
- * baser (E43). Torpida får också; brända inte.
+ * baser (SB10). Torpida får också; brända inte.
  */
 export function paySabbatBaseIncome(ctx: PhaseContext): void {
   const all = ctx.state.sabbat.bases as Record<CityId, SabbatBase>;
@@ -308,7 +308,7 @@ export function isSabbatFactionAction(def: Pick<ActionDefinition, 'category' | '
 
 /**
  * "+X stealth on all sabbat faction action targeting the city. Where X is the
- * base Lvl" (E35). Riktar aktionen sig mot flera städer gäller lägsta level, och
+ * base Lvl" (SB2). Riktar aktionen sig mot flera städer gäller lägsta level, och
  * 0 om någon av dem saknar bas. Räknas innan handlern körs (M18).
  */
 export function sabbatBaseStealthBonus(

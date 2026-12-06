@@ -128,7 +128,7 @@ const BASE_EFFECTS: Record<string, Effect> = {
   },
   // Städer
   control_the_masquerade: { resolve: controlTheMasquerade },
-  // Sabbat (E34–E43)
+  // Sabbat (SB1–SB10)
   sabbat_sabotage: { resolve: sabbatSabotage },
   build_the_base: { resolve: buildTheBase },
   burn_the_weak: { resolve: burnTheWeak },

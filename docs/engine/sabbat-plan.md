@@ -2,7 +2,7 @@
 
 **Datum:** 2026-12-06
 **Regler:** Google Doc "Vampire the long night 2.0", avsnitten *THE SABBAT*, *Sabbat schemes*, *Sabbat actions* och *Archbishops* (VP). Kontrollerat mot 2.0.
-**Beslut:** E34–E43 i [`docs/decisions/effects.md`](../decisions/effects.md), S25 i [`state.md`](../decisions/state.md), V22 i [`views.md`](../decisions/views.md).
+**Beslut:** SB1–SB10 i [`docs/decisions/effects.md`](../decisions/effects.md), S25 i [`state.md`](../decisions/state.md), V22 i [`views.md`](../decisions/views.md).
 
 ## Kortet
 

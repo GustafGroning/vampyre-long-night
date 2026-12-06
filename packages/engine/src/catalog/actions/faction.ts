@@ -559,7 +559,7 @@ const ANARCH: ActionDefinition[] = [
 // ---------------------------------------------------------------------------
 // Sabbat
 
-/** Minions som Call a Crusade! kan ge (E40). */
+/** Minions som Call a Crusade! kan ge (SB7). */
 export const CRUSADE_MINIONS = [
   ['ghoul', 'Ghoul'],
   ['harpy', 'Harpy'],
@@ -595,7 +595,7 @@ const SABBAT: ActionDefinition[] = [
     params: [
       cityParam('city', 'City', (ctx) => {
         const bases = ctx.view.sabbat?.bases ?? {};
-        // Förklädnadens sekt; en exponerad Archbishop bygger i Sabbat-städer (E36).
+        // Förklädnadens sekt; en exponerad Archbishop bygger i Sabbat-städer (SB3).
         const sect = ctx.view.me.disguise?.faction ?? 'sabbat';
         return allCities(
           ctx,
@@ -671,7 +671,7 @@ const SABBAT: ActionDefinition[] = [
     income: 250,
     titles: ['archbishop'],
     requires: { archbishop: 'hidden' },
-    // "gain 2 lvl 2 minions": spelaren väljer typ för var och en (E40).
+    // "gain 2 lvl 2 minions": spelaren väljer typ för var och en (SB7).
     params: [choiceParam('minion1', 'First Lvl 2 minion', CRUSADE_MINIONS), choiceParam('minion2', 'Second Lvl 2 minion', CRUSADE_MINIONS)],
   }),
   define({

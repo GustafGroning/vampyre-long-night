@@ -153,36 +153,36 @@ Källa: Long Night 2.0, MINIONS. Plan: [`docs/engine/minions-plan.md`](../engine
 
 ## Sabbat (2026-12-06, `src/effects/sabbat.ts`, plan `docs/engine/sabbat-plan.md`)
 
-## E34. Sabbat Sabotage är permanent ⏸️
+## SB1. Sabbat Sabotage är permanent ⏸️
 **Beslut:** −1 masquerade (lägst 0) eller −1 intercept (lägst 0) på stadens permanenta värde. En violation triggas inte här; det hör till effektsteg 7.
 **Motivering:** Samma som Ghoulens Sabotage (E25): ingen tidsgräns i regeln.
 
-## E35. Basernas löpande effekter ⏸️
+## SB2. Basernas löpande effekter ⏸️
 **Beslut:** "+X stealth on all sabbat faction action targeting the city" gäller aktioner med krav på sekt Sabbat eller titel Archbishop, och läggs på aktionens stealth vid observationen (M18). Riktar aktionen sig mot flera städer (Spreading the Truth of Cain) gäller lägsta level, 0 om någon stad saknar bas. En bas som byggs i samma aktion räknas inte. Inkomsten är 5 blood per level summerat över alla baser, till varje Sabbat-spelare (sann sekt, även torpida, inte brända) i fas 5c, event `sabbat_base_income`. "Adjacent at all times" används av Conquer in the Name of Cain!; andra Sabbat-aktioner har inget grannkrav.
 
-## E36. Build the Base ⏸️
+## SB3. Build the Base ⏸️
 **Beslut:** Ny Lvl 1-bas om staden har förklädnadens sekt (skenbar sekt hos controllern), annars bara +1 level i en befintlig bas, högst 3. En exponerad Archbishop har ingen förklädnad och bygger i Sabbat-städer. Kontrolleras igen vid upplösning. Event `sabbat_base_built` till alla Sabbat-spelare.
 
-## E37. Burn the Weak! träffar alla minions ⏸️
+## SB4. Burn the Weak! träffar alla minions ⏸️
 **Beslut:** D4 för varje minion i staden med effektiv level ≤ basens, även Sabbats egna; D4 > level bränns. Ägaren får `minion_burned` utan att få veta vem.
 **Motivering:** Texten säger "every minion", medan Shovelhead uttryckligen säger "non-sabbat". Designfråga i BACKLOG.
 
-## E38. Shovelhead Attack! ⏸️
+## SB5. Shovelhead Attack! ⏸️
 **Beslut:** D4 per minion som inte ägs av en Sabbat-spelare (NPC-minions räknas). −2 stability och −2 masquerade permanent, −25 blood flow som modifier den här och nästa rond, 2 VP, basen till Lvl 1.
 
-## E39. Archbishop-VP för brända minions ⏸️
+## SB6. Archbishop-VP för brända minions ⏸️
 **Beslut:** 1 VP per minion som en spelare utanför Sabbat ägde och som bränns av Burn the Weak! eller Shovelhead Attack!. Gäller också dolda Archbishops. VP för strid, violations och erövrade städer väntar på effektsteg 3, 5 och 7.
 
-## E40. Call a Crusade! ⏸️
+## SB7. Call a Crusade! ⏸️
 **Beslut:** Förklädnaden tas bort (`disguise = null`) och eventet `archbishop_exposed` är publikt. Titeln förblir Archbishop (4 actions), och vampyren **behåller sina städer**, som nu syns som Sabbat-städer. +250 blood i fas 5c, +1 action nästa rond (`actionBudgetModifiers`), och två Lvl 2-minions i vampyrens stad av typer spelaren väljer (Ghoul, Harpy eller Eye).
 **Motivering:** "lose their disguise and the title that goes with it" säger inget om städerna, och Conquer/"captures another city" förutsätter att en exponerad Archbishop kan ha städer. Minionernas typ står inte i regeln; spelarens eget val räknas som automatiskt. Båda är designfrågor i BACKLOG.
 
-## E41. Esbat: 2X D10 ⏸️
+## SB8. Esbat: 2X D10 ⏸️
 **Beslut:** "Bleed it for X2,D10s" läses som 2·X D10 (X = basens level), med samma tak och Picky eater som andra bleeds (E7, E8). VP-läget bleedar staden ändå men ger ingen blood; VP = (det spelaren hade fått) / 20, avrundat nedåt.
 
-## E42. Conquer in the Name of Cain! ⏸️
+## SB9. Conquer in the Name of Cain! ⏸️
 **Beslut:** 2.0:s värden, Cost 15 och Stealth +0 (game_design.txt hade 100 och Can't be hidden). Bara exponerad Archbishop. Målet ska vara en grannstad eller en stad med Sabbat-bas, inte en egen stad. Vampyren flyttar dit och läggs till som contestant; själva striden om staden (fas 4a) byggs i effektsteg 5. Eventet `city_contested` är publikt (contest syns ändå på staden).
 
-## E43. Sabbat-baser som hittas ⏸️
+## SB10. Sabbat-baser som hittas ⏸️
 **Beslut:** Se S25 och V22. Den som får `action_observed` för en löst Build the Base, Burn the Weak!, Spreading the Truth of Cain, Shovelhead Attack! eller Esbat hittar basen i målstaden (efter effekten). Sabbat Interrogations som sänker en bas ger också kunskap.
 
