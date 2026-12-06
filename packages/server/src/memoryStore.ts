@@ -4,7 +4,7 @@
  * anropare aldrig delar referenser med lagringen (som i en riktig databas).
  */
 import type { CampaignLobby, CharacterBacklog, GameState, RoundEvent, RoundResolution, Submission } from '@vampyre/engine';
-import type { CampaignRole, CampaignSummary } from './api.js';
+import type { CampaignRole, CampaignSummary, RoundReview } from './api.js';
 import type {
   AuthAdmin,
   CampaignMember,
@@ -102,7 +102,7 @@ export class MemoryStore implements Store, AuthAdmin {
     return copy({
       state: c.state,
       version: c.version,
-      round: { round: r.round, seed: r.seed, deadline: r.deadline, status: r.status },
+      round: { round: r.round, seed: r.seed, deadline: r.deadline, status: r.status, review: r.review ?? null },
       previousEvents: prev === undefined ? [] : c.events.get(prev)!,
     });
   }
@@ -272,6 +272,38 @@ export class MemoryStore implements Store, AuthAdmin {
       email: this.users.get(userId)?.email ?? null,
       displayName: m.displayName,
       role: m.role,
+      playerId: m.playerId,
     }));
+  }
+
+  async saveReview(campaignId: string, round: number, review: RoundReview): Promise<boolean> {
+    const r = this.campaign(campaignId)?.rounds.get(round);
+    if (r?.status !== 'closed') return false;
+    r.review = copy(review);
+    return true;
+  }
+
+  async reopenRoundUntil(campaignId: string, round: number, deadline: number): Promise<boolean> {
+    const r = this.campaign(campaignId)?.rounds.get(round);
+    if (r?.status !== 'closed') return false;
+    r.status = 'open';
+    r.deadline = deadline;
+    return true;
+  }
+
+  async saveState(campaignId: string, expectedVersion: number, state: GameState): Promise<boolean> {
+    const c = this.campaign(campaignId);
+    if (!c?.state || c.version !== expectedVersion) return false;
+    c.state = copy(state);
+    c.version += 1;
+    return true;
+  }
+
+  async removeMember(campaignId: string, userId: string): Promise<boolean> {
+    const c = this.campaign(campaignId);
+    const m = c?.members.get(userId);
+    if (!c || !m || m.role === 'gm') return false;
+    c.members.delete(userId);
+    return true;
   }
 }

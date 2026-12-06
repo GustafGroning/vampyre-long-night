@@ -3,6 +3,7 @@
  * motsvarar de RPC-funktionerna i `supabase/migrations/20261121170000_game_server.sql`.
  */
 import type { CampaignLobby, CharacterBacklog, GameState, RoundEvent, RoundResolution, Submission } from '@vampyre/engine';
+import type { RoundReview } from './api.js';
 import type { CampaignRole, CampaignSummary, RoundStatus } from './api.js';
 
 export interface Membership {
@@ -16,6 +17,8 @@ export interface StoredRound {
   /** Epoch ms. */
   deadline: number;
   status: RoundStatus;
+  /** GM:s strykningar och rättelser medan ronden granskas (G2). */
+  review?: RoundReview | null;
 }
 
 export interface LoadedGame {
@@ -91,6 +94,14 @@ export interface Store {
   /** Låser lobbyn, sparar state och första ronden och kopplar spelar-id, atomiskt. false = lobbyn ändrades. */
   startCampaign(args: StartCampaignArgs): Promise<boolean>;
   members(campaignId: string): Promise<CampaignMember[]>;
+  /** Sparar GM:s granskning. false = ronden är inte stängd (G2). */
+  saveReview(campaignId: string, round: number, review: RoundReview): Promise<boolean>;
+  /** closed → open med ny deadline (G6). false = ronden var inte stängd. */
+  reopenRoundUntil(campaignId: string, round: number, deadline: number): Promise<boolean>;
+  /** Sparar state utanför en upplösning (GM:s debattschema, G9). false = versionen har ändrats. */
+  saveState(campaignId: string, expectedVersion: number, state: GameState): Promise<boolean>;
+  /** Tar bort en medlem som inte är GM (G11). false = fanns inte, eller är GM. */
+  removeMember(campaignId: string, userId: string): Promise<boolean>;
 }
 
 /** Kampanjens lobby med revision för optimistisk låsning (P21). */
@@ -106,6 +117,8 @@ export interface CampaignMember {
   email: string | null;
   displayName: string | null;
   role: CampaignRole;
+  /** Motorns spelar-id, om användaren spelar en vampyr. */
+  playerId?: string | null;
 }
 
 export interface StartCampaignArgs {

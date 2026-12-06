@@ -13,3 +13,4 @@ psql=(psql -h "$tmp" -p 55432 -U postgres -d postgres -v ON_ERROR_STOP=1 -q)
 for f in "$here"/../migrations/*.sql; do "${psql[@]}" -f "$f"; done
 "${psql[@]}" -f "$here/game_server.test.sql"
 "${psql[@]}" -f "$here/campaign_lobbies.test.sql"
+"${psql[@]}" -f "$here/gm_view.test.sql"

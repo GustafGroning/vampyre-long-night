@@ -62,6 +62,7 @@ import type {
   SavedSubmission,
 } from './api.js';
 import type { AuthAdmin, LoadedGame, Membership, Store, StoredLobby } from './store.js';
+import { gmHandlers } from './gm.js';
 
 export class ApiError extends Error {
   constructor(
@@ -89,15 +90,15 @@ export interface ServerContext {
 /** Standard-deadline för en ny rond (P9). */
 export const DEFAULT_DEADLINE_HOURS = 72;
 
-const bad = (message: string) => new ApiError(400, 'bad_request', message);
-const forbidden = (message: string) => new ApiError(403, 'forbidden', message);
-const notFound = (message: string) => new ApiError(404, 'not_found', message);
-const conflict = (message: string) => new ApiError(409, 'conflict', message);
+export const bad = (message: string) => new ApiError(400, 'bad_request', message);
+export const forbidden = (message: string) => new ApiError(403, 'forbidden', message);
+export const notFound = (message: string) => new ApiError(404, 'not_found', message);
+export const conflict = (message: string) => new ApiError(409, 'conflict', message);
 
 // ---------------------------------------------------------------------------
 // Indata
 
-function str(v: unknown, name: string): string {
+export function str(v: unknown, name: string): string {
   if (typeof v !== 'string' || v.length === 0) throw bad(`${name} is missing`);
   return v;
 }
@@ -111,18 +112,18 @@ function parseVotes(v: unknown): Record<string, number> | undefined {
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-function int(v: unknown, name: string, min = 0): number {
+export function int(v: unknown, name: string, min = 0): number {
   if (typeof v !== 'number' || !Number.isInteger(v) || v < min) throw bad(`${name} must be an integer ≥ ${min}`);
   return v;
 }
 
-function hours(v: unknown): number {
+export function hours(v: unknown): number {
   if (v === undefined) return DEFAULT_DEADLINE_HOURS;
   if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0 || v > 24 * 60) throw bad('deadlineHours must be 0–1440');
   return v;
 }
 
-function isJson(v: unknown, depth = 0): v is Json {
+export function isJson(v: unknown, depth = 0): v is Json {
   if (depth > 20) return false;
   if (v === null || typeof v === 'string' || typeof v === 'boolean') return true;
   if (typeof v === 'number') return Number.isFinite(v);
@@ -156,13 +157,13 @@ export function parseActions(v: unknown): SubmittedAction[] {
   });
 }
 
-const obj = (v: unknown, name: string): Record<string, unknown> => {
+export const obj = (v: unknown, name: string): Record<string, unknown> => {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) throw bad(`${name} must be an object`);
   return v as Record<string, unknown>;
 };
 
 /** Text som får vara tom; motorn kontrollerar längd och innehåll. Taket skyddar bara lagringen. */
-function text(v: unknown, name: string, max = 5000): string {
+export function text(v: unknown, name: string, max = 5000): string {
   if (typeof v !== 'string') throw bad(`${name} must be text`);
   if (v.length > max) throw bad(`${name} is too long`);
   return v;
@@ -243,19 +244,19 @@ export function parseBuild(v: unknown): CharacterBuild {
 // ---------------------------------------------------------------------------
 // Hjälpare
 
-function requireUser(ctx: ServerContext): string {
+export function requireUser(ctx: ServerContext): string {
   if (!ctx.userId) throw new ApiError(401, 'unauthenticated', 'You are not signed in');
   return ctx.userId;
 }
 
-async function requireMember(ctx: ServerContext, campaignId: string): Promise<Membership> {
+export async function requireMember(ctx: ServerContext, campaignId: string): Promise<Membership> {
   const m = await ctx.store.membership(campaignId, requireUser(ctx));
   // Samma svar för "finns inte" och "inte medlem": avslöjar inte andras kampanjer.
   if (!m) throw notFound('The campaign does not exist');
   return m;
 }
 
-async function requireGm(ctx: ServerContext, campaignId: string): Promise<void> {
+export async function requireGm(ctx: ServerContext, campaignId: string): Promise<void> {
   const m = await requireMember(ctx, campaignId);
   if (m.role !== 'gm') throw forbidden('Only the GM can do that');
 }
@@ -266,7 +267,7 @@ async function requireAdmin(ctx: ServerContext): Promise<string> {
   return user;
 }
 
-async function loadGame(ctx: ServerContext, campaignId: string): Promise<LoadedGame> {
+export async function loadGame(ctx: ServerContext, campaignId: string): Promise<LoadedGame> {
   const g = await ctx.store.load(campaignId);
   if (!g) throw notFound('The campaign has no game');
   return g;
@@ -279,7 +280,7 @@ function requirePlayer(m: Membership, state: GameState): PlayerId {
   return id;
 }
 
-function windowOf(game: LoadedGame): RoundWindow {
+export function windowOf(game: LoadedGame): RoundWindow {
   return {
     round: game.round.round,
     seed: game.round.seed,
@@ -300,7 +301,7 @@ function saved(s: Submission | undefined): SavedSubmission | null {
   };
 }
 
-function content(ctx: ServerContext): Content {
+export function content(ctx: ServerContext): Content {
   return ctx.content ?? DEFAULT_CONTENT;
 }
 
@@ -345,7 +346,7 @@ async function requireLobby(ctx: ServerContext, campaignId: string): Promise<Sto
 }
 
 /** Läs, ändra och spara lobbyn; görs om om någon annan sparade emellan (som changeBacklog). */
-async function changeLobby(
+export async function changeLobby(
   ctx: ServerContext,
   campaignId: string,
   change: (lobby: CampaignLobby) => CampaignLobby,
@@ -375,12 +376,13 @@ async function playerLobby(ctx: ServerContext, user: string, campaignId: string)
 // ---------------------------------------------------------------------------
 // Operationer
 
-type Handler<K extends ApiRequest['op']> = (
+export type Handler<K extends ApiRequest['op']> = (
   req: Extract<ApiRequest, { op: K }>,
   ctx: ServerContext,
 ) => Promise<ApiResponses[K]>;
 
 const handlers: { [K in ApiRequest['op']]: Handler<K> } = {
+  ...gmHandlers,
   async campaigns(_req, ctx) {
     return ctx.store.userCampaigns(requireUser(ctx));
   },

@@ -196,10 +196,10 @@ describe('Root', () => {
     expect(await screen.findByRole('button', { name: 'Open Test' })).toBeTruthy();
   });
 
-  it('GM utan spelare ser kampanjen på startsidan men kan inte öppna en spelarvy', async () => {
+  it('GM utan spelare ser kampanjen på startsidan med GM-vyn men ingen spelarvy (G1)', async () => {
     const w = await world();
     render(<Root auth={fakeAuth({ id: 'gm', email: 'gm@test' })} api={w.apiFor(w.users.gm)} />);
-    expect(await screen.findByText('GM (no player to show)')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Open GM view of Test' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Open Test' })).toBeNull();
   });
 

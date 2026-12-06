@@ -4,7 +4,7 @@
  * Bara `fetch`, inga beroenden, så samma kod körs i Deno (edge function) och Node.
  */
 import type { CampaignLobby, CharacterBacklog, GameState, RoundEvent, Submission } from '@vampyre/engine';
-import type { CampaignRole, CampaignSummary } from './api.js';
+import type { CampaignRole, CampaignSummary, RoundReview } from './api.js';
 import type {
   AuthAdmin,
   CampaignMember,
@@ -184,6 +184,22 @@ export class SupabaseStore implements Store, AuthAdmin {
 
   members(campaignId: string): Promise<CampaignMember[]> {
     return this.rpc('game_campaign_members', { _campaign: campaignId });
+  }
+
+  saveReview(campaignId: string, round: number, review: RoundReview): Promise<boolean> {
+    return this.rpc('game_round_review_save', { _campaign: campaignId, _round: round, _review: review });
+  }
+
+  reopenRoundUntil(campaignId: string, round: number, deadline: number): Promise<boolean> {
+    return this.rpc('game_reopen_round_until', { _campaign: campaignId, _round: round, _deadline_ms: deadline });
+  }
+
+  saveState(campaignId: string, expectedVersion: number, state: GameState): Promise<boolean> {
+    return this.rpc('game_save_state', { _campaign: campaignId, _expected_version: expectedVersion, _state: state });
+  }
+
+  removeMember(campaignId: string, userId: string): Promise<boolean> {
+    return this.rpc('game_remove_member', { _campaign: campaignId, _user: userId });
   }
 
   /** Supabase Auth admin-API. `email_confirm` = inget mejl behövs (P3). */

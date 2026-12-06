@@ -27,6 +27,7 @@ npm run typecheck -w @vampyre/web
 | `src/server/` | Spelläget: API-klient, inloggning (`auth.ts`), serverporten och `useRoundWatcher` (ny rond). |
 | `src/Root.tsx` | Inloggning → startsida (kampanjer och "My vampires") → huvudskärmen från servern. |
 | `src/characters/` | "My vampires" (`CharacterList`, `CharacterBuilder`, P18–P19) och lobbyn där spelaren väljer vampyr till en kampanj (`CampaignLobby`, P21–P26). |
+| `src/gm/` | GM-vyn för startade kampanjer (`GmScreen`): granskning av ronden med strykning och rättelser, historik, spelare och städer (sparka), Vampiric Society-schemat och strider (G1–G12). Läser bara serverns GM-svar. |
 | `src/screen/mapModel.ts` | Skalar `PlayerView.map` (bara garanterad information) till kartans rityta. |
 | `src/screen/artifactsModel.ts` | Artifacts-fliken: regelbokens artefakter ur `Content` och kända bärare ur `PlayerView.knownArtifacts` (V20). |
 | `src/screen/citiesModel.ts` | Cities-fliken och stadsdialogen: stadens värden ur `PlayerView.cities`, inkomst (`city_income`) och aktioner spelaren såg i staden (`action_observed`) ur förra rondens events. |

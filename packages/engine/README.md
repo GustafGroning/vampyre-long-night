@@ -21,7 +21,8 @@ npm run typecheck    # tsc --noEmit
 | `src/effects/` | Aktionernas effekter (`EFFECTS`) och inkomstfaserna 5a–5c (`docs/decisions/effects.md`). `stubbedActionIds()` listar aktioner som ännu saknar effekt. Minionernas aktioner och traits i `minions.ts`, hunt roll i `hunt.ts`, Follow Them i `follow.ts` (`docs/engine/minions-plan.md`) |
 | `src/view/` | Per-spelare-vyer (`buildPlayerView`), GM-vy och observation (`observersOfAction`) |
 | `src/demo.ts` | Demokampanj för gränssnittet (`createDemoGame`, `createDemoRound`) |
-| `src/society/` | Vampiric Society: debattbiblioteket, röster, upplösning i fas 2b och kostnadseffekter (`docs/decisions/society.md`, plan `docs/engine/society-plan.md`) |
+| `src/society/` | Vampiric Society: debattbiblioteket, röster, upplösning i fas 2b och kostnadseffekter, GM:s debattschema (`schedule.ts`, G9–G10) (`docs/decisions/society.md`, plan `docs/engine/society-plan.md`) |
+| `src/gm/` | GM-verktyg: rondens genomgång (`buildRoundRundown`), sammanfattningar med sann identitet och rättelser innan godkännande (`applyGmAdjustments`), `docs/decisions/gm.md` |
 | `src/characters/` | Karaktärsskapande, backlog, lobby och kampanjstart (`docs/decisions/characters.md`) |
 | `test/` | Tester och fixturer (`test/fixtures.ts` har en kampanj med en spelare per titel) |
 

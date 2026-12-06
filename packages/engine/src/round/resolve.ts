@@ -88,7 +88,15 @@ export interface ResolveOptions {
    * listordning. Skelettets faser 2a–2c, 4a–4d och 5a–5c är tomma utan hooks.
    */
   hooks?: Partial<Record<PhaseId, PhaseHook[]>>;
+  /**
+   * Entries som GM strukit vid granskningen (G3). De tas bort innan listan
+   * normaliseras, betalas inte och loggas som `action_rejected` med `struck: true`.
+   */
+  struck?: readonly EntryId[];
 }
+
+/** Skälet på en entry som GM strukit (G3). */
+export const STRUCK_BY_GM = 'Struck by the GM';
 
 const clone = cloneJson;
 
@@ -167,7 +175,7 @@ function run(res: RoundResolution, submissions: Record<PlayerId, Submission> | n
     const phase = PHASES[res.cursor.phaseIndex]!;
     switch (phase) {
       case '1a_pay_actions':
-        payActions(res, submissions ?? {}, registry, opts.content);
+        payActions(res, submissions ?? {}, registry, opts.content, new Set(opts.struck ?? []));
         break;
       case '1b_pay_upkeep':
         payUpkeep(res, opts.content);
@@ -271,6 +279,7 @@ function payActions(
   submissions: Record<PlayerId, Submission>,
   registry: ActionRegistry,
   content: Content,
+  struck: ReadonlySet<EntryId> = new Set(),
 ): void {
   const { state } = res;
   const scheme = agreedSabbatScheme(state, submissions);
@@ -290,8 +299,10 @@ function payActions(
       updatedAt: 0,
     };
     if (submission.playerId !== pid) throw new Error(`List for ${pid} has playerId ${submission.playerId}`);
-    const norm = normalizeSubmission(state, submission, { registry, content, schemeActions: scheme[pid] ?? 0 });
+    const struckHere = new Set(submission.actions.map((_, i) => i).filter((i) => struck.has(`${pid}#${i}`)));
+    const norm = normalizeSubmission(state, submission, { registry, content, schemeActions: scheme[pid] ?? 0 }, struckHere);
     const rejected = new Map(norm.rejected.map((r) => [r.index, r.reason]));
+    for (const i of struckHere) rejected.set(i, STRUCK_BY_GM);
 
     res.lists[pid] = submission.actions.map((action, index) => {
       const id: EntryId = `${pid}#${index}`;
@@ -299,7 +310,7 @@ function payActions(
       const entry: EntryRecord = { id, playerId: pid, index, action, status: reason ? 'rejected' : 'pending', paid: 0 };
       if (reason) {
         entry.reason = reason;
-        emit(res, '1a_pay_actions', 'action_rejected', { index, reason }, pid, id);
+        emit(res, '1a_pay_actions', 'action_rejected', { index, reason, ...(struckHere.has(index) ? { struck: true } : {}) }, pid, id);
       }
       res.entries[id] = entry;
       return id;
@@ -308,7 +319,7 @@ function payActions(
     if (player.status === 'burned') continue;
 
     // Röster (SOC4): det spelaren har efter att listan normaliserats. En struken Buy Votes ger inga röster.
-    const skipped = new Set(norm.rejected.map((r) => r.index));
+    const skipped = new Set([...norm.rejected.map((r) => r.index), ...struckHere]);
     recordVotes(state, pid, submission.votes, societyVotes(state, content, player) + boughtVotes(submission.actions, skipped));
 
     const rp = royalPrivilegesSpent(player, submission);
