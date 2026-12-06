@@ -115,6 +115,16 @@ function plant(): { state: GameState; events: RoundEvent[]; canaries: Canary[] }
   // Sabbat-baser: bara Sabbat (bishop).
   s.sabbat.bases['east' as CityId] = { level: 2, builtRound: 916001 };
   add(916001, [P.bishop]);
+  // Hittad bas (S25): bara den som hittat den, och bara ronden; källan syns för ingen.
+  // En inaktuell kunskap (annan bas) syns för ingen.
+  s.knowledge.sabbatBases = {
+    [P.prince]: { ['east' as CityId]: { builtRound: 916001, level: 2, round: 916101, source: 'CANARY_basesrc' } },
+    [P.baron]: { ['east' as CityId]: { builtRound: 3, level: 1, round: 916102, source: 'CANARY_stalebase' } },
+  };
+  add(916101, [P.prince]);
+  add(916102, []);
+  add('CANARY_basesrc', []);
+  add('CANARY_stalebase', []);
 
   // Debattröster: bara den som röstat.
   const did = 'debate-1' as DebateId;

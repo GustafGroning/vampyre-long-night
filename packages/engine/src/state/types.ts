@@ -289,10 +289,27 @@ export interface ArtifactKnowledge {
   readonly source: string;
 }
 
+/**
+ * En Sabbat-bas som en spelare utanför Sabbat har hittat (S25). Gäller bara så
+ * länge samma bas finns kvar (samma `builtRound`); ingen "last known".
+ */
+export interface SabbatBaseKnowledge {
+  /** Basens `builtRound` när det lärdes: identifierar basen. */
+  readonly builtRound: number;
+  /** Basens level när det lärdes (kan ha ändrats sedan). */
+  readonly level: 1 | 2 | 3;
+  /** Ronden då det lärdes. */
+  readonly round: number;
+  /** Aktions-id som gav kunskapen, t.ex. `build_the_base` (sedd) eller `sabbat_interrogations`. */
+  readonly source: string;
+}
+
 /** Spelarnas kunskap om dolda fakta som annars inte går att härleda ur state (S24). */
 export interface KnowledgeState {
   /** Per spelare och artefakt. Saknas = vet inget. */
   readonly artifacts: Readonly<Record<PlayerId, Readonly<Record<ArtifactId, ArtifactKnowledge>>>>;
+  /** Per spelare och stad: Sabbat-baser som spelaren hittat (S25). Saknas i äldre kampanjer. */
+  readonly sabbatBases?: Readonly<Record<PlayerId, Readonly<Record<CityId, SabbatBaseKnowledge>>>>;
 }
 
 // ---------------------------------------------------------------------------

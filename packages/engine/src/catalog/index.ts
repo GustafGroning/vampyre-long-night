@@ -8,7 +8,7 @@
  */
 export { ACTION_CATALOG, stubbedActionIds } from './registry.js';
 export * from './types.js';
-export { analyzeDraft, nextParam, projectPositions, requirementProblem, isListLevelCode } from './analyze.js';
+export { analyzeDraft, nextParam, projectPositions, requirementProblem, isListLevelCode, sabbatMembersInView } from './analyze.js';
 export type { DraftAnalysis, DraftEntryAnalysis, DraftSubmission, MinionActionCount, ParamRequest, AnalyzeOptions } from './analyze.js';
 export { listAvailableActions } from './menu.js';
 export type { ActionMenuItem, MenuOptions } from './menu.js';

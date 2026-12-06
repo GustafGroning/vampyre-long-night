@@ -25,6 +25,7 @@ import {
 import type { City, GameState, Minion, Mutable, Player } from '../state/types.js';
 import type { WorkingState } from '../round/deps.js';
 import type { Content } from '../content/index.js';
+import { learnSabbatBase } from '../state/knowledge.js';
 import { registerFollower, triggerFollowers } from './follow.js';
 import { huntJson, huntRoll, performerParty, type HuntParty } from './hunt.js';
 import { arg, cityArg, fail, ok, performerMinion, strArg } from './util.js';
@@ -343,6 +344,8 @@ export const sabbatInterrogations = (ctx: ActionContext): ActionOutcome => {
   if (base && base.level > 1) {
     base.level = (base.level - 1) as 1 | 2;
     outcome = 'base_reduced';
+    // Spelaren har hittat basen och vet dess nya level (S25).
+    learnSabbatBase(ctx.state, ctx.player.id, m.location, 'sabbat_interrogations');
   } else if (base) {
     delete bases[m.location];
     outcome = 'base_destroyed';

@@ -108,5 +108,10 @@ Aktioner som avslöjar var någon är (Search, Bowl of Convergence, S.H.R.E.K NE
 ## V21. En sedd artefaktaktion avslöjar bäraren
 Den som får `action_observed` för en artefaktaktion (`artifact_*`) lär sig att utföraren har artefakten ("Or you make actions that reveal it"). Görs i `observeAction` (`round/resolve.ts`) med samma publik som eventet. Undetectable-aktioner har ingen publik och avslöjar inget; Can't be hidden (Diamond of Toreador) avslöjar för alla. Har utföraren flera exemplar av samma artefakt räknas det med lägst id.
 
+## V22. Sabbat-baser på kartan (`MapCityView.sabbatBase`, 2026-12-06)
+Sabbat-spelare (sann sekt) ser alla baser med aktuell level (`seenRound: null`). Andra ser bara baser de hittat (S25), med leveln när de hittade den och ronden (`seenRound`), och bara så länge samma bas finns kvar; ingen "last known". `PlayerView.sabbat` är oförändrat bara för Sabbat.
+**Kända läckor (accepterade):** att en hittad bas försvinner säger att den förstörts, som för artefakter (V20). Den som ser en hittad bas vet inte om leveln ändrats sedan.
+**Läck-test:** kanarier för hittad bas, källan och inaktuell kunskap i `test/view/leak.test.ts`.
+
 ## Demo
 `createDemoGame()` och `createDemoRound()` ger en giltig kampanj på testkartan, med fem spelare (Inner Circle, Prince, Baron, dold Archbishop, utan titel) för gränssnittet. Justicars är utelämnade eftersom rollen inte finns i V1.

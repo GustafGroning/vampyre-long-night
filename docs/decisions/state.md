@@ -159,6 +159,10 @@ Regelboksreferenser anges som `gd:NNN` (radnummer i `docs/rules/game_design.txt`
 **Regel (2.0, Possession):** "Other vampires don't know what's in your possession unless they use the actions to uncover it. Or you make actions that reveal it."
 **Bakåtkompatibilitet:** fältet är nytt utan att `schemaVersion` höjs. Läsare tål att det saknas (sparade kampanjer från före 2026-11-27), och `learnArtifactHolder` skapar det.
 
+### S25. Hittade Sabbat-baser (`GameState.knowledge.sabbatBases`, 2026-12-06)
+**Beslut:** `knowledge.sabbatBases[playerId][cityId] = { builtRound, level, round, source }`. `builtRound` identifierar basen: kunskapen gäller bara så länge samma bas finns (samma `builtRound`); en förstörd och återbyggd bas är okänd igen. `level` är leveln när basen hittades. Sabbat-spelare sparas inte (de ser alla baser). Skrivs bara via `learnSabbatBase` (`src/state/knowledge.ts`).
+**Bakåtkompatibilitet:** fältet är valfritt; äldre kampanjer saknar det.
+
 ---
 
 ## Sidofynd

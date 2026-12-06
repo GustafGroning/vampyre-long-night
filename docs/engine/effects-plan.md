@@ -21,7 +21,7 @@
 | 3 | Hunt roll och strid (M11): Attack!, Archon Attack, Diablerie, Steal an Artifact, Look for Artifacts (anropar `learnArtifactsOf`, S24), Bodyguard, Guard the Master, torpor och brända minions. Pausläget finns redan. | |
 | 4 | Stealth per entry (Obfuscate, Partner in Crime, (M)Oblivion) in i observationen, och informationsaktioner (Auspex, Search, Keep an Eye on Them, Sabbat Interrogations) med en modell för "känd information" (BACKLOG). Artefaktkunskapen finns redan (`src/state/knowledge.ts`, S24/V20). | |
 | 5 | Territorium: contest och contest-kostnad, Fight for Control (fas 4a), Conquer New Territory, Expansion, Second Tradition, Anarch Revolt, Go Anarch, Invite to the Camarilla, VP för tagna städer, Claim Credit, blood för förlorad stad. | |
-| 6 | Resten av sekt- och titelaktionerna (Sabbat, Anarch, Justicar, Inner Circle) och artefakterna. | |
+| 6 | Resten av sekt- och titelaktionerna (Sabbat, Anarch, Justicar, Inner Circle) och artefakterna. | Sabbat klar 2026-12-06 ([`sabbat-plan.md`](sabbat-plan.md), E34–E43). |
 | 7 | Klanernas boons och curses, fas 4b och 4d (masquerade-kollaps), start-of-round-effekter (2a–2c). | |
 
 Minionernas aktioner och traits (allt utom strid) byggdes som en egen PR 2026-11-27: [`minions-plan.md`](minions-plan.md), E22–E33.

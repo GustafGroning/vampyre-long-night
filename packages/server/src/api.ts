@@ -39,6 +39,8 @@ export interface SavedSubmission {
   royalPrivilegesToSpend: number;
   /** Röster i rondens debatt i Vampiric Society (alternativ -> antal). */
   votes: Record<string, number>;
+  /** Sabbat schemes: spelarens förslag på fördelning (spelare -> extra actions), om det finns (C2). */
+  sabbatScheme?: Record<string, number>;
   locked: boolean;
   /** Epoch ms. */
   updatedAt: number;
@@ -149,6 +151,11 @@ export type ApiRequest =
       royalPrivilegesToSpend: number;
       /** Röster i rondens debatt (alternativ -> antal). Saknas = inga röster. */
       votes?: Record<string, number>;
+      /**
+       * Sabbat schemes (C2): förslag på fördelning av X+1 extra actions,
+       * spelar-id -> antal. Gäller bara om alla Sabbat-spelare skickar samma.
+       */
+      sabbatScheme?: Record<string, number>;
     }
   | { op: 'unlock'; campaignId: string; round: number }
   | {

@@ -27,6 +27,16 @@ import {
   suicideMission,
   theMastersWill,
 } from './minions.js';
+import {
+  buildTheBase,
+  burnTheWeak,
+  callACrusade,
+  conquerInTheNameOfCain,
+  esbat,
+  sabbatSabotage,
+  shovelheadAttack,
+  spreadingTheTruthOfCain,
+} from './sabbat.js';
 import { fail, ok, performerCity, performerMinion } from './util.js';
 
 export type Effect = Pick<ActionDefinition, 'resolve'> & Partial<Pick<ActionDefinition, 'resume'>>;
@@ -118,6 +128,15 @@ const BASE_EFFECTS: Record<string, Effect> = {
   },
   // Städer
   control_the_masquerade: { resolve: controlTheMasquerade },
+  // Sabbat (E34–E43)
+  sabbat_sabotage: { resolve: sabbatSabotage },
+  build_the_base: { resolve: buildTheBase },
+  burn_the_weak: { resolve: burnTheWeak },
+  spreading_the_truth_of_cain: { resolve: spreadingTheTruthOfCain },
+  shovelhead_attack: { resolve: shovelheadAttack },
+  esbat: { resolve: esbat },
+  call_a_crusade: { resolve: callACrusade },
+  conquer_in_the_name_of_cain: { resolve: conquerInTheNameOfCain },
   // Inkomst (fas 5c)
   bottomless_wealth_of_the_camarilla: { resolve: income(250) },
   artifact_diamond_of_toreador: { resolve: income(25) },
@@ -151,4 +170,10 @@ export function withEffects(defs: readonly ActionDefinition[]): ActionDefinition
 export { addIncome, bleedCity } from './blood.js';
 export { moveEffect, moveBlocked, cityDistance } from './movement.js';
 export { huntRoll, type HuntParty, type HuntResult } from './hunt.js';
+export {
+  paySabbatBaseIncome,
+  sabbatBaseStealthBonus,
+  BASE_REVEALING_ACTIONS,
+  SABBAT_BASE_BLOOD_PER_LEVEL,
+} from './sabbat.js';
 export { archonLoyaltyPhase, minionAllegiancePhase, partnerInCrimeBonus, HIDE_AND_SPY_SOURCE } from './minions.js';

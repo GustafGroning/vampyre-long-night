@@ -96,6 +96,11 @@ body { margin: 0; background: var(--bg); }
 .swatch.faction-camarilla { background: var(--camarilla); }
 .swatch.faction-anarch { background: var(--anarch); }
 .swatch.faction-sabbat { background: var(--sabbat); }
+/* Sabbat-bas: romb med level, bara för baser spelaren vet om. */
+.sabbat-base { pointer-events: none; }
+.sabbat-base rect { fill: #2b0a0a; stroke: var(--sabbat); stroke-width: 2.5; }
+.sabbat-base text { text-anchor: middle; font-size: 13px; font-weight: 700; fill: #fff; }
+.swatch.sabbat-base-swatch { background: #2b0a0a; border: 2px solid var(--sabbat); transform: rotate(45deg) scale(0.8); }
 .swatch.faction-none { background: var(--none); }
 .placeholder { padding: 32px; }
 
@@ -220,3 +225,11 @@ body { margin: 0; background: var(--bg); }
 .debate.past { padding: 8px 12px; margin-bottom: 8px; }
 .debate.past summary { cursor: pointer; }
 .debate.past .debate-options { margin-top: 8px; }
+
+/* Sabbat schemes i actionpanelen */
+.sabbat-scheme { border: 1px solid var(--sabbat); border-radius: 6px; padding: 6px 8px; margin: 4px 0; }
+.sabbat-scheme-head { font-weight: 700; }
+.sabbat-scheme-help { margin: 2px 0 4px; font-size: 0.85em; opacity: 0.8; }
+.sabbat-scheme ul { list-style: none; margin: 0; padding: 0; }
+.sabbat-scheme li { display: flex; gap: 6px; align-items: center; }
+.sabbat-scheme li span { flex: 1; }

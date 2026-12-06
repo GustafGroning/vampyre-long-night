@@ -4,7 +4,7 @@
  * ronden och fortfarande är kvar. Ingen "last known position".
  * Här skalas bara positionerna till kartans rityta.
  */
-import type { MapView } from '@vampyre/engine';
+import type { MapCityView, MapView } from '@vampyre/engine';
 import type { FactionKey, MapModel } from './model';
 
 export interface Position {
@@ -51,6 +51,13 @@ export function fitPositions(positions: Record<string, Position>): Record<string
   );
 }
 
+/** Text för en Sabbat-bas på kartan och i Cities: "Sabbat base Lvl 2 (found in round 3)". */
+export function sabbatBaseLabel(base: NonNullable<MapCityView['sabbatBase']>): string {
+  return base.seenRound === null
+    ? `Sabbat base Lvl ${base.level}`
+    : `Sabbat base Lvl ${base.level} (found in round ${base.seenRound})`;
+}
+
 export function buildMapModel(map: MapView): MapModel {
   const allPlaced = map.cities.every((c) => c.position !== null);
   const layout = allPlaced
@@ -65,6 +72,7 @@ export function buildMapModel(map: MapView): MapModel {
       x: layout[c.id]!.x,
       y: layout[c.id]!.y,
       faction: c.faction as FactionKey | null,
+      ...(c.sabbatBase ? { sabbatBase: { level: c.sabbatBase.level, label: sabbatBaseLabel(c.sabbatBase) } } : {}),
       pieces: c.occupants.map((o) =>
         o.kind === 'vampire'
           ? { id: o.playerId, kind: 'vampire' as const, name: o.name, own: o.own, ownerName: o.name }
