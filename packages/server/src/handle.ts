@@ -63,7 +63,7 @@ import type {
 import type { AuthAdmin, LoadedGame, Membership, Store, StoredLobby } from './store.js';
 
 import { ApiError } from './errors.js';
-import { chatHandlers } from './chat.js';
+import { chatHandlers, syncCombatChats } from './chat.js';
 
 export { ApiError };
 
@@ -322,6 +322,18 @@ async function changeBacklog<T>(
     if (await ctx.store.saveBacklog(user, out.backlog, stored?.revision ?? 0)) return out.result;
   }
   throw conflict('Your vampires were changed somewhere else at the same time. Try again.');
+}
+
+/**
+ * Combat-chattar efter en sparad upplösning (C15). Ronden är redan sparad, så ett
+ * fel här får aldrig öppna ronden igen; GM kan öppna chatten för hand.
+ */
+async function combatChats(ctx: ServerContext, campaignId: string, state: GameState, final: boolean): Promise<void> {
+  try {
+    await syncCombatChats(ctx, campaignId, state, { final, by: requireUser(ctx) });
+  } catch {
+    // Se ovan.
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -744,6 +756,8 @@ const handlers: { [K in ApiRequest['op']]: Handler<K> } = {
           next: null,
         });
         if (!ok) throw conflict('Could not save the paused resolution');
+        // En strid som pausar upplösningen (Stand-off) får sin chatt nu (C15).
+        await combatChats(ctx, campaignId, result.resolution.state, false);
         return { status: 'suspended', round, interrupts: result.interrupts.length };
       }
       const next =
@@ -761,6 +775,7 @@ const handlers: { [K in ApiRequest['op']]: Handler<K> } = {
         next,
       });
       if (!ok) throw conflict('The game changed during resolution');
+      await combatChats(ctx, campaignId, result.state, true);
       return { status: 'resolved', round, nextRound: next?.round ?? null, events: result.resolution.events.length };
     } catch (e) {
       // Inget sparades: öppna ronden igen så att GM kan försöka på nytt.

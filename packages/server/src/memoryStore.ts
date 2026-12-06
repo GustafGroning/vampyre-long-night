@@ -324,6 +324,10 @@ export class MemoryStore implements Store, AuthAdmin {
     if (a.kind !== 'combat') {
       const existing = this.duplicateOf(a.campaignId, a.members);
       if (existing) return { created: false, existingId: existing };
+    } else if (a.combatId) {
+      for (const ch of this.chats.values()) {
+        if (ch.campaignId === a.campaignId && ch.combatId === a.combatId) return { created: false, existingId: ch.id };
+      }
     }
     this.chats.set(a.id, {
       id: a.id,
@@ -331,6 +335,7 @@ export class MemoryStore implements Store, AuthAdmin {
       kind: a.kind,
       members: [...new Set(a.members)].sort(),
       title: a.title,
+      combatId: a.combatId ?? null,
       createdAt: a.at,
       closedAt: null,
     });
@@ -341,7 +346,7 @@ export class MemoryStore implements Store, AuthAdmin {
     for (const p of playerIds) {
       if (this.duplicateOf(campaignId, [p])) continue;
       const id = `chat-${++this.seq}`;
-      this.chats.set(id, { id, campaignId, kind: 'ask_gm', members: [p], title: null, createdAt: at, closedAt: null });
+      this.chats.set(id, { id, campaignId, kind: 'ask_gm', members: [p], title: null, combatId: null, createdAt: at, closedAt: null });
     }
   }
 

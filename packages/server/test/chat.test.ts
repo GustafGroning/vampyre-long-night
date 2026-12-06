@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEMO_PLAYERS } from '@vampyre/engine';
-import { ApiError, MemoryStore, handle, type ApiRequest, type ApiResponses, type ServerContext } from '../src/index.js';
+import { ApiError, MemoryStore, handle, syncCombatChats, type ApiRequest, type ApiResponses, type ServerContext } from '../src/index.js';
 
 const { innerCircle, prince, baron } = DEMO_PLAYERS;
 
@@ -248,5 +248,76 @@ describe('chattar: lobby', () => {
     const t = await setup();
     const lobby = await t.gm({ op: 'gm_create_lobby', name: 'Lobby' });
     await rejects(t.gm({ op: 'chat_channels', campaignId: lobby.campaignId }), 404);
+  });
+});
+
+describe('chattar: automatiska combat-chattar (C15)', () => {
+  /** En strid i motorns state (motorn skapar inga strider än; steg 3 i effektplanen). */
+  function withCombat(t: Awaited<ReturnType<typeof setup>>, step: string, outcome: unknown = null) {
+    const c = t.store.campaigns.get(t.campaignId)!;
+    const state = c.state as unknown as { combats: Record<string, unknown>; players: Record<string, { location: string }> };
+    state.combats = {
+      'combat-1': {
+        id: 'combat-1',
+        cityId: state.players[prince]!.location,
+        createdRound: 1,
+        trigger: { kind: 'action', actionKey: 'k', slot: 1 },
+        attacker: { combatant: { kind: 'player', id: prince }, assistingMinions: [], chargeBlood: 0, ambush: false },
+        defender: { combatant: { kind: 'player', id: baron }, assistingMinions: [], chargeBlood: 0, ambush: false },
+        step,
+        pressCount: 0,
+        rolls: [],
+        outcome,
+      },
+    };
+    return c.state!;
+  }
+
+  it('en ny strid får en chatt, en gång, även om gruppen redan har en chatt; den stängs när striden är över', async () => {
+    const t = await setup();
+    await t.as(t.u.prince)({ op: 'chat_create', campaignId: t.campaignId, playerIds: [baron] });
+    const state = withCombat(t, 'standoff');
+    const ctx = { userId: t.u.admin, store: t.store, auth: t.store, now: () => 5_000_000, randomSeed: () => 's', newId: () => crypto.randomUUID() };
+    const first = await syncCombatChats(ctx, t.campaignId, state, { final: false, by: t.u.admin });
+    expect(first.opened).toHaveLength(1);
+    expect((await syncCombatChats(ctx, t.campaignId, state, { final: false, by: t.u.admin })).opened).toHaveLength(0);
+
+    const baronView = await t.as(t.u.baron)({ op: 'chat_channels', campaignId: t.campaignId });
+    const combat = baronView.channels.find((c) => c.kind === 'combat')!;
+    expect(combat.title).toMatch(/^Combat in /);
+    expect(combat.members.map((m) => m.playerId)).toEqual([prince, baron].sort());
+    expect(combat.canWrite).toBe(true);
+    expect(baronView.channels.some((c) => c.kind === 'group')).toBe(true);
+    expect((await t.as(t.u.inner)({ op: 'chat_channels', campaignId: t.campaignId })).channels.some((c) => c.kind === 'combat')).toBe(false);
+
+    await t.as(t.u.baron)({ op: 'chat_send', campaignId: t.campaignId, channelId: combat.channelId, body: 'Deal?' });
+    const over = withCombat(t, 'ended', { kind: 'deal' });
+    expect((await syncCombatChats(ctx, t.campaignId, over, { final: true, by: t.u.admin })).closed).toEqual([combat.channelId]);
+    const after = (await t.as(t.u.baron)({ op: 'chat_channels', campaignId: t.campaignId })).channels.find((c) => c.channelId === combat.channelId)!;
+    expect(after).toMatchObject({ closed: true, canWrite: false });
+    expect((await t.as(t.u.baron)({ op: 'chat_messages', campaignId: t.campaignId, channelId: combat.channelId })).messages).toHaveLength(1);
+  });
+
+  it('pausad upplösning stänger inte en chatt vars strid saknas; löst rond gör det; GM:s egna rörs inte', async () => {
+    const t = await setup();
+    const state = withCombat(t, 'standoff');
+    const ctx = { userId: t.u.admin, store: t.store, auth: t.store, now: () => 5_000_000, randomSeed: () => 's', newId: () => crypto.randomUUID() };
+    await syncCombatChats(ctx, t.campaignId, state, { final: false, by: t.u.admin });
+    const manual = await t.gm({ op: 'gm_chat_combat_open', campaignId: t.campaignId, playerIds: [innerCircle] });
+    const gone = { ...state, combats: {} };
+    expect((await syncCombatChats(ctx, t.campaignId, gone, { final: false, by: t.u.admin })).closed).toHaveLength(0);
+    expect((await syncCombatChats(ctx, t.campaignId, gone, { final: true, by: t.u.admin })).closed).toHaveLength(1);
+    const list = await t.gm({ op: 'chat_channels', campaignId: t.campaignId });
+    expect(list.channels.find((c) => c.channelId === manual.channel.channelId)!.closed).toBe(false);
+  });
+
+  it('gm_resolve öppnar chatten för en strid som finns efter upplösningen', async () => {
+    const t = await setup();
+    withCombat(t, 'standoff');
+    t.pings.length = 0;
+    await t.gm({ op: 'gm_resolve', campaignId: t.campaignId });
+    const view = await t.as(t.u.prince)({ op: 'chat_channels', campaignId: t.campaignId });
+    expect(view.channels.filter((c) => c.kind === 'combat')).toHaveLength(1);
+    expect(t.pings.some((p) => p.users.includes(t.u.prince) && p.users.includes(t.u.baron))).toBe(true);
   });
 });

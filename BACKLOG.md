@@ -8,8 +8,6 @@ Frågor som bara lead game designern kan svara på. Designern är inte tillgäng
 
 - [ ] **Chatt: får en vampyr i torpor skriva?** Provisoriskt ja (regelboken säger inget). Plan: `docs/backend/chat-plan.md` §6. — hittad under: in-game chat-planen
 - [ ] **Chatt: ser man sektkanalens historik från före man gick med?** Provisoriskt ja, hela historiken. `docs/backend/chat-plan.md` §6. — hittad under: in-game chat-planen
-- [ ] **Chatt: ska en avslutad combat-chatt försvinna för spelarna?** Provisoriskt nej: den ligger kvar, läsbar men stängd för skrivning (C5 i `docs/decisions/chat.md`). — hittad under: chattarna (PR för in-game chat)
-- [ ] **Chatt: ska alla stridande få en combat-chatt automatiskt, och när stängs den?** Provisoriskt: GM öppnar och avslutar den för hand; `openCombatChat`/`closeCombatChat` i `packages/server/src/chat.ts` är kroken när motorn får strid (C4). — hittad under: chattarna
 - [ ] **Chatt: kanal för alla spelare?** Provisoriskt ja, "All players" (SPEC B10); news/Information highway hör till rondresultatet, inte chatten. `docs/backend/chat-plan.md` §6. — hittad under: in-game chat-planen
 - [ ] **Röster för exponerad Sabbat/Archbishop i Vampiric Society.** Provisoriskt 0 (Archbishop-titelns värde i `content/titles.ts`). Används i `baseSocietyVotes`, beslut V18 i `docs/decisions/views.md`. — hittad under: kartvyn (PR #7)
 - [ ] **Röster för Anarch-titlar (Baron) i Vampiric Society.** Provisoriskt 0 (content), medan en Anarch utan titel har 1, vilket är bakvänt. Används i `baseSocietyVotes`, beslut V18. — hittad under: kartvyn (PR #7)
@@ -127,7 +125,7 @@ Plan i `docs/ui/artifacts-tab-plan.md`, beslut S24 och V20–V21.
 
 ## Spelservern (hittat under `docs/backend/server-plan.md`, beslut P1–P26)
 - [ ] **GM-gränssnitt i webben.** Idag skapas kampanjer, konton och upplösning med `packages/server/scripts/gm.ts`.
-- [ ] **Pausad upplösning (strid) kan inte återupptas.** `gm_resolve` sparar `RoundResolution` och sätter ronden till `suspended`, men det finns ingen operation för interrupt-svar och `continueResolution`. Byggs med combat (B6).
+- [ ] **Pausad upplösning (strid) kan inte återupptas.** `gm_resolve` sparar `RoundResolution` och sätter ronden till `suspended`, men det finns ingen operation för interrupt-svar och `continueResolution`. Byggs med combat (B6). Den operationen ska också anropa `syncCombatChats` efter sparning, som `gm_resolve` (C15).
 - [ ] **Automatisk upplösning vid deadline** (M10): kräver `pg_cron` + `pg_net` eller en schemalagd funktion. Idag löser GM.
 - [ ] **Realtime i stället för polling** (P6). Kräver en tabell per spelare som får läsas, t.ex. en "ny rond"-signal utan innehåll.
 - [ ] **Content per kampanj** (B4): server och klient använder `DEFAULT_CONTENT`.
@@ -148,5 +146,6 @@ Plan i `docs/ui/artifacts-tab-plan.md`, beslut S24 och V20–V21.
 ## Chattar (in-game chat, 2026-12-02)
 
 - Automatiska sektkanaler (Camarilla/Anarch/Sabbat) och "All players" enligt planen §5 är inte byggda (C14). Sabbat-kanalen måste följa dold identitet. — hittad under: chattarna
+- Combat-chattar följer `Combat.attacker/defender`. Ska minions som hjälper till (`assistingMinions`, Bodyguard) också få vara med i chatten? Inte nu: bara de två sidorna. — hittad under: automatiska combat-chattar (C15)
 - Ringklockan kan också ersätta rondpollingen (`useRoundWatcher`): servern ringer när ronden löses. — hittad under: chattarna
 - Chattens skrivfält hamnar delvis under skärmkanten på låga fönster (layouten för `.main-area`). — hittad under: chattarna

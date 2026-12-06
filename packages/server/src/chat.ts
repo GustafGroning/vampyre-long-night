@@ -10,7 +10,7 @@
  *   utom combat-chattar (C4), som alltid skapas.
  * - "Ask the GM" (C6) skapas automatiskt för varje spelare: chatten med bara spelaren.
  */
-import { sortedIds, type GameState, type PlayerId } from '@vampyre/engine';
+import { sortedIds, type Combat, type Combatant, type GameState, type PlayerId } from '@vampyre/engine';
 import type {
   ApiRequest,
   ApiResponses,
@@ -176,39 +176,96 @@ async function channelsFor(ctx: ServerContext, s: ChatScope): Promise<StoredChat
 const activity = (c: StoredChatChannel) => c.lastMessageAt ?? (c.kind === 'ask_gm' ? 0 : c.createdAt);
 
 /**
- * Kroken för stridsflödet (C4): öppnar en combat-chatt för de inblandade.
- * Skapas alltid, även om gruppen redan har en chatt. Motorn har ingen strid
- * ännu; när den får det anropas detta när en strid börjar (Stand-off).
+ * Öppnar en combat-chatt för de inblandade (C4). Skapas alltid, även om gruppen
+ * redan har en chatt. Med `combatId` (en strid i motorn) bara en gång per strid (C15).
  */
 export async function openCombatChat(
   ctx: ServerContext,
   campaignId: string,
   players: string[],
-  opts: { title?: string | null; createdBy: string },
+  opts: { title?: string | null; createdBy: string; combatId?: string | null },
 ): Promise<StoredChatChannel> {
   const id = ctx.newId();
-  await ctx.store.chatCreate({
+  const res = await ctx.store.chatCreate({
     id,
     campaignId,
     kind: 'combat',
     members: [...new Set(players)].sort(),
     title: opts.title ?? null,
+    combatId: opts.combatId ?? null,
     createdBy: opts.createdBy,
     at: ctx.now(),
   });
-  const ch = await ctx.store.chatChannel(campaignId, id);
+  const ch = await ctx.store.chatChannel(campaignId, res.created ? id : res.existingId);
   if (!ch) throw new Error('openCombatChat: the chat was not saved');
-  await ring(ctx, campaignId, ch, opts.createdBy);
+  if (res.created) await ring(ctx, campaignId, ch, opts.createdBy);
   return ch;
 }
 
-/** Kroken för stridsflödet (C5): stänger combat-chatten när striden är över. */
+/** Stänger en combat-chatt när striden är över (C5): läsbar, men ingen kan skriva. */
 export async function closeCombatChat(ctx: ServerContext, campaignId: string, channelId: string, by: string): Promise<boolean> {
   const ch = await ctx.store.chatChannel(campaignId, channelId);
   if (!ch || ch.kind !== 'combat') return false;
   const ok = await ctx.store.chatClose(channelId, ctx.now());
   if (ok) await ring(ctx, campaignId, ch, by);
   return ok;
+}
+
+/** Spelaren bakom en stridande: vampyren själv eller minionens ägare (NPC:er har ingen). */
+function combatantPlayer(state: GameState, c: Combatant): string | null {
+  if (c.kind === 'player') return state.players[c.id] ? c.id : null;
+  const m = state.minions[c.id];
+  return m && m.owner.kind === 'player' ? m.owner.id : null;
+}
+
+const combatOver = (c: Combat) => c.step === 'ended' || c.outcome !== null;
+
+/**
+ * Combat-chattar följer motorns strider (C15), anropas efter varje sparad upplösning:
+ * - en strid som pågår och saknar chatt får en, med spelarna bakom båda sidorna;
+ * - en strid som är över stängs (C5);
+ * - när ronden är helt löst (`final`) stängs också chattar vars strid inte längre finns.
+ *   Under en pausad upplösning stängs inget på det sättet, eftersom pausen kan vara själva Stand-off.
+ * Chattar som GM öppnade för hand (utan combatId) rörs inte.
+ */
+export async function syncCombatChats(
+  ctx: ServerContext,
+  campaignId: string,
+  state: GameState,
+  opts: { final: boolean; by: string },
+): Promise<{ opened: string[]; closed: string[] }> {
+  const opened: string[] = [];
+  const closed: string[] = [];
+  const existing = (await ctx.store.chatChannels(campaignId, opts.by)).filter((ch) => ch.kind === 'combat' && ch.combatId);
+  const byCombat = new Map(existing.map((ch) => [ch.combatId!, ch]));
+  for (const combatId of sortedIds(state.combats)) {
+    const combat = state.combats[combatId]!;
+    const ch = byCombat.get(combatId);
+    if (combatOver(combat)) {
+      if (ch && ch.closedAt === null && (await closeCombatChat(ctx, campaignId, ch.id, opts.by))) closed.push(ch.id);
+      continue;
+    }
+    if (ch) continue;
+    const players = [combatantPlayer(state, combat.attacker.combatant), combatantPlayer(state, combat.defender.combatant)].filter(
+      (p): p is string => p !== null,
+    );
+    if (players.length === 0) continue;
+    const city = state.cities[combat.cityId]?.name;
+    const made = await openCombatChat(ctx, campaignId, players, {
+      title: city ? `Combat in ${city}` : null,
+      createdBy: opts.by,
+      combatId,
+    });
+    opened.push(made.id);
+  }
+  if (opts.final) {
+    for (const ch of existing) {
+      if (ch.closedAt === null && !state.combats[ch.combatId! as keyof GameState['combats']]) {
+        if (await closeCombatChat(ctx, campaignId, ch.id, opts.by)) closed.push(ch.id);
+      }
+    }
+  }
+  return { opened, closed };
 }
 
 type ChatOp = 'chat_channels' | 'chat_messages' | 'chat_send' | 'chat_create' | 'gm_chat_combat_open' | 'gm_chat_combat_close';

@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { DEMO_PLAYERS } from '@vampyre/engine';
-import { handle, SupabaseStore, type ApiRequest, type ApiResponses, type ServerContext } from '../src/index.js';
+import { handle, SupabaseStore, syncCombatChats, type ApiRequest, type ApiResponses, type ServerContext } from '../src/index.js';
 
 const PG_URL = process.env.GAME_TEST_PG_URL;
 
@@ -162,6 +162,26 @@ describe.skipIf(!PG_URL)('SupabaseStore mot Postgres', () => {
       const combat = await gm({ op: 'gm_chat_combat_open', campaignId, playerIds: [DEMO_PLAYERS.prince, DEMO_PLAYERS.baron] });
       await gm({ op: 'gm_chat_combat_close', campaignId, channelId: combat.channel.channelId });
       await expect(prince({ op: 'chat_send', campaignId, channelId: combat.channel.channelId, body: 'x' })).rejects.toThrow(/ended/);
+
+      // Automatisk combat-chatt (C15) genom de riktiga RPC:erna: samma strid ger en chatt.
+      const g = (await store.load(campaignId))!;
+      const fight = {
+        id: 'combat-pg',
+        cityId: g.state.players[DEMO_PLAYERS.prince]!.location,
+        createdRound: g.state.round,
+        trigger: { kind: 'action' as const, actionKey: 'k', slot: 1 },
+        attacker: { combatant: { kind: 'player' as const, id: DEMO_PLAYERS.prince }, assistingMinions: [], chargeBlood: 0, ambush: false },
+        defender: { combatant: { kind: 'player' as const, id: DEMO_PLAYERS.baron }, assistingMinions: [], chargeBlood: 0, ambush: false },
+        step: 'standoff' as const,
+        pressCount: 0,
+        rolls: [],
+        outcome: null,
+      };
+      const fighting = { ...g.state, combats: { 'combat-pg': fight } } as never;
+      const sctx = ctx(ids.admin);
+      expect((await syncCombatChats(sctx, campaignId, fighting, { final: false, by: ids.admin })).opened).toHaveLength(1);
+      expect((await syncCombatChats(sctx, campaignId, fighting, { final: false, by: ids.admin })).opened).toHaveLength(0);
+      expect((await syncCombatChats(sctx, campaignId, { ...g.state, combats: {} } as never, { final: true, by: ids.admin })).closed).toHaveLength(1);
 
       // Spelaren kan inte läsa speltabellerna direkt.
       await db.query('set role authenticated');

@@ -2,7 +2,7 @@
 
 Mål: chatten på hemsidan **ersätter Discord helt**. Spelare skapar egna chattar med varandra, GM kan skapa chattar, och GM kan läsa allt.
 
-**Status 2026-12-02: byggd** enligt väg B, med Gustafs krav (dubblettregel, combat-undantag, GM skriver i alla chattar). Beslut och avvikelser från planen: `docs/decisions/chat.md` (C1–C14). Sektkanaler och "All players" är inte byggda (C14).
+**Status 2026-12-02: byggd** enligt väg B, med Gustafs krav (dubblettregel, combat-undantag, GM skriver i alla chattar). Beslut och avvikelser från planen: `docs/decisions/chat.md` (C1–C15). Sektkanaler och "All players" är inte byggda (C14).
 
 Gustafs beslut 2026-12-02: GM läser alla chattar (kritiskt), Discord behövs inte när chattarna finns, projektet stannar på Free.
 

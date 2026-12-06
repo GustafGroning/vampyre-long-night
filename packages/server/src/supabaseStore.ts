@@ -216,6 +216,7 @@ export class SupabaseStore implements Store, AuthAdmin {
       _title: a.title,
       _created_by: a.createdBy,
       _at_ms: a.at,
+      _combat_id: a.combatId ?? null,
     });
   }
 

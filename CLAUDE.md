@@ -56,7 +56,7 @@ Varje paket har en README med filkarta: `packages/engine/README.md`, `packages/s
 | `docs/decisions/` | Numrerade beslut per område (se ovan). |
 | `docs/engine/` | Motorns planer: `001_motorbeslut.md` (M1–M20), rondens skelett, vyer, katalog, karaktärsskapande, effekter, not-fixed-listan. |
 | `docs/backend/server-plan.md` | Spelservern och inloggningen (`packages/server`, `supabase/`). Beslut P1–P20 i `docs/decisions/server.md`. |
-| `docs/backend/chat-plan.md` | In-game chattar (ersätter Discord): Realtime som ringklocka, kostnad. Beslut C1–C14 i `docs/decisions/chat.md`. |
+| `docs/backend/chat-plan.md` | In-game chattar (ersätter Discord): Realtime som ringklocka, kostnad. Beslut C1–C15 i `docs/decisions/chat.md`. |
 | `docs/backend/supabase-current-setup.md` | Kartläggning av Supabase-projektet som det såg ut före spelservern. |
 | `docs/ui/` | Planer för gränssnittet: huvudskärmen (`main-screen-plan.md`), kartan (`territory-map-integration.md`), vampyrer på kontot och startsidan (`character-backlog-plan.md`). |
 | `docs/for_agents/` | Mockup av huvudskärmen (bara UX, ingen styling). |

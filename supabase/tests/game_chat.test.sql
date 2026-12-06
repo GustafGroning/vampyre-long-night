@@ -21,21 +21,27 @@ select public.game_assign_member('00000000-0000-0000-0000-0000000000f1', '000000
 select pg_temp.check(public.game_campaign_members(:'cid') @> '[{"userId": "00000000-0000-0000-0000-0000000000e2", "playerId": "player-1"}]', 'members playerId');
 
 -- Skapa; samma grupp i annan ordning är en dubblett (C3).
-select pg_temp.check(public.game_chat_create('00000000-0000-0000-0000-0000000001a1', :'cid', 'group', '["player-2","player-1"]', null, :'p1', 2000)
+select pg_temp.check(public.game_chat_create('00000000-0000-0000-0000-0000000001a1', :'cid', 'group', '["player-2","player-1"]', null, :'p1', 2000, null)
   = '{"created": true}', 'create');
 select pg_temp.check((select members from public.game_chat_channels where id = '00000000-0000-0000-0000-0000000001a1') = '{player-1,player-2}', 'sorterade medlemmar');
-select pg_temp.check(public.game_chat_create('00000000-0000-0000-0000-0000000001a2', :'cid', 'gm', '["player-1","player-2","player-1"]', 'X', :'p2', 2000)
+select pg_temp.check(public.game_chat_create('00000000-0000-0000-0000-0000000001a2', :'cid', 'gm', '["player-1","player-2","player-1"]', 'X', :'p2', 2000, null)
   = '{"created": false, "existingId": "00000000-0000-0000-0000-0000000001a1"}', 'dubblett');
 -- Combat skapas alltid (C4), två gånger.
-select pg_temp.check(public.game_chat_create('00000000-0000-0000-0000-0000000001a3', :'cid', 'combat', '["player-1","player-2"]', null, :'p1', 3000)
+select pg_temp.check(public.game_chat_create('00000000-0000-0000-0000-0000000001a3', :'cid', 'combat', '["player-1","player-2"]', null, :'p1', 3000, null)
   = '{"created": true}', 'combat 1');
-select pg_temp.check(public.game_chat_create('00000000-0000-0000-0000-0000000001a4', :'cid', 'combat', '["player-1","player-2"]', null, :'p1', 3000)
+select pg_temp.check(public.game_chat_create('00000000-0000-0000-0000-0000000001a4', :'cid', 'combat', '["player-1","player-2"]', null, :'p1', 3000, null)
   = '{"created": true}', 'combat 2');
+-- Automatisk combat-chatt (C15): en per strid.
+select pg_temp.check(public.game_chat_create('00000000-0000-0000-0000-0000000001a5', :'cid', 'combat', '["player-1","player-2"]', 'Combat in X', :'p1', 3000, 'combat-1')
+  = '{"created": true}', 'combat med id');
+select pg_temp.check(public.game_chat_create('00000000-0000-0000-0000-0000000001a6', :'cid', 'combat', '["player-1","player-2"]', null, :'p1', 3000, 'combat-1')
+  = '{"created": false, "existingId": "00000000-0000-0000-0000-0000000001a5"}', 'samma strid igen');
+select pg_temp.check(public.game_chat_channel_get(:'cid', '00000000-0000-0000-0000-0000000001a5') ->> 'combatId' = 'combat-1', 'combatId');
 -- Ask the GM: en per spelare, idempotent.
 select public.game_chat_ensure_ask_gm(:'cid', '["player-1","player-2"]', 4000);
 select public.game_chat_ensure_ask_gm(:'cid', '["player-1","player-2"]', 4000);
 select pg_temp.check((select count(*) from public.game_chat_channels where campaign_id = :'cid' and kind = 'ask_gm') = 2, 'ask_gm');
-select pg_temp.check(jsonb_array_length(public.game_chat_channels_list(:'cid', :'p1')) = 5, 'lista');
+select pg_temp.check(jsonb_array_length(public.game_chat_channels_list(:'cid', :'p1')) = 6, 'lista');
 
 -- Meddelanden, olästa och läsmarkör.
 select public.game_chat_post('00000000-0000-0000-0000-0000000001a1', :'p1', 'player-1', 'One', 'hello', 5000) as m1 \gset

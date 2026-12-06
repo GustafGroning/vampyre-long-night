@@ -17,6 +17,8 @@ create table public.game_chat_channels (
   -- members som text, för dubblettregeln.
   member_key text not null,
   title text check (char_length(title) <= 80),
+  -- Motorns combat-id för en combat-chatt som servern öppnade när striden startade (C15).
+  combat_id text,
   created_by uuid,
   created_at timestamptz not null default now(),
   -- Satt när en combat-chatt avslutats: läsbar, men ingen kan skriva.
@@ -26,6 +28,9 @@ create table public.game_chat_channels (
 -- Dubblettregeln (C3): en chatt per exakt grupp, utom combat-chattar (C4).
 create unique index game_chat_channels_unique_group
   on public.game_chat_channels (campaign_id, member_key) where kind <> 'combat';
+-- En automatisk combat-chatt per strid (C15), så att en ny upplösning inte öppnar den igen.
+create unique index game_chat_channels_unique_combat
+  on public.game_chat_channels (campaign_id, combat_id) where combat_id is not null;
 create index game_chat_channels_campaign on public.game_chat_channels (campaign_id);
 
 create table public.game_chat_messages (
@@ -65,7 +70,7 @@ create or replace function public.game_chat_json(c public.game_chat_channels, _u
   as $$
     select jsonb_build_object(
       'id', c.id, 'campaignId', c.campaign_id, 'kind', c.kind, 'members', to_jsonb(c.members),
-      'title', c.title, 'createdAt', public.game_ms(c.created_at), 'closedAt', public.game_ms(c.closed_at),
+      'title', c.title, 'combatId', c.combat_id, 'createdAt', public.game_ms(c.created_at), 'closedAt', public.game_ms(c.closed_at),
       'lastMessageAt', (select public.game_ms(max(m.created_at)) from public.game_chat_messages m where m.channel_id = c.id),
       'unread', case when _user is null then 0 else (
         select count(*) from public.game_chat_messages m
@@ -98,10 +103,11 @@ create or replace function public.game_chat_channel_get(_campaign uuid, _channel
     where c.id = _channel and c.campaign_id = _campaign
   $$;
 
--- {created: true}, eller {created: false, existingId} om gruppen redan har en chatt (C3).
+-- {created: true}, eller {created: false, existingId} om gruppen redan har en chatt (C3),
+-- eller om striden _combat_id redan har sin chatt (C15).
 -- _members: JSON-lista med spelar-id (jsonb som övriga RPC:er, så att PostgREST tar den som den är).
 create or replace function public.game_chat_create(
-  _id uuid, _campaign uuid, _kind text, _members jsonb, _title text, _created_by uuid, _at_ms bigint
+  _id uuid, _campaign uuid, _kind text, _members jsonb, _title text, _created_by uuid, _at_ms bigint, _combat_id text
 ) returns jsonb
   language plpgsql security definer set search_path = public
   as $$
@@ -111,6 +117,16 @@ create or replace function public.game_chat_create(
     _new uuid;
     _existing uuid;
   begin
+    if _kind = 'combat' then
+      -- Combat-chattar skapas alltid (C4), utom en andra gång för samma strid (C15).
+      insert into public.game_chat_channels (id, campaign_id, kind, members, member_key, title, combat_id, created_by, created_at)
+        values (_id, _campaign, _kind, _norm, _key, _title, _combat_id, _created_by, public.game_ts(_at_ms))
+        on conflict (campaign_id, combat_id) where combat_id is not null do nothing
+        returning id into _new;
+      if _new is not null then return jsonb_build_object('created', true); end if;
+      select id into _existing from public.game_chat_channels where campaign_id = _campaign and combat_id = _combat_id;
+      return jsonb_build_object('created', false, 'existingId', _existing);
+    end if;
     insert into public.game_chat_channels (id, campaign_id, kind, members, member_key, title, created_by, created_at)
       values (_id, _campaign, _kind, _norm, _key, _title, _created_by, public.game_ts(_at_ms))
       on conflict (campaign_id, member_key) where kind <> 'combat' do nothing
@@ -202,7 +218,7 @@ begin
     'public.game_chat_message_json(public.game_chat_messages)',
     'public.game_chat_channels_list(uuid, uuid)',
     'public.game_chat_channel_get(uuid, uuid)',
-    'public.game_chat_create(uuid, uuid, text, jsonb, text, uuid, bigint)',
+    'public.game_chat_create(uuid, uuid, text, jsonb, text, uuid, bigint, text)',
     'public.game_chat_ensure_ask_gm(uuid, jsonb, bigint)',
     'public.game_chat_messages_list(uuid, bigint, bigint, integer)',
     'public.game_chat_post(uuid, uuid, text, text, text, bigint)',

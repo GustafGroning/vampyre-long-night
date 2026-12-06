@@ -98,7 +98,8 @@ export interface Store {
   chatChannel(campaignId: string, channelId: string): Promise<StoredChatChannel | null>;
   /**
    * Skapar chatten. Andra än combat-chattar med exakt samma medlemmar nekas
-   * atomiskt (unikt index, C3) och den befintliga chattens id returneras.
+   * atomiskt (unikt index, C3) och den befintliga chattens id returneras. Samma
+   * för en combat-chatt vars `combatId` redan har en chatt (C15).
    */
   chatCreate(args: ChatCreateArgs): Promise<{ created: true } | { created: false; existingId: string }>;
   /** Skapar "Ask the GM" för de spelare som saknar en chatt med bara sig själva (C6). */
@@ -123,6 +124,8 @@ export interface StoredChatChannel {
   /** Spelar-id, sorterade och unika. GM räknas inte (GM är med i alla, C2). */
   members: string[];
   title: string | null;
+  /** Motorns combat-id för en automatisk combat-chatt (C15), annars null. */
+  combatId: string | null;
   /** Epoch ms. */
   createdAt: number;
   closedAt: number | null;
@@ -137,6 +140,8 @@ export interface ChatCreateArgs {
   kind: ChatKind;
   members: string[];
   title: string | null;
+  /** Bara combat: striden chatten hör till. Samma strid får bara en chatt (C15). */
+  combatId?: string | null;
   createdBy: string;
   at: number;
 }
