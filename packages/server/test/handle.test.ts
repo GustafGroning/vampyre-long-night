@@ -610,7 +610,7 @@ describe('lobbyn: välja vampyr till en kampanj (P21–P26)', () => {
       const state = (await store.load(campaignId))!.state;
       expect(Object.keys(state.cities).sort()).toEqual(['glasgow', 'london', 'york']);
       expect(state.cities['york' as never]).toMatchObject({ allegiance: 'sabbat', controllerId: null });
-      expect((state.cities['york' as never] as { problems: { key: string }[] }).problems.map((f) => f.key)).toEqual(['too_many_vampires']);
+      expect(state.cities['york' as never]!.problems.map((f) => f.key)).toEqual(['too_many_vampires']);
       expect(state.cities['glasgow' as never]).toMatchObject({ controllerId: 'player-2', allegiance: 'anarch' });
       const baronArtifacts = Object.values(state.artifacts).filter((a) => a.holder.kind === 'player' && a.holder.id === 'player-2');
       expect(baronArtifacts.map((a) => a.definition)).toEqual(['black_gloves']);

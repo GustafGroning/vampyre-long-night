@@ -6,6 +6,10 @@ Sidofynd som inte hör till pågående scope. Skriv var fyndet gjordes.
 
 Frågor som bara lead game designern kan svara på. Designern är inte tillgänglig live (se CLAUDE.md), så arbetet fortsätter med det provisoriska valet. Format: fråga, provisoriskt val, var det används.
 
+- [ ] **Inner Circle Stronghold: vad gör den?** Trello-kortet "GM kampanj set up" säger att den alltid finns där en Inner Circle-spelare börjar, men Long Night 2.0 beskriver den inte. Provisoriskt: specialen `inner_circle_stronghold` utan mekanisk effekt. `content/cityFeatures.ts`, K18. — hittad under: GM:s kampanjuppsättning
+- [ ] **Vilka problems och specials kan en stad börja med, och vad gör problemen?** Regelboken har bara stadsexemplet (Sabbat presence, Anarch presence, Independent Gangrels, Too many vampires; Capital of the world). Provisoriskt: de som bibliotek, bara text, och slumpning 50 % problem / 25 % special per stad. `STARTING_FEATURE_LIBRARY`, K17. — hittad under: GM:s kampanjuppsättning
+- [ ] **Hur många av varje titel har en kampanj?** Provisoriskt förslag (GM ändrar): 2 Inner Circle, resten jämnt Prince/Baron/Archbishop. `defaultTitleCounts`, K19. — hittad under: GM:s kampanjuppsättning
+- [ ] **Vad betyder en okontrollerad stads sekt?** GM kan sätta Anarch/Camarilla/Sabbat på städer utan controller. Provisoriskt: den räknas som stadens sekt (t.ex. "Camarilla cities" för Inner Circle-domänen) tills någon kontrollerar staden, och ändras inte när staden byter ägare. K16. — hittad under: GM:s kampanjuppsättning
 - [ ] **Chatt: får en vampyr i torpor skriva?** Provisoriskt ja (regelboken säger inget). Plan: `docs/backend/chat-plan.md` §6. — hittad under: in-game chat-planen
 - [ ] **Chatt: ser man sektkanalens historik från före man gick med?** Provisoriskt ja, hela historiken. `docs/backend/chat-plan.md` §6. — hittad under: in-game chat-planen
 - [ ] **Chatt: kanal för alla spelare?** Provisoriskt ja, "All players" (SPEC B10); news/Information highway hör till rondresultatet, inte chatten. `docs/backend/chat-plan.md` §6. — hittad under: in-game chat-planen
@@ -136,7 +140,10 @@ Plan i `docs/ui/artifacts-tab-plan.md`, beslut S24 och V20–V21.
 - [ ] **Deadline syns inte på första sidan** (gapanalysen 2A/11). Servern skickar `window.deadline` i `screen`, men UI:t visar den inte.
 - [ ] **Latent fel i `ActionComposer`:** text-steget anropar `onDone` två gånger (rad ~98). Ingen action har text-parametrar just nu (Chimerstry är borttagen), så det går inte att återskapa i gränssnittet. Kontrollera när en text-action kommer tillbaka.
 - [x] **Gå med i en kampanj med en vampyr från kontot** (lobbyn, K12): byggt 2026-12-02, P21–P26 (`docs/backend/campaign-lobby-plan.md`).
-- [ ] **Lobbyn i GM-gränssnittet:** titlar ges och kampanjen startas bara med GM-verktyget (`assign-title`, `start`, P26). Webben visar GM:s lobby som en lista.
+- [x] **Lobbyn i GM-gränssnittet:** byggt 2026-12-06 (P27–P29, `docs/backend/campaign-setup-plan.md`): titlar, karta, startstäder, artefakter och start i webben.
+- [ ] **Spara GM:s kartor för återanvändning:** en egen karta finns bara i kampanjens uppsättning. Kopiera från en annan kampanj eller ett kartbibliotek per GM om det behövs.
+- [ ] **Kartredigeraren har ingen ångra-knapp** och sparar inte automatiskt; "Save setup" sparar allt. Byte av baskarta frågar först.
+- [ ] **GM kan inte ta bort en spelare utan titel ur lobbyn** i uppsättningen (bara ta bort titeln). Tråden "GM Vy" bygger `gm_kick`, som kan kopplas in här.
 - [ ] **Startsidan märker inte när kampanjen startar:** spelaren i lobbyn får ladda om sidan (texten säger det). Polla `campaigns` eller `lobby` om det blir ett problem.
 - [ ] **Byte av vampyr flyttar spelaren sist i lobbyn** (`lobby_choose` = lämna + gå med), och ordningen bestämmer player-id vid start. Ingen spelpåverkan som vi vet, men om player-id-ordning får betydelse: behåll platsen vid byte.
 - [ ] **Lösenordsåterställning och e-post** kräver egen SMTP i Supabase (P20). Tills dess: admin byter lösenord i dashboarden.

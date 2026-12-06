@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { CampaignSummary } from '@vampyre/server/api';
 import { App } from './App';
 import { CampaignLobby } from './characters/CampaignLobby';
+import { GmCampaignSetup } from './gm-setup/GmCampaignSetup';
 import { CharacterList } from './characters/CharacterList';
 import { ApiClientError, type ApiClient } from './server/apiClient';
 import type { AuthClient, AuthUser } from './server/auth';
@@ -153,6 +154,21 @@ function HomeScreen({
   // Räknas upp när vampyrerna ändras, så att lobbyerna och listan laddar om varandra.
   const [refreshKey, setRefreshKey] = useState(0);
   const changed = () => setRefreshKey((n) => n + 1);
+  // GM:s uppsättning av en kampanj i lobbyläge (P27).
+  const [setupFor, setSetupFor] = useState<CampaignSummary | null>(null);
+  if (setupFor) {
+    return (
+      <GmCampaignSetup
+        api={api}
+        campaignId={setupFor.campaignId}
+        name={setupFor.name}
+        onClose={() => {
+          setSetupFor(null);
+          changed();
+        }}
+      />
+    );
+  }
   return (
     <main className="home">
       <section aria-label="My campaigns">
@@ -168,7 +184,13 @@ function HomeScreen({
               <li key={c.campaignId}>
                 <strong>{c.name}</strong>{' '}
                 {c.stage === 'lobby' ? (
-                  <CampaignLobby api={api} campaign={c} refreshKey={refreshKey} onCharactersChanged={changed} />
+                  <CampaignLobby
+                    api={api}
+                    campaign={c}
+                    refreshKey={refreshKey}
+                    onCharactersChanged={changed}
+                    onSetup={() => setSetupFor(c)}
+                  />
                 ) : c.playerId ? (
                   <button type="button" onClick={() => onOpen(c.campaignId)} aria-label={`Open ${c.name}`}>
                     Open

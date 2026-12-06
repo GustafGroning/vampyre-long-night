@@ -22,7 +22,7 @@ npm run typecheck    # tsc --noEmit
 | `src/view/` | Per-spelare-vyer (`buildPlayerView`), GM-vy och observation (`observersOfAction`) |
 | `src/demo.ts` | Demokampanj för gränssnittet (`createDemoGame`, `createDemoRound`) |
 | `src/society/` | Vampiric Society: debattbiblioteket, röster, upplösning i fas 2b och kostnadseffekter (`docs/decisions/society.md`, plan `docs/engine/society-plan.md`) |
-| `src/characters/` | Karaktärsskapande, backlog, lobby och kampanjstart (`docs/decisions/characters.md`) |
+| `src/characters/` | Karaktärsskapande, backlog, lobby, GM:s uppsättning och slumpning (`campaignSetup.ts`, K15–K20) och kampanjstart (`docs/decisions/characters.md`) |
 | `test/` | Tester och fixturer (`test/fixtures.ts` har en kampanj med en spelare per titel) |
 
 Besluten bakom modellen står i `docs/decisions/state.md`, `round.md`, `views.md`, `catalog.md` och `effects.md`.

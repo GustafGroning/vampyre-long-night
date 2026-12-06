@@ -26,12 +26,15 @@ export function CampaignLobby({
   campaign,
   refreshKey,
   onCharactersChanged,
+  onSetup,
 }: {
   api: ApiClient;
   campaign: CampaignSummary;
   /** Ändras när kontots vampyrer ändrats någon annanstans på sidan. */
   refreshKey: number;
   onCharactersChanged: () => void;
+  /** GM öppnar kampanjens uppsättning (P27). */
+  onSetup?: () => void;
 }) {
   const content = DEFAULT_CONTENT;
   const [lobby, setLobby] = useState<LobbyResponse | null>(null);
@@ -153,13 +156,23 @@ export function CampaignLobby({
           </button>
         </>
       )}
-      {campaign.role === 'gm' && <GmLobby api={api} campaignId={campaignId} refreshKey={refreshKey} />}
+      {campaign.role === 'gm' && <GmLobby api={api} campaignId={campaignId} refreshKey={refreshKey} onSetup={onSetup} />}
     </div>
   );
 }
 
-/** GM:s överblick. Titlar ges och kampanjen startas med GM-verktyget (P26). */
-function GmLobby({ api, campaignId, refreshKey }: { api: ApiClient; campaignId: string; refreshKey: number }) {
+/** GM:s överblick. Titlar, karta, placering och start görs i uppsättningen (P27). */
+function GmLobby({
+  api,
+  campaignId,
+  refreshKey,
+  onSetup,
+}: {
+  api: ApiClient;
+  campaignId: string;
+  refreshKey: number;
+  onSetup?: (() => void) | undefined;
+}) {
   const content = DEFAULT_CONTENT;
   const [lobby, setLobby] = useState<GmLobbyResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -190,7 +203,11 @@ function GmLobby({ api, campaignId, refreshKey }: { api: ApiClient; campaignId: 
         </ul>
       )}
       <p>
-        Give titles and start the campaign with the GM tool (<code>assign-title</code>, <code>start</code>).{' '}
+        {onSetup && (
+          <button type="button" onClick={onSetup}>
+            Set up campaign
+          </button>
+        )}{' '}
         <button type="button" onClick={load}>
           Refresh
         </button>
