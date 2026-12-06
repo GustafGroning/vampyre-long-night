@@ -12,6 +12,7 @@ import type { Json } from '../round/types.js';
 import { domainCityIds, minionEffectiveLevel } from '../state/queries.js';
 import type { GameState } from '../state/types.js';
 import { addIncome, bleedCity, rollSum } from './blood.js';
+import { growInPower } from './growInPower.js';
 import { moveEffect } from './movement.js';
 import { awaken, bestowGifts, controlTheMasquerade, getAMinion, statBuff } from './simple.js';
 import {
@@ -108,6 +109,8 @@ const BASE_EFFECTS: Record<string, Effect> = {
   sabbat_interrogations: { resolve: sabbatInterrogations },
   the_masters_will: { resolve: theMastersWill },
   awaken: { resolve: awaken },
+  // EXP (E34–E37)
+  grow_in_power: { resolve: growInPower },
   // Vampiric Society: rösterna räknas i fas 1a (SOC4); aktionen bekräftar bara köpet.
   buy_votes: {
     resolve: (ctx) => {

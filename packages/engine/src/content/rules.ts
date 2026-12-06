@@ -9,6 +9,8 @@ export interface RulesConfig {
   readonly statCapPerSource: number;
   /** Max EXP som får spenderas under en kampanj (gd:861). */
   readonly expLifetimeCap: number;
+  /** Blood per EXP i Grow in Power (gd:1167). */
+  readonly bloodPerExp: number;
   /** Max för stadens stability och masquerade status (gd:485–487). */
   readonly cityStatMax: number;
   readonly minionMaxLevel: number;
@@ -29,6 +31,7 @@ export const DEFAULT_RULES: RulesConfig = {
   maxRounds: 8,
   statCapPerSource: 3,
   expLifetimeCap: 12,
+  bloodPerExp: 50,
   cityStatMax: 5,
   minionMaxLevel: 3,
   sabbatBaseMaxLevel: 3,

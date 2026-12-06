@@ -6,6 +6,9 @@ Sidofynd som inte hör till pågående scope. Skriv var fyndet gjordes.
 
 Frågor som bara lead game designern kan svara på. Designern är inte tillgänglig live (se CLAUDE.md), så arbetet fortsätter med det provisoriska valet. Format: fråga, provisoriskt val, var det används.
 
+- [ ] **EXP: eget level up-steg i ronden?** Trello-kortet EXP föreslår att level ups blir ett eget steg i ronden, som builds i Diplomacy. Provisoriskt: nej, level up är aktionen Grow in Power som regelboken säger (en action, Trifle, 50 blood per EXP, flera uppgraderingar per aktion). Ett eget steg skulle ändra ekonomin (ingen action-kostnad) och tidpunkten (före/efter ronden). `docs/decisions/effects.md` E34, `packages/engine/src/catalog/levelUp.ts`. — hittad under: Trello EXP
+- [ ] **EXP: My treasure när artefaktpoolen är tom?** Provisoriskt misslyckas hela Grow in Power-aktionen och blood återbetalas. E36–E37. — hittad under: Trello EXP
+
 - [ ] **Chatt: får en vampyr i torpor skriva?** Provisoriskt ja (regelboken säger inget). Plan: `docs/backend/chat-plan.md` §6. — hittad under: in-game chat-planen
 - [ ] **Chatt: ser man sektkanalens historik från före man gick med?** Provisoriskt ja, hela historiken. `docs/backend/chat-plan.md` §6. — hittad under: in-game chat-planen
 - [ ] **Chatt: kanal för alla spelare?** Provisoriskt ja, "All players" (SPEC B10); news/Information highway hör till rondresultatet, inte chatten. `docs/backend/chat-plan.md` §6. — hittad under: in-game chat-planen

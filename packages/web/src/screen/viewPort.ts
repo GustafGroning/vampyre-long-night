@@ -73,7 +73,12 @@ export function toStep(r: ParamRequest): TargetStep {
     kind: 'select',
     param: r.key,
     label: r.label,
-    options: (r.options ?? []).map((o) => ({ value: o.value, label: o.label, ...(o.hint ? { hint: o.hint } : {}) })),
+    options: (r.options ?? []).map((o) => ({
+      value: o.value,
+      label: o.label,
+      ...(o.hint ? { hint: o.hint } : {}),
+      ...(o.disabledReason !== undefined ? { disabledReason: o.disabledReason } : {}),
+    })),
     ...(r.multiple ? { multiple: { ...r.multiple } } : {}),
   };
 }
@@ -220,7 +225,15 @@ export function createViewPort(opts: ViewPortOptions): PlayerScreenPort {
       return {
         round: { round: view.round, maxRounds: view.maxRounds },
         resources: { ...view.resources },
-        vampire: { name: view.me.name, titleLabel: titleLabel(view, content), stats: { ...view.me.stats } },
+        vampire: {
+          name: view.me.name,
+          titleLabel: titleLabel(view, content),
+          stats: { ...view.me.stats },
+          exp: { spent: view.me.exp.spentTotal, cap: content.rules.expLifetimeCap },
+          disciplines: Object.entries(view.me.disciplines)
+            .map(([d, level]) => ({ name: content.disciplines[d as keyof typeof content.disciplines]?.name ?? d, mastered: level === 'mastered' }))
+            .sort((a, b) => a.name.localeCompare(b.name)),
+        },
         map: buildMapModel(view.map),
         artifacts: buildArtifactEntries(view, content, registry),
         cities: buildCityEntries(view, content, registry),

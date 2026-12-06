@@ -45,6 +45,7 @@ body { margin: 0; background: var(--bg); }
 .vampire-stats div { display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 1.6rem; border-left: 2px solid #333; }
 .vampire-stats div:first-child { border-left: 0; }
 .vampire-stats dd { margin: 0; font-weight: 700; }
+.vampire-exp, .vampire-disciplines { margin: 6px 0 0; font-size: 0.9rem; color: #444; }
 
 .action-panel { padding: 12px; display: flex; flex-direction: column; gap: 8px; background: #b9bba8; flex: 1; }
 .action-panel h2 { margin: 0; font-size: 1.6rem; }

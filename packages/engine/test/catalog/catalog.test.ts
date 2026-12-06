@@ -243,8 +243,11 @@ function buildable(view: PlayerView, action: SubmittedAction): boolean {
     let value: Json | undefined;
     if (req.kind === 'number') value = req.range!.min;
     else if (req.kind === 'text') value = 'when anyone enters the city';
-    else if (req.multiple) value = (req.options ?? []).slice(0, Math.max(req.multiple.min, 1)).map((o) => o.value);
-    else value = req.options?.[0]?.value;
+    else {
+      const opts = (req.options ?? []).filter((o) => o.disabledReason === undefined);
+      if (req.multiple) value = opts.slice(0, Math.max(req.multiple.min, 1)).map((o) => o.value);
+      else value = opts[0]?.value;
+    }
     if (value === undefined || (Array.isArray(value) && req.multiple && value.length < req.multiple.min)) return false;
     action.params![req.key] = value;
   }
@@ -385,7 +388,7 @@ describe('servern kör samma analys', () => {
       {
         [P.prince]: {
           playerId: P.prince,
-          actions: [v('grow_in_power', { exp: 1 }), v('move')],
+          actions: [v('grow_in_power', { count: 1, upgrade_1: 'unseen' }), v('move')],
           royalPrivilegesToSpend: 0,
           locked: true,
           updatedAt: 0,
@@ -397,7 +400,7 @@ describe('servern kör samma analys', () => {
     expect(result.status).toBe('completed');
     const entries = Object.values(result.resolution.entries).filter((e) => e.playerId === P.prince);
     expect(entries.map((e) => [e.action.actionId, e.status, e.paid])).toEqual([
-      ['grow_in_power', 'resolved', 50],
+      ['grow_in_power', 'resolved', 100],
       ['move', 'rejected', 0],
     ]);
   });

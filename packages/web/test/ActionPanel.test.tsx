@@ -148,3 +148,36 @@ describe('Royal Privileges', () => {
     expect(screen.queryByTestId('royal-privileges')).toBeNull();
   });
 });
+
+describe('Grow in Power (EXP)', () => {
+  it('visar spenderad EXP och vampyrens discipliner', () => {
+    setup();
+    expect(screen.getByTestId('vampire-exp').textContent).toBe('EXP spent: 0 / 12');
+    expect(screen.getByLabelText('Disciplines').textContent).toBe('Auspex, Fortitude, Oblivion (M)');
+  });
+
+  it('visar alla uppgraderingar med kostnad; de som inte går att köpa är gråade med skäl', async () => {
+    const user = setup();
+    await user.click(screen.getByRole('button', { name: '+ Add action' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Choose action' }), 'vampire:grow_in_power');
+    const count = screen.getByRole('spinbutton', { name: 'Upgrades to buy' });
+    await user.clear(count);
+    await user.type(count, '2');
+    await user.click(screen.getByRole('button', { name: 'OK' }));
+
+    const step = screen.getByRole('combobox', { name: 'Upgrade 1 of 2' });
+    const options = within(step).getAllByRole('option').slice(1) as HTMLOptionElement[];
+    expect(options).toHaveLength(6);
+    const unseen = options.find((o) => o.value === 'unseen')!;
+    expect(unseen.disabled).toBe(false);
+    expect(unseen.textContent).toContain('2 EXP, 100 blood');
+
+    await user.selectOptions(step, 'mastered_discipline');
+    const disc = screen.getByRole('combobox', { name: 'Discipline to master' });
+    expect(within(disc).getAllByRole('option').slice(1).map((o) => o.textContent)).toEqual(['Auspex', 'Fortitude']);
+    await user.selectOptions(disc, 'auspex');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Upgrade 2 of 2' }), 'unseen');
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]!.textContent).toContain('150');
+  });
+});

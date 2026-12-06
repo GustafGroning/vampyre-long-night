@@ -111,7 +111,7 @@ export function listAvailableActions(
         freeSlot: def.slot === 'free',
         available: true,
       };
-      if (firstOptions && firstOptions.length === 0 && !(first?.multiple && first.multiple.min === 0)) {
+      if (firstOptions && firstOptions.every((o) => o.disabledReason !== undefined) && !(first?.multiple && first.multiple.min === 0)) {
         item.available = false;
         item.reason = `No valid choices for ${first!.label.toLowerCase()} right now`;
       }

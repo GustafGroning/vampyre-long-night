@@ -25,6 +25,10 @@ export interface VampireSummary {
   /** Titel som text, t.ex. "Prince of North". null = ingen titel. */
   titleLabel: string | null;
   stats: { strength: number; stealth: number; intercept: number };
+  /** Spenderad EXP i kampanjen (skapandet inräknat) och taket (gd:861). */
+  exp: { spent: number; cap: number };
+  /** Permanenta discipliner i bokstavsordning; `mastered` = (M). */
+  disciplines: { name: string; mastered: boolean }[];
 }
 
 export interface RoundInfo {
@@ -212,7 +216,8 @@ export type TargetStep =
       kind: 'select';
       param: string;
       label: string;
-      options: { value: ParamValue; label: string; hint?: string }[];
+      /** `disabledReason` = visas men går inte att välja (t.ex. en EXP-uppgradering man inte har råd med). */
+      options: { value: ParamValue; label: string; hint?: string; disabledReason?: string }[];
       /** Flerval: välj min–max alternativ. */
       multiple?: { min: number; max: number };
     }

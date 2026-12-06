@@ -259,7 +259,8 @@ export function laterEntries(
   return out;
 }
 
-export const optionValues = (opts: ParamOption[]): Set<ParamValue> => new Set(opts.map((o) => o.value));
+export const optionValues = (opts: ParamOption[]): Set<ParamValue> =>
+  new Set(opts.filter((o) => o.disabledReason === undefined).map((o) => o.value));
 
 // ---------------------------------------------------------------------------
 // Korta spec-byggare
