@@ -311,7 +311,11 @@ describe('Root', () => {
     render(<Root auth={fakeAuth({ id: me, email: 'ny@test' })} api={api} />);
     const lobby = await screen.findByLabelText('Lobby for Lobby');
     expect(await within(lobby).findByText('Prince')).toBeTruthy();
-    expect(within(lobby).queryByText(/Baron Jack/)).toBeNull();
+    // Baronen kan inte spela kampanjen; den visas bara under "another title".
+    expect(within(lobby).queryByRole('button', { name: 'Play Baron Jack in Lobby' })).toBeNull();
+    expect(
+      within(within(lobby).getByRole('region', { name: 'Vampires with another title' })).getByText(/Baron Jack/),
+    ).toBeTruthy();
     await user.click(within(lobby).getByRole('button', { name: 'Play Prince Victor in Lobby' }));
     expect(await within(lobby).findByText('Prince Victor, Nosferatu', { selector: 'strong' })).toBeTruthy();
     expect((await w.store.getLobby(campaignId))!.lobby.seats.map((s) => s.characterId)).toEqual(['character-1']);

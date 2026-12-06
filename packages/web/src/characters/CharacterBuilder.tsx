@@ -55,6 +55,21 @@ export function newBuild(
   };
 }
 
+/**
+ * Nytt bygge med en annan titel, baserat på en befintlig vampyr. Bara det som inte
+ * hör till titelns startpaket följer med (namn, koncept, klan); minions,
+ * discipliner, uppgraderingar och EXP beror på titeln och väljs om. Originalet
+ * ändras inte, så det kan fortfarande spela kampanjer med sin egen titel.
+ */
+export function rebuildWithTitle(
+  base: CharacterBuild,
+  title: Title,
+  disguise: CharacterBuild['disguise'],
+  content: Content = DEFAULT_CONTENT,
+): CharacterBuild {
+  return { ...newBuild(content, title, disguise), name: base.name, concept: base.concept, clan: base.clan };
+}
+
 /** Standardval för ett alternativ när spelaren kryssar i det. */
 function defaultChoice(option: number, opt: StartingUpgrade): StartingUpgradeChoice {
   switch (opt.kind) {
@@ -222,6 +237,12 @@ export function CharacterBuilder({
             ))}
           </select>
         </label>
+        {!lockTitle && (
+          <p className="hint">
+            In a campaign the GM gives you a title, and you play one of your vampires with that title. Build one
+            vampire per title you want to be ready for.
+          </p>
+        )}
         <Issues issues={issues} prefix="title" />
         {build.title === 'archbishop' && (
           <label>
