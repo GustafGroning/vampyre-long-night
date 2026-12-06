@@ -41,6 +41,7 @@ import type {
 import { normalizeSubmission } from './validate.js';
 import { payBleedIncome, payCityIncome, payOtherIncome } from '../effects/income.js';
 import { archonLoyaltyPhase, minionAllegiancePhase, partnerInCrimeBonus } from '../effects/minions.js';
+import { fifthTraditionWatchers, innerCircleEndOfRound, innerCircleRoundVp } from '../effects/innerCircle.js';
 import { minionIsResting } from '../state/queries.js';
 import { boughtVotes, ensureDebate, expireSocietyEffects, recordVotes, resolveDebatePhase, societyVotes } from '../society/index.js';
 
@@ -182,8 +183,12 @@ function run(res: RoundResolution, submissions: Record<PlayerId, Submission> | n
       case '2b_event_effects':
         resolveDebatePhase(phaseContext(res, phase, opts));
         break;
+      case '2c_other_start_effects':
+        innerCircleRoundVp(phaseContext(res, phase, opts));
+        break;
       case '4b_player_end_effects':
         minionAllegiancePhase(phaseContext(res, phase, opts));
+        innerCircleEndOfRound(phaseContext(res, phase, opts));
         break;
       case '4c_missions':
         archonLoyaltyPhase(phaseContext(res, phase, opts));
@@ -483,6 +488,7 @@ function observeAction(res: RoundResolution, entry: EntryRecord, def: ActionDefi
     destination,
     stealthBonus:
       entry.action.performer.kind === 'vampire' ? partnerInCrimeBonus(state, content, res.scratch, entry.playerId) : 0,
+    cityWatchers: fifthTraditionWatchers(res.scratch),
   };
   const groups = observerGroups(state, content, observed);
   revealArtifactUse(res, entry, def, groups);

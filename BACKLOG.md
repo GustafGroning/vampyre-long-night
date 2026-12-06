@@ -20,6 +20,9 @@ Frågor som bara lead game designern kan svara på. Designern är inte tillgäng
 - [ ] **Lika röster i en debatt.** Regeln säger inget. Provisoriskt seedad lottning bland de lika, även vid 0 röster (SOC8). — hittad under: Vampiric Society
 - [ ] **När gäller en debatts effekter?** Provisoriskt: debatten avgörs i fas 2b samma rond som rösterna lämnas in; blood/VP/stadsstats direkt, kostnadsändringar på actions från nästa rond, och "3 turns" = de tre följande ronderna (SOC5). — hittad under: Vampiric Society
 - [ ] **Camarilla segregation som special.** Modellerad som en permanent kostnadseffekt på de städer som var Camarilla när debatten avgjordes, inte som en `CityFeature` på städerna (syns i Vampiric Society-fliken, inte i stadens specials). Provisoriskt; flytta till en riktig special när stadsfliken visar specials. — hittad under: Vampiric Society
+- [ ] **Reward Loyalty: får målet veta vem som belönade?** Provisoriskt nej: Prince/Justicar får veta vad de fick, inte av vem (IC1 i `docs/decisions/effects.md`, `rewardLoyalty` i `packages/engine/src/effects/innerCircle.ts`). "Royal favor" tolkas som royal privilege. — hittad under: Inner Circle
+- [ ] **Fifth Tradition: hela ronden eller resten av ronden?** Provisoriskt bara aktioner som löses efter Fifth Tradition, och städerna låses där utföraren står då (IC2). — hittad under: Inner Circle
+- [ ] **Punish Treason: får målet veta vem som straffade?** Provisoriskt nej, bara att det tappade 25 blood (IC3). — hittad under: Inner Circle
 
 ## Motorbeslut (hittat under `docs/engine/001_motorbeslut.md`)
 
@@ -36,7 +39,7 @@ Frågor som bara lead game designern kan svara på. Designern är inte tillgäng
 
 ## Ronden (hittat under rondens skelett, `docs/engine/round-skeleton-plan.md`)
 - [ ] Riktiga aktionseffekter: pågår i `src/effects/` (plan `docs/engine/effects-plan.md`). `stubbedActionIds()` listar det som återstår.
-- [ ] Faserna 2a–2c, 4a–4d och 5a–5c är tomma krokar: contest-straff, storm, masquerade-kaskad, Ventrue +10, klan-curses, missions, start-of-turn-VP. (Archon-loyalty och minionernas ägarkrav ligger i 4b/4c sedan minions-PR:en.) (Income från städer, bleeds och aktioner, 5a–5c, är byggt: E9–E11.)
+- [ ] Faserna 2a–2c, 4a–4d och 5a–5c är tomma krokar: contest-straff, storm, masquerade-kaskad, Ventrue +10, klan-curses, missions. (Inner Circles +3 VP i 2c och Punish Treason/Pardon i 4b är byggda, IC3–IC5.) (Archon-loyalty och minionernas ägarkrav ligger i 4b/4c sedan minions-PR:en.) (Income från städer, bleeds och aktioner, 5a–5c, är byggt: E9–E11.)
 - [ ] Fight for Control-strider som löses i fas 4a nästa rond (spänner över rondgränsen).
 - [ ] Pending choices för målet (M8): fight/flee, acceptera Invite, återvända till contestad stad.
 - [ ] Klanregler som påverkar budget eller Trifle: Lasombra (ingen Trifle om mindre blood än förra ronden), Tremere (enda Thaumaturgy kostar ingen action), Salubri (en Give per rond).
@@ -46,7 +49,7 @@ Frågor som bara lead game designern kan svara på. Designern är inte tillgäng
 - [ ] Per-spelare-vyer ska filtrera `RoundResolution.events` (steg 4). Events saknar ännu `audience` (M18).
 
 ## Vampiric Society (hittat under `docs/decisions/society.md`)
-- [ ] **Replacement-debatter** (Inner Circle/Justicar förlorar titeln) är inte byggda. `Debate.kind: 'replacement'` finns i typen.
+- [ ] **Replacement-debatter** (Inner Circle/Justicar förlorar titeln) är inte byggda. `Debate.kind: 'replacement'` finns i typen. Inner Circles aktioner och VP är byggda (IC1–IC5); detta är det som återstår av titeln, tillsammans med Sabbats 10 VP för att bränna en Inner Circle (väntar på strid).
 - [ ] **GM-val av debatt:** GM kan inte välja eller skriva rondens debatt (SPEC Part C #9 nämner kurering). Behöver ett GM-kommando i servern.
 - [ ] **Pågående kampanjer:** en kampanj som startade före Vampiric Society får sin första debatt först när nästa rond öppnar (5d).
 - [ ] **Actionpanelen** visar inte rösterna; fel om för många röster syns där, men röstläget bara i fliken.

@@ -150,3 +150,31 @@ Källa: Long Night 2.0, MINIONS. Plan: [`docs/engine/minions-plan.md`](../engine
 ## E33. Archon-loyalty utan missions ⏸️
 **Beslut:** I fas 4c tappar varje Archon en loyalty counter, även den rond den rekryterats, och bränns vid 0. Inget stoppar det, eftersom missions är borttagna ur spelet (Gustaf 2026-11-19). The Master's Will ger +3.
 **Motivering:** "At the end of every round they lose one loyalty counter unless the Justicar has completed a mission." Utan missions gäller huvudregeln. En start-Archon lever alltså 3 ronder om Justicaren inte gör The Master's Will (30 blood). Designfråga i BACKLOG.
+
+---
+
+## Inner Circle (2026-12-06)
+
+Källa: Long Night 2.0, "Only inner circle members can perform the following actions" och VP-avsnittet "Inner circle". Trello-kortet "Inner Cirkel". Kod: `packages/engine/src/effects/innerCircle.ts`. Bottomless Wealth byggdes i steg 1 (inkomst 250 i 5c; förbudet mot förflyttning ligger i utkastanalysen, `movement_forbidden`).
+
+## IC1. Reward Loyalty
+**Beslut:** Titeln läses som omvärlden ser den när aktionen löses. En Prince får +1 royal privilege direkt (kan spenderas från nästa rond, eftersom spenderingen anges vid inlämning). En Justicar får 50 blood i fas 5c. Är målet varken Prince eller Justicar då misslyckas aktionen och kostnaden återbetalas. Målet får veta vad det fick (`loyalty_reward_received`), inte av vem, och dess inkomstpost saknar entry-id. En dold Archbishop förklädd till Prince belönas som en Prince.
+**Motivering:** "Royal favor" i regeln = royal privilege (enda Prince-resursen med det namnet). 2.0:s rondordning lägger "income from other sources" i slutet av ronden. Att inte avslöja givaren följer Awaken (E19): aktionen har Stealth +1, så den är tänkt att kunna döljas. Designfråga i BACKLOG.
+
+## IC2. Fifth Tradition
+**Beslut:** Står utföraren i en Camarilla-stad (stadens skenbara sekt, M3) när aktionen löses, ser hen resten av ronden varje aktion som controllern av den staden och av varje angränsande Camarilla-stad skulle se via stadens intercept (startstad, destination och målstäder, samma regel som `controllerSees` i `view/audience.ts`). Det gäller oavsett om staden har en aktiv controller. Städerna låses när aktionen löses (utföraren kan flytta efteråt). Gäller bara aktioner som löses efter Fifth Tradition, som Partner in Crime (E26). Annars misslyckas den och kostnaden återbetalas. Ligger i `scratch.fifthTradition`.
+**Motivering:** Motorn har ingen historik över vad en controller "skulle ha sett" tidigare i ronden; observationen räknas i ögonblicket (M18). Designfråga i BACKLOG (hela ronden eller resten).
+
+## IC3. Punish Treason
+**Beslut:** Målet måste vara skenbart Camarilla när aktionen löses (en dold Archbishop förklädd till Camarilla kan straffas, så inget avslöjas). I fas 4b tappar målet 25 blood, högst ner till 0, och bara en gång per rond även om flera Inner Circle straffar det. Målet får `treason_penalty` utan givare. Ett mål i torpor tappar också blood; ett bränt gör inte det.
+**Motivering:** "at the end of the round" = fas 4b (player end effects). "A vampire can only lose blood as a result of this action once per round."
+
+## IC4. Pardon
+**Beslut:** Målet måste ha en blood hunt när aktionen löses, annars misslyckas den. I fas 4b tas blood hunten bort med ett publikt event `blood_hunt_cancelled`. Inner Circle får benåda sig själv.
+**Motivering:** Aktionen är Can't be hidden och blood hunts är publika i vyn (`bloodHunt` på varje spelare). Regeln utesluter inte en själv; katalogen tillät det redan (`includeSelf`).
+
+## IC5. +3 VP varannan rond
+**Beslut:** M20: i fas 2c i rond 2, 4, 6 och 8 får varje Inner Circle (sann titel, inte bränd) +3 VP med regeln `title:inner_circle` i ledgern. Startens 3 VP bokförs redan vid skapandet (`start`).
+
+## IC6. Inte byggt här
+Replacement-debatter när en Inner Circle förlorar titeln eller bränns, Sabbats 10 VP för att bränna en Inner Circle (väntar på strid, steg 3), Signet of King Saul (artefakt, steg 6) och ett Inner Circle-stronghold vid kampanjstart (Trello "GM kampanj set up") ligger i BACKLOG.

@@ -50,7 +50,7 @@ function payPending(ctx: PhaseContext, kind: 'bleed' | 'other', eventKind: strin
     if (!player || player.status === 'burned') continue;
     const amount = items.reduce((s, i) => s + i.amount, 0);
     player.blood += amount;
-    const list: Json = items.map((i) => ({ amount: i.amount, source: i.source, entryId: i.entryId }));
+    const list: Json = items.map((i) => (i.entryId !== undefined ? { amount: i.amount, source: i.source, entryId: i.entryId } : { amount: i.amount, source: i.source }));
     ctx.emit(eventKind, { amount, items: list }, pid);
   }
 }
