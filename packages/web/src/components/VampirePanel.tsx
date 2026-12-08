@@ -37,6 +37,14 @@ export function VampirePanel({ vampire }: { vampire: VampireSummary }) {
         </div>
       </dl>
       <ClanTraits clan={vampire.clan} />
+      <p className="vampire-exp" data-testid="vampire-exp" title="Spend EXP with the Grow in Power action (50 blood per EXP)">
+        EXP spent: {vampire.exp.spent} / {vampire.exp.cap}
+      </p>
+      {vampire.disciplines.length > 0 && (
+        <p className="vampire-disciplines" aria-label="Disciplines">
+          {vampire.disciplines.map((d) => (d.mastered ? `${d.name} (M)` : d.name)).join(', ')}
+        </p>
+      )}
     </section>
   );
 }

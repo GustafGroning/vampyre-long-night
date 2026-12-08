@@ -5,12 +5,13 @@ import { ARTIFACT_KEYS } from '../../content/artifacts.js';
 import type { ActionDefinition } from '../../round/actions.js';
 import { recruitCost } from '../recruit.js';
 import { define, movesTo } from '../define.js';
+import { growInPowerEligible, growInPowerParams } from '../levelUp.js';
+import { growPurchases, purchasesExp } from '../../characters/levelUp.js';
 import {
   characterParam,
   citiesAdjacentTo,
   cityParam,
   here,
-  numParam,
   ownMinions,
   playerParam,
   sailDestinations,
@@ -128,22 +129,11 @@ export const PERSONAL_ACTIONS: ActionDefinition[] = [
     category: 'personal',
     performer: 'vampire',
     stealth: 0,
-    cost: (ctx) => 50 * numParam(ctx, 'exp'),
+    // 50 blood per EXP (gd:1167). Köpen väljs i entryn (E34).
+    cost: (ctx) => ctx.content.rules.bloodPerExp * purchasesExp(ctx.content, growPurchases(ctx.action.params).purchases),
     trifle: true,
-    params: [
-      {
-        key: 'exp',
-        label: 'EXP (50 blood each)',
-        kind: 'number',
-        range: ({ view, content }) => ({
-          min: 1,
-          max: Math.max(1, content.rules.expLifetimeCap - view.me.exp.spentTotal),
-          step: 1,
-        }),
-      },
-    ],
-    eligible: ({ view, content }) =>
-      view.me.exp.spentTotal >= content.rules.expLifetimeCap ? `Max ${content.rules.expLifetimeCap} EXP per campaign` : null,
+    params: growInPowerParams,
+    eligible: growInPowerEligible,
   }),
   define({
     id: 'awaken',

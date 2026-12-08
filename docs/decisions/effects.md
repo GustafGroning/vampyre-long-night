@@ -178,3 +178,18 @@ Källa: Long Night 2.0, "Only inner circle members can perform the following act
 
 ## IC6. Inte byggt här
 Replacement-debatter när en Inner Circle förlorar titeln eller bränns, Sabbats 10 VP för att bränna en Inner Circle (väntar på strid, steg 3), Signet of King Saul (artefakt, steg 6) och ett Inner Circle-stronghold vid kampanjstart (Trello "GM kampanj set up") ligger i BACKLOG.
+## E34. Level up = Grow in Power, flera köp i en aktion (Trello "EXP")
+**Beslut:** Vampyren levlar under kampanjen med aktionen Grow in Power, som regelboken säger (gd:1167, 2.0: "Get 1 EXP for every 50 blood spent. Spend the EXP as you make this action."). Spelaren väljer i entryn hur många uppgraderingar (`count`) och sedan varje uppgradering (`upgrade_1` …) med disciplin där det behövs (`discipline_1` …). Kostnaden är 50 blood (`rules.bloodPerExp`) gånger summan av uppgraderingarnas EXP. Samma uppgraderingar, kostnader och max +3 per stat som vid skapandet (`content.expUpgrades`); taket 12 EXP räknar skapandets EXP (`exp.spentTotal`). `exp.unspent` används inte: EXP sparas aldrig.
+**Motivering:** Regeltexten låter en Grow in Power köpa flera uppgraderingar. Ett eget level up-steg i ronden (kortets förslag, som builds i Diplomacy) är en designändring och står som öppen fråga i BACKLOG.
+
+## E35. Alla uppgraderingar syns i valet, med skäl när de inte går
+**Beslut:** `ParamOption.disabledReason`: alternativet visas men går inte att välja och räknas inte som giltigt värde (`optionValues`). Grow in Power visar alla sex uppgraderingarna med "N EXP, X blood" och regeltexten; de som inte går (taket, max +3, inga discipliner kvar, plats för senare köp i samma aktion) är gråade med skälet. Tidigare Grow in Power-entries i listan räknas in (`statusBeforeEntry`).
+**Motivering:** Kortet: "En spelare ska kunna se vilka alternativ de har när de spenderar EXP."
+
+## E36. Köpen kontrolleras igen vid upplösning; allt eller inget
+**Beslut:** Effekten (`effects/growInPower.ts`) går igenom köpen i ordning mot vampyrens state just då. Går något köp inte, eller räcker poolen inte till My treasure, misslyckas hela aktionen och blood återbetalas (C11). En disciplin som lärs tidigare i samma aktion får bemästras (som K7 vid skapandet). Stat-köpen läggs som permanenta modifiers med källa `exp:<key>`, samma källa som vid skapandet, så att max +3 räknas över hela kampanjen.
+**Motivering:** Spelaren ska aldrig betala för en uppgradering den inte får.
+
+## E37. My treasure under kampanjen
+**Beslut:** Artefakten dras seedat ur kampanjens artefaktpool (`holder: pool`, utan artefakter som kräver ett val, K14) och bärs av vampyren. Bara spelaren får veta vilken (event `exp_spent`). Andra ser bara att Grow in Power gjordes, om de ser aktionen.
+**Motivering:** Samma pool som startartefakterna (characters/setup.ts).

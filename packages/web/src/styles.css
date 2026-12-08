@@ -49,6 +49,7 @@ body { margin: 0; background: var(--bg); }
 .clan-traits div { margin-top: 4px; }
 .clan-traits dt { font-weight: 700; }
 .clan-traits dd { margin: 0; }
+.vampire-exp, .vampire-disciplines { margin: 6px 0 0; font-size: 0.9rem; color: #444; }
 
 .action-panel { padding: 12px; display: flex; flex-direction: column; gap: 8px; background: #b9bba8; flex: 1; }
 .action-panel h2 { margin: 0; font-size: 1.6rem; }

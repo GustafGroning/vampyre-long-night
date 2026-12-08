@@ -73,6 +73,11 @@ export interface ParamOption {
   label: string;
   /** Extra text till gränssnittet, t.ex. "kostar 50". */
   hint?: string;
+  /**
+   * Satt = alternativet visas men går inte att välja, med skälet (Grow in Power
+   * visar alla EXP-uppgraderingar, E35). Räknas inte som giltigt värde.
+   */
+  disabledReason?: string;
 }
 
 export interface NumberRange {
