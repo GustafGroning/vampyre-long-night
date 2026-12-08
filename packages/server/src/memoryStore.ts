@@ -8,6 +8,10 @@ import type { CampaignRole, CampaignSummary } from './api.js';
 import type {
   AuthAdmin,
   CampaignMember,
+  ChatCreateArgs,
+  ChatPostArgs,
+  StoredChatChannel,
+  StoredChatMessage,
   CommitArgs,
   LoadedGame,
   Membership,
@@ -272,6 +276,112 @@ export class MemoryStore implements Store, AuthAdmin {
       email: this.users.get(userId)?.email ?? null,
       displayName: m.displayName,
       role: m.role,
+      playerId: m.playerId,
     }));
+  }
+
+  // -------------------------------------------------------------------------
+  // Chattar: samma semantik som game_chat_* i 20261202150000_game_chat.sql.
+
+  readonly chats = new Map<string, Omit<StoredChatChannel, 'unread' | 'lastMessageAt'>>();
+  readonly chatMessageRows: StoredChatMessage[] = [];
+  /** `${channelId}|${userId}` -> senast lästa meddelande. */
+  readonly chatReads = new Map<string, number>();
+  private messageSeq = 0;
+
+  private chatKey(members: string[]): string {
+    return [...new Set(members)].sort().join(',');
+  }
+
+  private duplicateOf(campaignId: string, members: string[]): string | null {
+    const key = this.chatKey(members);
+    for (const ch of this.chats.values()) {
+      if (ch.campaignId === campaignId && ch.kind !== 'combat' && this.chatKey(ch.members) === key) return ch.id;
+    }
+    return null;
+  }
+
+  private withStats(ch: Omit<StoredChatChannel, 'unread' | 'lastMessageAt'>, userId: string | null): StoredChatChannel {
+    const msgs = this.chatMessageRows.filter((m) => m.channelId === ch.id);
+    const read = userId ? (this.chatReads.get(`${ch.id}|${userId}`) ?? 0) : 0;
+    return {
+      ...copy(ch),
+      lastMessageAt: msgs.length > 0 ? msgs[msgs.length - 1]!.at : null,
+      unread: userId ? msgs.filter((m) => m.id > read && m.authorUser !== userId).length : 0,
+    };
+  }
+
+  async chatChannels(campaignId: string, userId: string): Promise<StoredChatChannel[]> {
+    return [...this.chats.values()].filter((c) => c.campaignId === campaignId).map((c) => this.withStats(c, userId));
+  }
+
+  async chatChannel(campaignId: string, channelId: string): Promise<StoredChatChannel | null> {
+    const ch = this.chats.get(channelId);
+    return ch && ch.campaignId === campaignId ? this.withStats(ch, null) : null;
+  }
+
+  async chatCreate(a: ChatCreateArgs): Promise<{ created: true } | { created: false; existingId: string }> {
+    if (a.kind !== 'combat') {
+      const existing = this.duplicateOf(a.campaignId, a.members);
+      if (existing) return { created: false, existingId: existing };
+    } else if (a.combatId) {
+      for (const ch of this.chats.values()) {
+        if (ch.campaignId === a.campaignId && ch.combatId === a.combatId) return { created: false, existingId: ch.id };
+      }
+    }
+    this.chats.set(a.id, {
+      id: a.id,
+      campaignId: a.campaignId,
+      kind: a.kind,
+      members: [...new Set(a.members)].sort(),
+      title: a.title,
+      combatId: a.combatId ?? null,
+      createdAt: a.at,
+      closedAt: null,
+    });
+    return { created: true };
+  }
+
+  async chatEnsureAskGm(campaignId: string, playerIds: string[], at: number): Promise<void> {
+    for (const p of playerIds) {
+      if (this.duplicateOf(campaignId, [p])) continue;
+      const id = `chat-${++this.seq}`;
+      this.chats.set(id, { id, campaignId, kind: 'ask_gm', members: [p], title: null, combatId: null, createdAt: at, closedAt: null });
+    }
+  }
+
+  async chatMessages(channelId: string, q: { after?: number; before?: number; limit: number }): Promise<StoredChatMessage[]> {
+    const all = this.chatMessageRows.filter((m) => m.channelId === channelId);
+    if (q.after !== undefined) return copy(all.filter((m) => m.id > q.after!).slice(0, q.limit));
+    const older = q.before !== undefined ? all.filter((m) => m.id < q.before!) : all;
+    return copy(older.slice(Math.max(0, older.length - q.limit)));
+  }
+
+  async chatPost(a: ChatPostArgs): Promise<StoredChatMessage | null> {
+    const ch = this.chats.get(a.channelId);
+    if (!ch || ch.closedAt !== null) return null;
+    const row: StoredChatMessage = {
+      id: ++this.messageSeq,
+      channelId: a.channelId,
+      authorUser: a.authorUser,
+      authorPlayer: a.authorPlayer,
+      authorName: a.authorName,
+      body: a.body,
+      at: a.at,
+    };
+    this.chatMessageRows.push(row);
+    return copy(row);
+  }
+
+  async chatMarkRead(channelId: string, userId: string, messageId: number): Promise<void> {
+    const k = `${channelId}|${userId}`;
+    this.chatReads.set(k, Math.max(this.chatReads.get(k) ?? 0, messageId));
+  }
+
+  async chatClose(channelId: string, at: number): Promise<boolean> {
+    const ch = this.chats.get(channelId);
+    if (!ch || ch.closedAt !== null) return false;
+    ch.closedAt = at;
+    return true;
   }
 }

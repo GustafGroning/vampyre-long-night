@@ -3,9 +3,11 @@
  * Startsidan visar kampanjerna man hör till och kontots vampyrer (P18).
  * Ingen design här heller; bara flödet.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CampaignSummary } from '@vampyre/server/api';
-import { App } from './App';
+import { App, type ChatSetup } from './App';
+import { ChatPanel } from './chat/ChatPanel';
+import { createChatPort } from './chat/chatPort';
 import { CampaignLobby } from './characters/CampaignLobby';
 import { CharacterList } from './characters/CharacterList';
 import { ApiClientError, type ApiClient } from './server/apiClient';
@@ -34,6 +36,30 @@ function rememberOpen(id: string | null): void {
   } catch {
     // Bara en bekvämlighet.
   }
+}
+
+/** Utan ringklocka (lokal server) pollas chattarna ofta; det kostar inga Edge Function-anrop. */
+const DEV_CHAT_POLL_MS = 5_000;
+
+function useChatSetup(api: ApiClient, auth: AuthClient, campaignId: string): ChatSetup {
+  return useMemo(
+    () => ({
+      port: createChatPort(api, campaignId),
+      campaignId,
+      ...(auth.doorbell ? { doorbell: auth.doorbell } : { pollMs: DEV_CHAT_POLL_MS }),
+    }),
+    [api, auth, campaignId],
+  );
+}
+
+/** GM:s chattar: alla chattar i kampanjen (C2). GM har ingen spelarskärm. */
+function GmChatScreen({ api, auth, campaignId }: { api: ApiClient; auth: AuthClient; campaignId: string }) {
+  const chat = useChatSetup(api, auth, campaignId);
+  return (
+    <main className="gm-chats">
+      <ChatPanel {...chat} />
+    </main>
+  );
 }
 
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong');
@@ -144,11 +170,13 @@ function HomeScreen({
   campaigns,
   error,
   onOpen,
+  onOpenGmChats,
 }: {
   api: ApiClient;
   campaigns: CampaignSummary[] | null;
   error: string | null;
   onOpen: (id: string) => void;
+  onOpenGmChats: (id: string) => void;
 }) {
   // Räknas upp när vampyrerna ändras, så att lobbyerna och listan laddar om varandra.
   const [refreshKey, setRefreshKey] = useState(0);
@@ -169,12 +197,22 @@ function HomeScreen({
                 <strong>{c.name}</strong>{' '}
                 {c.stage === 'lobby' ? (
                   <CampaignLobby api={api} campaign={c} refreshKey={refreshKey} onCharactersChanged={changed} />
-                ) : c.playerId ? (
-                  <button type="button" onClick={() => onOpen(c.campaignId)} aria-label={`Open ${c.name}`}>
-                    Open
-                  </button>
                 ) : (
-                  <span>{c.role === 'gm' ? 'GM (no player to show)' : 'No player linked yet'}</span>
+                  <>
+                    {c.playerId ? (
+                      <button type="button" onClick={() => onOpen(c.campaignId)} aria-label={`Open ${c.name}`}>
+                        Open
+                      </button>
+                    ) : (
+                      c.role !== 'gm' && <span>No player linked yet</span>
+                    )}{' '}
+                    {c.role === 'gm' && (
+                      // GM läser och skriver i alla chattar (C2). GM har ingen spelarskärm.
+                      <button type="button" onClick={() => onOpenGmChats(c.campaignId)} aria-label={`Chats in ${c.name}`}>
+                        Chats (GM)
+                      </button>
+                    )}
+                  </>
                 )}
               </li>
             ))}
@@ -187,7 +225,8 @@ function HomeScreen({
 }
 
 /** Laddar skärmen, och laddar om den när ronden har bytts. */
-function ServerScreen({ api, campaignId }: { api: ApiClient; campaignId: string }) {
+function ServerScreen({ api, auth, campaignId }: { api: ApiClient; auth: AuthClient; campaignId: string }) {
+  const chat = useChatSetup(api, auth, campaignId);
   const [loaded, setLoaded] = useState<LoadedScreen | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [newRound, setNewRound] = useState(false);
@@ -214,7 +253,7 @@ function ServerScreen({ api, campaignId }: { api: ApiClient; campaignId: string 
       <WatchRound api={api} loaded={loaded} onNewRound={() => setNewRound(true)} onReload={load} />
       {newRound && <p role="status">New round, loading…</p>}
       {/* key: ny rond = ny skärm, så listan och panelens state nollställs. */}
-      <App key={`${loaded.screen.campaignId}:${loaded.screen.round}:${loaded.screen.phase}`} port={loaded.port} />
+      <App key={`${loaded.screen.campaignId}:${loaded.screen.round}:${loaded.screen.phase}`} port={loaded.port} chat={chat} />
     </>
   );
 }
@@ -242,6 +281,7 @@ export function Root({ auth, api }: { auth: AuthClient; api: ApiClient }) {
   const [user, setUser] = useState<AuthUser | null | undefined>(undefined);
   const [campaigns, setCampaigns] = useState<CampaignSummary[] | null>(null);
   const [campaignId, setCampaignId] = useState<string | null>(null);
+  const [gmChats, setGmChats] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -252,6 +292,7 @@ export function Root({ auth, api }: { auth: AuthClient; api: ApiClient }) {
   useEffect(() => {
     setCampaigns(null);
     setCampaignId(null);
+    setGmChats(null);
     setError(null);
     if (!user) return;
     api
@@ -279,25 +320,40 @@ export function Root({ auth, api }: { auth: AuthClient; api: ApiClient }) {
   const bar = (
     <AccountBar
       user={user}
-      onHome={campaignId ? () => open(null) : null}
+      onHome={
+        campaignId || gmChats
+          ? () => {
+              open(null);
+              setGmChats(null);
+            }
+          : null
+      }
       onSignOut={() => {
         rememberOpen(null);
         void auth.signOut();
       }}
     />
   );
+  if (gmChats) {
+    return (
+      <>
+        {bar}
+        <GmChatScreen api={api} auth={auth} campaignId={gmChats} />
+      </>
+    );
+  }
   if (!campaignId) {
     return (
       <>
         {bar}
-        <HomeScreen api={api} campaigns={campaigns} error={error} onOpen={open} />
+        <HomeScreen api={api} campaigns={campaigns} error={error} onOpen={open} onOpenGmChats={setGmChats} />
       </>
     );
   }
   return (
     <>
       {bar}
-      <ServerScreen api={api} campaignId={campaignId} />
+      <ServerScreen api={api} auth={auth} campaignId={campaignId} />
     </>
   );
 }

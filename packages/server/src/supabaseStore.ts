@@ -8,6 +8,10 @@ import type { CampaignRole, CampaignSummary } from './api.js';
 import type {
   AuthAdmin,
   CampaignMember,
+  ChatCreateArgs,
+  ChatPostArgs,
+  StoredChatChannel,
+  StoredChatMessage,
   CommitArgs,
   LoadedGame,
   Membership,
@@ -22,6 +26,11 @@ export interface SupabaseConfig {
   serviceRoleKey: string;
   fetch?: typeof fetch;
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Användarens privata Realtime-kanal (policyn i 20261202150000_game_chat.sql). */
+export const inboxTopic = (userId: string) => `inbox:${userId}`;
 
 export class SupabaseError extends Error {
   constructor(
@@ -184,6 +193,79 @@ export class SupabaseStore implements Store, AuthAdmin {
 
   members(campaignId: string): Promise<CampaignMember[]> {
     return this.rpc('game_campaign_members', { _campaign: campaignId });
+  }
+
+  // Chattar (20261202150000_game_chat.sql)
+
+  chatChannels(campaignId: string, userId: string): Promise<StoredChatChannel[]> {
+    return this.rpc('game_chat_channels_list', { _campaign: campaignId, _user: userId });
+  }
+
+  async chatChannel(campaignId: string, channelId: string): Promise<StoredChatChannel | null> {
+    // Ett id som inte är ett uuid finns inte (och skulle ge ett typfel i Postgres).
+    if (!UUID.test(channelId)) return null;
+    return this.rpc('game_chat_channel_get', { _campaign: campaignId, _channel: channelId });
+  }
+
+  chatCreate(a: ChatCreateArgs): Promise<{ created: true } | { created: false; existingId: string }> {
+    return this.rpc('game_chat_create', {
+      _id: a.id,
+      _campaign: a.campaignId,
+      _kind: a.kind,
+      _members: a.members,
+      _title: a.title,
+      _created_by: a.createdBy,
+      _at_ms: a.at,
+      _combat_id: a.combatId ?? null,
+    });
+  }
+
+  async chatEnsureAskGm(campaignId: string, playerIds: string[], at: number): Promise<void> {
+    await this.rpc('game_chat_ensure_ask_gm', { _campaign: campaignId, _players: playerIds, _at_ms: at });
+  }
+
+  chatMessages(channelId: string, q: { after?: number; before?: number; limit: number }): Promise<StoredChatMessage[]> {
+    return this.rpc('game_chat_messages_list', {
+      _channel: channelId,
+      _after: q.after ?? null,
+      _before: q.before ?? null,
+      _limit: q.limit,
+    });
+  }
+
+  chatPost(a: ChatPostArgs): Promise<StoredChatMessage | null> {
+    return this.rpc('game_chat_post', {
+      _channel: a.channelId,
+      _author_user: a.authorUser,
+      _author_player: a.authorPlayer,
+      _author_name: a.authorName,
+      _body: a.body,
+      _at_ms: a.at,
+    });
+  }
+
+  async chatMarkRead(channelId: string, userId: string, messageId: number): Promise<void> {
+    await this.rpc('game_chat_mark_read', { _channel: channelId, _user: userId, _message: messageId });
+  }
+
+  chatClose(channelId: string, at: number): Promise<boolean> {
+    return this.rpc('game_chat_close', { _channel: channelId, _at_ms: at });
+  }
+
+  /**
+   * Ringklockan (C8): en Broadcast per användare till den privata kanalen
+   * `inbox:<userId>` via Realtimes REST-API. Bara kampanj och chatt, aldrig text.
+   */
+  async notify(userIds: string[], payload: { campaignId: string; channelId: string }): Promise<void> {
+    if (userIds.length === 0) return;
+    const res = await this.fetch(`${this.cfg.url}/realtime/v1/api/broadcast`, {
+      method: 'POST',
+      headers: this.headers(),
+      body: JSON.stringify({
+        messages: userIds.map((u) => ({ topic: inboxTopic(u), event: 'chat', payload, private: true })),
+      }),
+    });
+    if (!res.ok) throw new SupabaseError(res.status, `broadcast: ${await res.text()}`);
   }
 
   /** Supabase Auth admin-API. `email_confirm` = inget mejl behövs (P3). */

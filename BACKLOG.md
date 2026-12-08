@@ -126,7 +126,7 @@ Plan i `docs/ui/artifacts-tab-plan.md`, beslut S24 och V20–V21.
 
 ## Spelservern (hittat under `docs/backend/server-plan.md`, beslut P1–P26)
 - [ ] **GM-gränssnitt i webben.** Idag skapas kampanjer, konton och upplösning med `packages/server/scripts/gm.ts`.
-- [ ] **Pausad upplösning (strid) kan inte återupptas.** `gm_resolve` sparar `RoundResolution` och sätter ronden till `suspended`, men det finns ingen operation för interrupt-svar och `continueResolution`. Byggs med combat (B6).
+- [ ] **Pausad upplösning (strid) kan inte återupptas.** `gm_resolve` sparar `RoundResolution` och sätter ronden till `suspended`, men det finns ingen operation för interrupt-svar och `continueResolution`. Byggs med combat (B6). Den operationen ska också anropa `syncCombatChats` efter sparning, som `gm_resolve` (C15).
 - [ ] **Automatisk upplösning vid deadline** (M10): kräver `pg_cron` + `pg_net` eller en schemalagd funktion. Idag löser GM.
 - [ ] **Realtime i stället för polling** (P6). Kräver en tabell per spelare som får läsas, t.ex. en "ny rond"-signal utan innehåll.
 - [ ] **Content per kampanj** (B4): server och klient använder `DEFAULT_CONTENT`.
@@ -143,3 +143,10 @@ Plan i `docs/ui/artifacts-tab-plan.md`, beslut S24 och V20–V21.
 - [ ] **Lösenordsåterställning och e-post** kräver egen SMTP i Supabase (P20). Tills dess: admin byter lösenord i dashboarden.
 - [ ] **Självregistrering är öppen för alla som hittar sidan** (P20). Inför skarp drift: stäng "Allow new users to sign up" eller lägg till inbjudningskod/CAPTCHA.
 - [ ] **GM utan spelare har ingen vy i webben** (P18): startsidan visar kampanjen men inget att öppna. Hör ihop med GM-gränssnittet ovan.
+
+## Chattar (in-game chat, 2026-12-02)
+
+- Automatiska sektkanaler (Camarilla/Anarch/Sabbat) och "All players" enligt planen §5 är inte byggda (C14). Sabbat-kanalen måste följa dold identitet. — hittad under: chattarna
+- Combat-chattar följer `Combat.attacker/defender`. Ska minions som hjälper till (`assistingMinions`, Bodyguard) också få vara med i chatten? Inte nu: bara de två sidorna. — hittad under: automatiska combat-chattar (C15)
+- Ringklockan kan också ersätta rondpollingen (`useRoundWatcher`): servern ringer när ronden löses. — hittad under: chattarna
+- Chattens skrivfält hamnar delvis under skärmkanten på låga fönster (layouten för `.main-area`). — hittad under: chattarna

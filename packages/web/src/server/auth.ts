@@ -7,6 +7,7 @@
  * (`npm run dev:server -w @vampyre/server`) kan användas utan Supabase.
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { ChatDoorbell } from '../chat/chatPort';
 
 export interface AuthUser {
   id: string;
@@ -22,6 +23,8 @@ export interface AuthClient {
   signOut(): Promise<void>;
   /** Anropas när användaren loggar in eller ut (även i en annan flik). Returnerar avregistrering. */
   onChange(cb: (user: AuthUser | null) => void): () => void;
+  /** Chattarnas ringklocka (Realtime). Saknas = bara polling (lokal server). */
+  doorbell?: ChatDoorbell;
 }
 
 export function createSupabaseAuth(url: string, anonKey: string): AuthClient {
@@ -56,6 +59,42 @@ export function createSupabaseAuth(url: string, anonKey: string): AuthClient {
     onChange(cb) {
       const { data } = sb.auth.onAuthStateChange((_event, session) => cb(toUser(session?.user)));
       return () => data.subscription.unsubscribe();
+    },
+    doorbell: supabaseDoorbell(sb),
+  };
+}
+
+/**
+ * Ringklockan (C8): den privata Realtime-kanalen `inbox:<user-id>`. Servern skickar
+ * bara `{ campaignId, channelId }`; innehållet hämtas alltid via `game`.
+ * Policyn i 20261202150000_game_chat.sql låter en bara lyssna på sin egen inbox.
+ */
+function supabaseDoorbell(sb: SupabaseClient): ChatDoorbell {
+  return {
+    subscribe(onPing, onStatus) {
+      let stopped = false;
+      let channel: ReturnType<SupabaseClient['channel']> | null = null;
+      void (async () => {
+        const { data } = await sb.auth.getSession();
+        const session = data.session;
+        if (!session || stopped) return;
+        await sb.realtime.setAuth(session.access_token);
+        if (stopped) return;
+        channel = sb
+          .channel(`inbox:${session.user.id}`, { config: { private: true } })
+          .on('broadcast', { event: 'chat' }, (msg) => {
+            const p = msg.payload as { campaignId?: unknown; channelId?: unknown } | undefined;
+            if (typeof p?.campaignId === 'string' && typeof p.channelId === 'string') {
+              onPing({ campaignId: p.campaignId, channelId: p.channelId });
+            }
+          })
+          .subscribe((status) => onStatus(status === 'SUBSCRIBED'));
+      })();
+      return () => {
+        stopped = true;
+        onStatus(false);
+        if (channel) void sb.removeChannel(channel);
+      };
     },
   };
 }
