@@ -83,7 +83,7 @@ Regelboksreferenser anges som `gd:NNN` (radnummer i `docs/rules/game_design.txt`
 **Motivering:** Regelboken säger att alla vampyrer har en domän men definierar den inte för titellösa.
 
 ### S11. Fält på spelaren som regler kräver
-**Beslut:** Utöver det rondtråden behöver finns: `bloodAtEndOfLastRound` (Lasombra-cursen), `hasCommittedDiablerie` (Sword of Judgment, Banu Haqim), `obsession` (Toreador, C8), `temporaryDisciplines` (Thaumaturgy, Vial of Elder Blood), `grantedArtifactActions` ((M)Thaumaturgy), `bloodHunt`, `scoredCities` (once-per-city VP per spelare och stad) och `actionBudgetModifiers` (Call a Crusade, Invite to the Camarilla; formen är rondtrådens).
+**Beslut:** Utöver det rondtråden behöver finns: `bloodAtEndOfLastRound` (Lasombra-cursen; heter nu `bloodAfterPayingLastRound`, CL4), `hasCommittedDiablerie` (Sword of Judgment, Banu Haqim), `obsession` (Toreador, C8), `temporaryDisciplines` (Thaumaturgy, Vial of Elder Blood), `grantedArtifactActions` ((M)Thaumaturgy), `bloodHunt`, `scoredCities` (once-per-city VP per spelare och stad) och `actionBudgetModifiers` (Call a Crusade, Invite to the Camarilla; formen är rondtrådens).
 `Player.exp.spentTotal` har taket 12 (gd:861) som invariant.
 
 ## Städer och karta
@@ -144,7 +144,7 @@ Regelboksreferenser anges som `gd:NNN` (radnummer i `docs/rules/game_design.txt`
 
 ### S21. Skapande av kampanj
 **Beslut:** `createGameState` tar emot **färdiga** karaktärer (klan, discipliner, stat-bonusar per källa, minions, artefakter) och en kartmall, och kastar om resultatet bryter mot en invariant. Titlarnas startpaket finns som data i `content/titles.ts` men valideras inte här; det hör till karaktärsskapandet (SPEC B7). Två regler tillämpas automatiskt: Banu Haqim får permanent −1 Strength och Archons får 3 loyalty counters.
-**Inte med än:** Toreador-obsessionen (C8) dras inte vid skapande ännu; fältet finns och är `null`.
+**Inte med än:** Toreador-obsessionen (C8) dras inte vid skapande ännu; fältet finns och är `null`. (Dras sedan 2026-12-06, CL5.)
 **Tillägg 2026-11-18:** Karaktärsskapandet ligger i `src/characters/` och producerar `PlayerSetup` (se [`characters.md`](characters.md)). `PlayerSetup.startingCityUpgrades` lades till för startstadens uppgraderingar.
 
 ### S22. Validering

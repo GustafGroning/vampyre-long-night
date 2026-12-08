@@ -189,11 +189,13 @@ describe('Archbishopens aktioner', () => {
 
   it('Esbat: bleed 2X D10; med VP blir det ingen blood men 1 VP per 20', () => {
     const w = table();
-    const s = withBase(w.state, 'south', 2);
+    // Ventrue: Picky eater −10 gäller också Esbat (testernas standardklan är Brujah, CL1).
+    const base = withBase(w.state, 'south', 2);
+    const bishop = base.players[w.P.bishop!]!;
+    const s = { ...base, players: { ...base.players, [w.P.bishop!]: { ...bishop, clan: 'ventrue' as const } } };
     const blood = run(w, { bishop: [v('esbat', { city: 'south', reward: 'blood' })] }, s);
     const bled = events(blood, 'bled')[0]!.data!;
     expect((bled.dice as number[]).length).toBe(4);
-    // Fixturens klan är Ventrue: Picky eater −10 gäller också Esbat.
     expect(bled.gained).toBe(Math.max(0, (bled.drained as number) - 10));
     const vp = run(w, { bishop: [v('esbat', { city: 'south', reward: 'vp' })] }, s);
     const ev = events(vp, 'esbat_vp')[0]!.data!;

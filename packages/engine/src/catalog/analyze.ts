@@ -32,6 +32,7 @@ import type {
 } from '../round/types.js';
 import { minionIsResting } from '../state/queries.js';
 import { optionValues } from './options.js';
+import { bloodMageFreeIndex, mastersOfShadowsIndex, maxGivesPerRound, trifleBlocked } from './clans.js';
 import { ACTION_CATALOG } from './registry.js';
 import { boughtVotes, totalVotes, voteProblem } from '../society/votes.js';
 import type { CatalogContext, NumberRange, ParamKind, ParamOption, ParamSpec, ProjectedPositions } from './types.js';
@@ -72,6 +73,8 @@ export interface DraftEntryAnalysis {
   ap: 0 | 1;
   /** Entryn är gratis för att den är rondens första Trifle. */
   trifleFree: boolean;
+  /** Entryn kostar ingen action point tack vare klanen (Blood mage, CL6). */
+  clanFree: boolean;
   /** Aktionen kostar aldrig en action point (Give, Buy Votes, vissa artefakter). */
   freeSlot: boolean;
   /** Blood-kostnad, eller null om den beror på val som inte är gjorda än. */
@@ -418,6 +421,10 @@ export function analyzeDraft(
   const movingVampire: number[] = [];
   const forbidsMovement: number[] = [];
   const locked = new Map<MinionId, number>();
+  // Klanregler (CL4, CL6, CL8)
+  const noTrifle = trifleBlocked(me, content);
+  const bloodMageIdx = bloodMageFreeIndex(me.clan, content, draft.actions, registry, skip);
+  const maxGives = maxGivesPerRound(me.clan, content);
 
   draft.actions.forEach((action, index) => {
     if (skip.has(index)) return;
@@ -430,6 +437,7 @@ export function analyzeDraft(
       performer: action.performer,
       ap: 0,
       trifleFree: false,
+      clanFree: false,
       freeSlot: def?.slot === 'free',
       cost: null,
       income: null,
@@ -483,6 +491,8 @@ export function analyzeDraft(
       perAction.set(def.id, n);
       if (def.maxPerRound !== undefined && n > def.maxPerRound)
         err('max_per_round', `${def.name} may be done at most ${def.maxPerRound} time(s) per round`);
+      else if (def.id === 'give' && maxGives !== null && n > maxGives)
+        err('max_per_round', `Hated by kindred: at most ${maxGives} Give per round`);
 
       if (def.grantsMinionAction && pc.complete) {
         const target = action.params?.minionId as MinionId;
@@ -490,7 +500,11 @@ export function analyzeDraft(
       }
 
       let costsSlot = def.slot !== 'free';
-      if (costsSlot && !trifleUsed && isTrifle(def, me)) {
+      if (costsSlot && index === bloodMageIdx) {
+        costsSlot = false;
+        entry.clanFree = true;
+      }
+      if (costsSlot && !trifleUsed && !noTrifle && isTrifle(def, me)) {
         trifleUsed = true;
         costsSlot = false;
         entry.trifleFree = true;
@@ -532,6 +546,11 @@ export function analyzeDraft(
     entries.find((e) => e.index === index)?.errors.push(issue);
     errors.push(issue);
   };
+
+  // Masters of shadows (CL9): den valda entryn visas som Undetectable.
+  const shadowIdx = mastersOfShadowsIndex(me.clan, content, draft.actions, registry, skip);
+  const shadowEntry = shadowIdx === null ? undefined : entries.find((x) => x.index === shadowIdx);
+  if (shadowEntry) shadowEntry.stealth = 'undetectable';
 
   // Exclusive (Go Anarch): måste vara enda vampyraktionen. Flagga sista vampyraktionen.
   const exclusive = vampireEntries.some((i) => registry[draft.actions[i]!.actionId]?.exclusive);

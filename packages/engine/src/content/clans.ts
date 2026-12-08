@@ -67,7 +67,7 @@ export const CLAN_DEFINITIONS: Readonly<Record<Clan, ClanDefinition>> = {
     key: 'hecata',
     name: 'Hecata',
     disciplines: ['auspex', 'fortitude', 'oblivion'],
-    boon: { key: 'necromancers', name: 'Necromancers', text: 'If this vampire loses a minion, they gain a lvl 1 Ghoul.' },
+    boon: { key: 'necromancers', name: 'Necromancers', text: 'If one of this vampire\'s minions is killed, they gain a lvl 1 Ghoul.' },
     curse: { key: 'a_cursed_kiss', name: 'A cursed kiss', text: 'Recruiting a minion costs +10 blood.' },
   },
   lasombra: {
@@ -141,7 +141,7 @@ export const CLAN_DEFINITIONS: Readonly<Record<Clan, ClanDefinition>> = {
     curse: {
       key: 'obsession',
       name: 'Obsession',
-      text: 'At the start of the game the GM generates a random obsession. The obsession can be an artifact, city or even a minion. If this vampire does not own or control their obsession they lose 10 blood at the end of every turn.',
+      text: 'At the start of the game a random artifact in the campaign becomes this vampire\'s obsession. If this vampire does not own their obsession they lose 10 blood at the end of every turn.',
     },
   },
   tremere: {
@@ -178,3 +178,17 @@ export const CLAN_DEFINITIONS: Readonly<Record<Clan, ClanDefinition>> = {
     curse: { key: 'picky_eater', name: 'Picky eater', text: 'Get -10 blood on every Bleed action.' },
   },
 };
+
+/** Nyckeln för en klans boon respektive curse. */
+export type ClanTraitKey = string;
+
+/** Har klanen boonen eller cursen med `key`? Klanreglerna slår upp på nyckeln, inte på klanen. */
+export function clanHasTrait(clans: Readonly<Record<Clan, ClanDefinition>>, clan: Clan, key: ClanTraitKey): boolean {
+  const c = clans[clan];
+  return c !== undefined && (c.boon.key === key || c.curse.key === key);
+}
+
+/** Seduction (Ministry): gäller Eye- och Archon-minions mot vampyren (CL12). */
+export function seductionApplies(clans: Readonly<Record<Clan, ClanDefinition>>, clan: Clan, minionType: string): boolean {
+  return (minionType === 'eye' || minionType === 'archon') && clanHasTrait(clans, clan, 'seduction');
+}

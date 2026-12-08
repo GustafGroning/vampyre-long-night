@@ -4,7 +4,8 @@
  * är högre (E24). Används av Keep an Eye on Them nu och av strid och
  * informationsaktioner i steg 3–4.
  *
- * Modifiers som ännu inte är med (Apex predators, Animalism, Gangrel eye,
+ * Klanens modifiers (Apex predators, Seduction) kommer från effects/clans.ts.
+ * Modifiers som ännu inte är med (Animalism, Gangrel eye,
  * Pumping Heart, Orb of Ulain, (M)Obfuscate, Hide the Master) står i BACKLOG.
  */
 import type { ActionContext } from '../round/actions.js';
@@ -12,6 +13,7 @@ import type { Json } from '../round/types.js';
 import type { MinionId, PlayerId } from '../state/ids.js';
 import { minionStat, playerStat } from '../state/queries.js';
 import type { GameState } from '../state/types.js';
+import { clanHuntModifier } from './clans.js';
 
 export type HuntParty = { kind: 'player'; id: PlayerId } | { kind: 'minion'; id: MinionId };
 
@@ -36,7 +38,8 @@ export function performerParty(ctx: ActionContext): HuntParty {
 export function huntRoll(ctx: ActionContext, hunter: HuntParty, target: HuntParty): HuntResult {
   const h = ctx.rng.die(4);
   const t = ctx.rng.die(4);
-  const ht = h + stat(ctx, hunter, 'intercept');
+  // Klanens modifiers (Apex predators, Seduction; CL12).
+  const ht = h + stat(ctx, hunter, 'intercept') + clanHuntModifier(ctx.state as GameState, ctx.content, hunter, target);
   const tt = t + stat(ctx, target, 'stealth');
   return { success: ht > tt, hunter: { roll: h, total: ht }, target: { roll: t, total: tt } };
 }

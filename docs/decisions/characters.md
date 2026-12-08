@@ -70,6 +70,6 @@
 **Motivering:** Kortets oro var att spelaren bygger vampyrer och sedan inte förstår varför de inte går att välja. Att ändra titeln på originalet i lobbyn skulle ta det från andra kampanjer med den gamla titeln.
 
 ## Inte med än
-- Toreador-obsessionen (C8) dras inte vid start (som tidigare, S21).
+- Toreador-obsessionen (C8) dras i `createGameState` sedan 2026-12-06 (CL5).
 - Justicar-missions.
 - GM-godkännande av karaktärer (SPEC B2 nämner det som alternativ).

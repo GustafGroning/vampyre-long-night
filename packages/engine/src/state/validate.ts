@@ -125,8 +125,7 @@ export function validateState(state: GameState, content: Content): StateIssue[] 
     for (const e of p.vpLedger) if (!Number.isInteger(e.amount)) add(at, `VP row ${e.rule} is not an integer`);
     if (p.obsession) {
       const o = p.obsession;
-      const ok = o.kind === 'city' ? cityExists(o.id) : o.kind === 'minion' ? o.id in state.minions : o.id in state.artifacts;
-      if (!ok) add(at, `obsession points to unknown ${o.kind} ${o.id}`);
+      if (o.kind !== 'artifact' || !(o.id in state.artifacts)) add(at, `obsession points to unknown ${o.kind} ${o.id}`);
     }
   }
 

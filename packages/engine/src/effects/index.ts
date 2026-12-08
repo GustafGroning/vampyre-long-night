@@ -50,6 +50,7 @@ import {
   spreadingTheTruthOfCain,
 } from './sabbat.js';
 import { fail, ok, performerCity, performerMinion } from './util.js';
+import { withAlwaysListening } from './clans.js';
 
 export type Effect = Pick<ActionDefinition, 'resolve'> & Partial<Pick<ActionDefinition, 'resume'>>;
 
@@ -191,7 +192,8 @@ export const EFFECTS: Readonly<Record<string, Effect>> = {
 export function withEffects(defs: readonly ActionDefinition[]): ActionDefinition[] {
   return defs.map((d) => {
     const e = EFFECTS[d.id];
-    return e ? { ...d, ...e } : d;
+    // Klanregler som hänger på en aktions utfall (Always listening, CL12).
+    return withAlwaysListening(e ? { ...d, ...e } : d);
   });
 }
 
@@ -207,4 +209,5 @@ export {
   BASE_REVEALING_ACTIONS,
   SABBAT_BASE_BLOOD_PER_LEVEL,
 } from './sabbat.js';
+export { clanEndOfRoundPhase, clanIncomePhase, killMinion, prophecyFacts } from './clans.js';
 export { archonLoyaltyPhase, minionAllegiancePhase, partnerInCrimeBonus, HIDE_AND_SPY_SOURCE } from './minions.js';

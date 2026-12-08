@@ -228,3 +228,59 @@ Replacement-debatter när en Inner Circle förlorar titeln eller bränns, Sabbat
 ## SB10. Sabbat-baser som hittas ⏸️
 **Beslut:** Se S25 och V22. Den som får `action_observed` för en löst Build the Base, Burn the Weak!, Spreading the Truth of Cain, Shovelhead Attack! eller Esbat hittar basen i målstaden (efter effekten). Sabbat Interrogations som sänker en bas ger också kunskap.
 
+## Klanernas boons och curses (2026-12-06)
+
+Trello-kortet "Clan Boons & Curses: frågor till designern" med Jakobs svar (2026-12-03). Regeltexten i Long Night 2.0 ("THE CLANS"). Plan: `docs/engine/clan-rules-plan.md`. Koden: `src/catalog/clans.ts` (listan) och `src/effects/clans.ts` (upplösningen). ⏸️ = provisoriskt, frågan står i BACKLOG.
+
+## CL1. Klanreglerna slås upp på trait-nyckeln
+**Beslut:** Reglerna frågar `clanHasTrait(content.clans, clan, '<key>')`, inte efter klanen. Testernas standardklan är Brujah, vars regler båda kräver strid och alltså inte påverkar blood eller stats.
+**Motivering:** Content kan byta boon/curse utan kodändring. Med Ventrue som standard fick alla tester +10 blood per rond.
+
+## CL2. Ventrue wealth i fas 5c
+**Beslut:** +10 blood i fas 5c ("other income"), efter aktionernas inkomst. Gäller även i torpor, inte bränd.
+
+## CL3. Domän utan titel
+**Beslut:** En vampyr utan titel har ingen domän (`domainCityIds` = []). Justicar och Inner Circle: alla Camarilla-städer. Påverkar Bound by earth, Bleed (1D10 utanför domänen) och aktioner som väljer stad i domänen.
+**Motivering:** Jakobs svar 2026-12-03. Tidigare var en titellös vampyrs domän dess kontrollerade städer.
+
+## CL4. Over ambitious
+**Beslut:** Fas 1a sparar `bloodAfterPayingLastRound` = blood direkt efter att aktionerna betalats (före upkeep). Nästa rond får en Lasombra inte använda Trifle om blood nu (i början av ronden, vid inlämning) är lägre. Fältet hette `bloodAtEndOfLastRound` och sattes aldrig; äldre sparade states saknar det och räknas som `null`.
+**Motivering:** Jakobs svar: jämför blood efter betalning med blood i början av nästa rond.
+
+## CL5. Obsession ⏸️
+**Beslut:** Alltid en artefakt (`ObsessionTarget` har bara `artifact`). Dras seedat när kampanjen skapas: helst en artefakt som någon annan redan har (spelare, minion, NPC, stad), annars ur poolen, aldrig en egen. "Own" = vampyren eller en egen minion bär den. −10 i fas 4b annars. Finns inga artefakter blir obsessionen `null` och cursen gör inget.
+**Motivering:** Jakob: "obsession alltid handlar om artefakter som finns i kampanjen". En poolartefakt kan vara nästan omöjlig att få tag i, därför i spel först.
+
+## CL6. Blood mage
+**Beslut:** Är listans enda Thaumaturgy-aktion (B eller M) en, kostar den ingen action point och använder inte rondens Trifle. Två eller fler: ingen är gratis via Blood mage (den första (B) kan fortfarande vara Trifle).
+
+## CL7. Socialites ⏸️
+**Beslut:** Faction actions kostar 5 mindre, aldrig under 0, efter debatternas ändringar. Gäller inte Give och Buy Votes, där kostnaden är blood som ges bort eller köper röster per 10. Brujah debate (−10, staplas per vunnen strid, golv 0) byggs med strid.
+
+## CL8. Hated by kindred
+**Beslut:** "Gift" i regeltexten är Give. En Salubri får högst en Give per rond; den andra är ett listfel (`max_per_round`).
+
+## CL9. Masters of shadows ⏸️
+**Beslut:** Rondens första Oblivion-aktion (B eller M) av en Lasombra får ett extra val: en annan egen vampyraktion i listan som blir Undetectable. Minionaktioner och aktioner som är Can't be hidden eller redan Undetectable går inte att välja. Gäller om Oblivion-entryn inte ströks i fas 1a, oavsett ordning i listan och om Oblivion sedan misslyckas.
+**Motivering:** Jakob: spelaren väljer, inte en minionaktion. När valet görs och om Oblivion måste lyckas säger inte regeln.
+
+## CL10. Blood-curses i fas 4b ⏸️
+**Beslut:** Decadence −5, A need for speed −5, Bound by earth −10, Obsession −10, i fas 4b. Blood går aldrig under 0. A need for speed: en egen lyckad Move eller Sail räknas, inte att någon annan flyttar en; vampyrer i torpor drabbas inte (de kan inte flytta). Bound by earth gäller även i torpor.
+**Motivering:** Jakob: "Bara Move actionen räknas" (svar på Dominate-frågan). Sail är också vampyrens egen förflyttning.
+
+## CL11. Madness of prophecy
+**Beslut:** I fas 4b, före blood-curserna: 25 % (seedad delström `madness/<spelare>`) att en aktiv Malkavian flyttas till en slumpad grannstad (landvägen). Bara spelaren får eventet.
+
+## CL12. Stealth, intercept och hunt rolls ⏸️
+**Beslut:**
+- Always listening: efter en lyckad Obfuscate, (M)Obfuscate, Hide eller In the shadows får Nosferatun +1 intercept ronden ut. Staplas inte inom ronden.
+- Seduction: Eye och Archon har −1 intercept när de observerar en aktion som Ministry-vampyren själv gör, och i hunt rolls mot vampyren.
+- Apex predators: +1 på Gangrelns egna hunt rolls (som jägare).
+- Master thieves: +1 stealth på Steal an artifact. Det finns ingen "Hunt for blood" i 2.0.
+
+## CL13. Prophecy of madness ⏸️
+**Beslut:** I fas 4b, efter allt annat, får varje Malkavian (inte bränd) en uppgift: först en kategori bland dem som har något att säga, sedan en uppgift. Kategorierna enligt Jakob: artefakter andra spelare bär (bara sådana spelaren inte redan vet om; blir kunskap i Artifacts-fliken), andra spelares position, andra minions position (owner, typ, level), Sabbat-baser, andra spelares blood, andra spelares VP, lyckade aktioner andra spelare gjort denna rond. Eventet `prophecy` går bara till Malkavianen.
+
+## CL14. Minions som dödas: Necromancers och Flesh artist ⏸️
+**Beslut:** `killMinion` bränner en minion som dödas av strid eller en annan effekt. Necromancers: ägaren får en Lvl 1 Ghoul i vampyrens stad, utan upkeep den ronden. Flesh artist: den som dödar en annan spelares minion får 10/20/30 blood efter level. Räknas inte som dödad: obetald upkeep, Primogen/Archon som lämnar (Loyal to the Prince, Camarilla Loyal, loyalty 0), Give och stöld. Idag dödar bara en misslyckad Suicide Mission; strid och Flesh artists utlösare kommer med effektsteg 3.
+**Motivering:** Jakob: "if a minion is killed (av combat eller annan effekt)". Obetald upkeep skulle annars ge en gratis ghoul varje rond.

@@ -138,7 +138,8 @@ describe('Bleed och inkomst', () => {
     const r = run(w, { a: [v('bleed')] });
     const b = bled(r, w.P.a!);
     expect(b.gained).toBe(Math.max(0, b.drained - 10));
-    expect(r.state.players[w.P.a!]!.blood).toBe(100 + b.gained);
+    // + Ventrue wealth (10) i fas 5c.
+    expect(r.state.players[w.P.a!]!.blood).toBe(100 + b.gained + 10);
   });
 
   it('man kan inte bleeda mer än stadens kvarvarande blood flow', () => {

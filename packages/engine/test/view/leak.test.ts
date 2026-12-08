@@ -63,8 +63,8 @@ function plant(): { state: GameState; events: RoundEvent[]; canaries: Canary[] }
     add(`CANARY_tmpdisc_${i}`, [pid]);
     p.actionBudgetModifiers.push({ round: 1, kind: 'bonus', amount: 0, source: `CANARY_budget_${i}` });
     add(`CANARY_budget_${i}`, [pid]);
-    p.bloodAtEndOfLastRound = num(914000, i);
-    add(p.bloodAtEndOfLastRound, [pid]);
+    p.bloodAfterPayingLastRound = num(914000, i);
+    add(p.bloodAfterPayingLastRound, [pid]);
 
     // Egen effekt: bara ägaren.
     const eid = `effect-${i + 1}` as EffectId;

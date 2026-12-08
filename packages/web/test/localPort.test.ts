@@ -32,7 +32,7 @@ describe('data från PlayerView', () => {
     // Klanens boon och curse följer med till vampyrpanelen (regeltext ur Content).
     expect(d.vampire.clan).toEqual({
       name: 'Hecata',
-      boon: { name: 'Necromancers', text: 'If this vampire loses a minion, they gain a lvl 1 Ghoul.' },
+      boon: { name: 'Necromancers', text: "If one of this vampire's minions is killed, they gain a lvl 1 Ghoul." },
       curse: { name: 'A cursed kiss', text: 'Recruiting a minion costs +10 blood.' },
     });
     expect(d.round).toEqual({ round: 2, maxRounds: 8 });

@@ -53,7 +53,8 @@ export function world(
     const faction = s.faction ?? (s.title === 'baron' ? 'anarch' : s.title === 'archbishop' ? 'sabbat' : 'camarilla');
     return {
       name: k,
-      clan: s.clan ?? 'ventrue',
+      // Brujah: klanens regler kräver strid, så standardklanen påverkar inte blood eller stats (CL1).
+      clan: s.clan ?? 'brujah',
       faction,
       title: s.title === undefined ? 'prince' : s.title,
       ...(s.disguise ? { disguise: s.disguise } : {}),

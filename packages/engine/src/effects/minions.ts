@@ -27,6 +27,7 @@ import type { WorkingState } from '../round/deps.js';
 import type { Content } from '../content/index.js';
 import { learnSabbatBase } from '../state/knowledge.js';
 import { registerFollower, triggerFollowers } from './follow.js';
+import { killMinion } from './clans.js';
 import { huntJson, huntRoll, performerParty, type HuntParty } from './hunt.js';
 import { arg, cityArg, fail, ok, performerMinion, strArg } from './util.js';
 
@@ -161,8 +162,9 @@ export const suicideMission = (ctx: ActionContext): ActionOutcome => {
     ctx.emit('special_removed', { cityId: m.location, featureId: special.id, key: special.key, roll, level: lvl });
   } else {
     const minionId = m.id;
-    burnMinion(ctx.state, minionId);
     ctx.emit('minion_burned', { minionId, reason: 'suicide_mission', roll, level: lvl });
+    // Minionen dör: Necromancers (CL14).
+    killMinion(ctx.state, ctx.content, minionId, (kind, data, pid) => ctx.notify(kind, data, { kind: 'players', ids: [pid] }));
   }
   return ok();
 };

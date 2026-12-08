@@ -47,6 +47,8 @@ import { BASE_REVEALING_ACTIONS, paySabbatBaseIncome, sabbatBaseStealthBonus } f
 import { learnSabbatBase } from '../state/knowledge.js';
 import type { CityId } from '../state/ids.js';
 import type { ObserverGroups } from '../view/audience.js';
+import { clanEndOfRoundPhase, clanIncomePhase, clanStealthBonus } from '../effects/clans.js';
+import { mastersOfShadowsIndex } from '../catalog/clans.js';
 import { minionIsResting } from '../state/queries.js';
 import { boughtVotes, ensureDebate, expireSocietyEffects, recordVotes, resolveDebatePhase, societyVotes } from '../society/index.js';
 
@@ -196,6 +198,7 @@ function run(res: RoundResolution, submissions: Record<PlayerId, Submission> | n
         minionAllegiancePhase(phaseContext(res, phase, opts));
         innerCircleEndOfRound(phaseContext(res, phase, opts));
         revoltOustPhase(phaseContext(res, phase, opts));
+        clanEndOfRoundPhase(phaseContext(res, phase, opts));
         break;
       case '4c_missions':
         archonLoyaltyPhase(phaseContext(res, phase, opts));
@@ -209,6 +212,7 @@ function run(res: RoundResolution, submissions: Record<PlayerId, Submission> | n
       case '5c_other_income':
         payOtherIncome(phaseContext(res, phase, opts));
         paySabbatBaseIncome(phaseContext(res, phase, opts));
+        clanIncomePhase(phaseContext(res, phase, opts));
         break;
       case '5d_advance_round':
         advanceRound(res);
@@ -339,7 +343,16 @@ function payActions(
     }
     // normalizeSubmission garanterar total ≤ blood.
     player.blood -= total;
+    // Over ambitious jämför nästa rond med blood efter betalningen (CL4).
+    player.bloodAfterPayingLastRound = player.blood;
     emit(res, '1a_pay_actions', 'actions_paid', { amount: total, budget: res.budgets[pid]! }, pid);
+
+    // Masters of shadows (CL9): den valda entryn blir Undetectable om Oblivion-entryn inte ströks.
+    const shadow = mastersOfShadowsIndex(player.clan, content, submission.actions, registry, skipped);
+    if (shadow !== null) {
+      const list = (res.scratch.undetectable ?? []) as string[];
+      res.scratch.undetectable = [...list, res.lists[pid]![shadow]!];
+    }
   }
 }
 
@@ -495,15 +508,17 @@ function observeAction(
   const state = res.state as GameState;
   const targets = def.targets?.({ state, content, entry }) ?? {};
   const destination = def.destination?.({ state, content, entry }) ?? null;
+  const undetectable = ((res.scratch.undetectable ?? []) as string[]).includes(entry.id);
   const observed = {
     playerId: entry.playerId,
     performer: entry.action.performer,
-    stealth: def.stealth,
+    stealth: undetectable ? ('undetectable' as const) : def.stealth,
     targetCities: targets.cities ?? [],
     destination,
     stealthBonus:
       (entry.action.performer.kind === 'vampire' ? partnerInCrimeBonus(state, content, res.scratch, entry.playerId) : 0) +
-      sabbatBaseStealthBonus(state, def, targets.cities ?? []),
+      sabbatBaseStealthBonus(state, def, targets.cities ?? []) +
+      clanStealthBonus(content, state.players[entry.playerId]!, def.id, entry.action.performer.kind),
     cityWatchers: fifthTraditionWatchers(res.scratch),
   };
   const groups = observerGroups(state, content, observed);
