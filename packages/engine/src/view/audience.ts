@@ -27,6 +27,11 @@ export interface ObservedAction {
   destination?: CityId | null;
   /** Extra stealth för just den här aktionen (Partner in Crime, E26). */
   stealthBonus?: number;
+  /**
+   * Spelare som ser det en stads controller ser via stadens intercept, per
+   * spelare de städerna (Fifth Tradition, IC2).
+   */
+  cityWatchers?: Readonly<Record<string, readonly CityId[]>>;
 }
 
 /**
@@ -106,15 +111,26 @@ export function observerGroups(state: GameState, content: Content, action: Obser
     if (state.players[city.controllerId]?.status !== 'active') return null;
     return cityStat(state, content, cityId, 'intercept') >= stealth ? city.controllerId : null;
   };
+  // Fifth Tradition (IC2): ser det controllern ser, oavsett om staden har en aktiv controller.
+  const watchersOf = (cityId: CityId): PlayerId[] => {
+    if (!action.cityWatchers) return [];
+    const city = state.cities[cityId];
+    if (!city || cityStat(state, content, cityId, 'intercept') < stealth) return [];
+    return (Object.keys(action.cityWatchers) as PlayerId[])
+      .filter((pid) => action.cityWatchers![pid]!.includes(cityId) && state.players[pid]?.status === 'active')
+      .sort(compareIds);
+  };
   const destination = action.destination ?? null;
   for (const cityId of [origin, destination]) {
     if (cityId === null) continue;
     const c = controllerSees(cityId);
     if (c !== null) located.add(c);
+    for (const w of watchersOf(cityId)) located.add(w);
   }
   for (const cityId of action.targetCities) {
     const c = controllerSees(cityId);
     if (c !== null && !located.has(c)) targetOnly.add(c);
+    for (const w of watchersOf(cityId)) if (!located.has(w)) targetOnly.add(w);
   }
 
   located.delete(action.playerId);

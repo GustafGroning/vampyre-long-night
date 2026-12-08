@@ -20,7 +20,8 @@ import type { GameState } from '../state/types.js';
 export interface IncomeItem {
   amount: number;
   source: string;
-  entryId: string;
+  /** Saknas när mottagaren inte ska få veta vems aktion det var (Reward Loyalty, IC1). */
+  entryId?: string;
 }
 
 /** Inkomst per spelare som väntar på fas 5. Ren JSON i `scratch.income`. */

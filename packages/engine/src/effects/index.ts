@@ -12,6 +12,7 @@ import type { Json } from '../round/types.js';
 import { domainCityIds, minionEffectiveLevel } from '../state/queries.js';
 import type { GameState } from '../state/types.js';
 import { addIncome, bleedCity, rollSum } from './blood.js';
+import { fifthTradition, pardon, punishTreason, rewardLoyalty } from './innerCircle.js';
 import { moveEffect } from './movement.js';
 import { awaken, bestowGifts, controlTheMasquerade, getAMinion, statBuff } from './simple.js';
 import {
@@ -121,6 +122,11 @@ const BASE_EFFECTS: Record<string, Effect> = {
   // Inkomst (fas 5c)
   bottomless_wealth_of_the_camarilla: { resolve: income(250) },
   artifact_diamond_of_toreador: { resolve: income(25) },
+  // Inner Circle (IC1–IC4)
+  reward_loyalty: { resolve: rewardLoyalty },
+  fifth_tradition: { resolve: fifthTradition },
+  punish_treason: { resolve: punishTreason },
+  pardon: { resolve: pardon },
 };
 
 /**
@@ -151,4 +157,5 @@ export function withEffects(defs: readonly ActionDefinition[]): ActionDefinition
 export { addIncome, bleedCity } from './blood.js';
 export { moveEffect, moveBlocked, cityDistance } from './movement.js';
 export { huntRoll, type HuntParty, type HuntResult } from './hunt.js';
+export { fifthTraditionWatchers, innerCircleEndOfRound, innerCircleRoundVp } from './innerCircle.js';
 export { archonLoyaltyPhase, minionAllegiancePhase, partnerInCrimeBonus, HIDE_AND_SPY_SOURCE } from './minions.js';
