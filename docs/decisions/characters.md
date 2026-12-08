@@ -64,6 +64,11 @@
 ## K14. Ring of Tremere är avstängd
 **Beslut (Gustaf 2026-11-19):** Ringen kräver att man väljer disciplin när man får den (gd:420), och det finns inget flöde för det än. Den har `inRandomPool: false` och kan inte dras som startartefakt eller ligga i en kampanjs pool (`buildCampaignInput` nekar den). Uppföljning i BACKLOG.md.
 
+## K15. Vampyrer byggda före kampanjen (Trello "skapa vampyrer innan kampanj")
+**Beslut (Jakob på Trello-kortet, 2026-11-26):** Spelaren väljer titel när vampyren byggs och kan ha flera vampyrer med olika titlar. I en kampanj väljer spelaren en av sina vampyrer med titeln GM gav (samma modell som K12; inget ändras i motorn eller servern).
+**Gränssnittet gör regeln synlig:** "My vampires" och byggaren förklarar att GM ger titeln i kampanjen och att man därför bygger en vampyr per titel. Lobbyn listar spelarens vampyrer med annan titel (de går inte att välja) och erbjuder "Base a new <titel> on this vampire": ett nytt bygge med GM:s titel där namn, koncept och klan kopieras och resten (minions, discipliner, uppgraderingar, EXP, som alla beror på titeln) väljs om. Originalet ändras inte (`rebuildWithTitle` i `packages/web/src/characters/CharacterBuilder.tsx`).
+**Motivering:** Kortets oro var att spelaren bygger vampyrer och sedan inte förstår varför de inte går att välja. Att ändra titeln på originalet i lobbyn skulle ta det från andra kampanjer med den gamla titeln.
+
 ## Inte med än
 - Toreador-obsessionen (C8) dras inte vid start (som tidigare, S21).
 - Justicar-missions.

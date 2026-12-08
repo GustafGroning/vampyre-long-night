@@ -5,10 +5,16 @@
  * Ingen design; bara flödet.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { DEFAULT_CONTENT, type CharacterBuild, type Content, type TitleAssignment } from '@vampyre/engine';
+import {
+  DEFAULT_CONTENT,
+  type CharacterBuild,
+  type CharacterSheet,
+  type Content,
+  type TitleAssignment,
+} from '@vampyre/engine';
 import type { CampaignSummary, GmLobbyResponse, LobbyResponse } from '@vampyre/server/api';
 import type { ApiClient } from '../server/apiClient';
-import { CharacterBuilder, newBuild } from './CharacterBuilder';
+import { CharacterBuilder, newBuild, rebuildWithTitle } from './CharacterBuilder';
 
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong');
 
@@ -19,6 +25,11 @@ export function titleLabel(a: TitleAssignment, content: Content = DEFAULT_CONTEN
 
 function vampireLabel(build: CharacterBuild, content: Content): string {
   return `${build.name}, ${content.clans[build.clan].name}`;
+}
+
+/** Vampyrens egen titel, som i "My vampires". */
+function buildTitleLabel(build: CharacterBuild, content: Content): string {
+  return titleLabel({ title: build.title, disguise: build.disguise }, content);
 }
 
 export function CampaignLobby({
@@ -37,7 +48,10 @@ export function CampaignLobby({
   const [lobby, setLobby] = useState<LobbyResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [building, setBuilding] = useState(false);
+  /** Bygget som visas i byggaren (nytt eller baserat på en annan vampyr), annars null. */
+  const [building, setBuilding] = useState<CharacterBuild | null>(null);
+  /** Kontots alla vampyrer, för att visa dem som har en annan titel. */
+  const [characters, setCharacters] = useState<readonly CharacterSheet[]>([]);
   const campaignId = campaign.campaignId;
 
   useEffect(() => {
@@ -49,6 +63,15 @@ export function CampaignLobby({
       })
       .catch((e: unknown) => setError(message(e)));
   }, [api, campaignId, refreshKey]);
+
+  useEffect(() => {
+    if (campaign.role !== 'player') return;
+    api
+      .call({ op: 'characters' })
+      .then((r) => setCharacters(r.characters))
+      // Listan är bara en hjälp; lobbyn fungerar utan den.
+      .catch(() => setCharacters([]));
+  }, [api, campaign.role, refreshKey]);
 
   const run = async (op: () => Promise<LobbyResponse>) => {
     setBusy(true);
@@ -70,16 +93,16 @@ export function CampaignLobby({
       <section aria-label={`New vampire for ${campaign.name}`}>
         <h3>New {titleLabel(a, content)} for {campaign.name}</h3>
         <CharacterBuilder
-          initial={newBuild(content, a.title, a.disguise)}
+          initial={building}
           content={content}
           lockTitle
-          onCancel={() => setBuilding(false)}
+          onCancel={() => setBuilding(null)}
           onSave={async (build) => {
             try {
               const res = await api.call({ op: 'character_save', build });
               if (!res.ok) return res.issues;
               onCharactersChanged();
-              setBuilding(false);
+              setBuilding(null);
               await choose(res.characterId);
               return null;
             } catch (e) {
@@ -123,7 +146,10 @@ export function CampaignLobby({
             <p>Choose which of your vampires plays this campaign.</p>
           )}
           {lobby.eligible.length === 0 ? (
-            <p>None of your vampires is a {titleLabel(lobby.assignment, content)}.</p>
+            <p>
+              None of your vampires is a {titleLabel(lobby.assignment, content)}. In a campaign you can only play a
+              vampire with the title the GM gave you. Build a new one, or base one on a vampire you already have.
+            </p>
           ) : (
             <ul className="lobby-choices">
               {lobby.eligible.map((c) => {
@@ -148,13 +174,70 @@ export function CampaignLobby({
               })}
             </ul>
           )}
-          <button type="button" disabled={busy} onClick={() => setBuilding(true)}>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setBuilding(newBuild(content, lobby.assignment!.title, lobby.assignment!.disguise))}
+          >
             + Build a new {content.titles[lobby.assignment.title].name}
           </button>
+          <OtherTitles
+            assignment={lobby.assignment}
+            others={characters.filter((c) => !lobby.eligible.some((e) => e.id === c.id))}
+            busy={busy}
+            content={content}
+            onBase={(c) =>
+              setBuilding(rebuildWithTitle(c.build, lobby.assignment!.title, lobby.assignment!.disguise, content))
+            }
+          />
         </>
       )}
       {campaign.role === 'gm' && <GmLobby api={api} campaignId={campaignId} refreshKey={refreshKey} />}
     </div>
+  );
+}
+
+/**
+ * Spelarens vampyrer med en annan titel än den GM gav. De kan inte spela kampanjen
+ * (K12), men spelaren kan bygga en ny vampyr med rätt titel baserad på en av dem.
+ */
+function OtherTitles({
+  assignment,
+  others,
+  busy,
+  content,
+  onBase,
+}: {
+  assignment: TitleAssignment;
+  others: readonly CharacterSheet[];
+  busy: boolean;
+  content: Content;
+  onBase: (c: CharacterSheet) => void;
+}) {
+  if (others.length === 0) return null;
+  const title = content.titles[assignment.title].name;
+  return (
+    <section aria-label="Vampires with another title">
+      <p>
+        Your other vampires have another title and cannot play this campaign. You can base a new {title} on one of
+        them: name, concept and clan are copied, and you choose the rest for the new title. The original is kept.
+      </p>
+      <ul className="lobby-other-titles">
+        {others.map((c) => (
+          <li key={c.id}>
+            {vampireLabel(c.build, content)} ({buildTitleLabel(c.build, content)}){' '}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => onBase(c)}
+              aria-label={`Build a new ${title} based on ${c.build.name}`}
+            >
+              Base a new {title} on this vampire
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
