@@ -110,6 +110,15 @@ function parseVotes(v: unknown): Record<string, number> | undefined {
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
+/** Sabbat schemes: `{ playerId: antal }`. Motorn kontrollerar medlemmar och summa; här bara formen. */
+function parseScheme(v: unknown): Record<string, number> | undefined {
+  if (v === undefined || v === null) return undefined;
+  if (typeof v !== 'object' || Array.isArray(v)) throw bad('sabbatScheme must be an object');
+  const out: Record<string, number> = {};
+  for (const [k, n] of Object.entries(v as Record<string, unknown>)) out[k] = int(n, `sabbatScheme.${k}`);
+  return out;
+}
+
 function int(v: unknown, name: string, min = 0): number {
   if (typeof v !== 'number' || !Number.isInteger(v) || v < min) throw bad(`${name} must be an integer ≥ ${min}`);
   return v;
@@ -294,6 +303,7 @@ function saved(s: Submission | undefined): SavedSubmission | null {
     actions: s.actions,
     royalPrivilegesToSpend: s.royalPrivilegesToSpend,
     votes: { ...(s.votes ?? {}) },
+    ...(s.sabbatScheme ? { sabbatScheme: { ...s.sabbatScheme.allocation } } : {}),
     locked: s.locked,
     updatedAt: s.updatedAt,
   };
@@ -469,6 +479,7 @@ const handlers: { [K in ApiRequest['op']]: Handler<K> } = {
     const actions = parseActions(req.actions);
     const royalPrivilegesToSpend = int(req.royalPrivilegesToSpend ?? 0, 'royalPrivilegesToSpend');
     const votes = parseVotes(req.votes);
+    const scheme = parseScheme(req.sabbatScheme);
     const m = await requireMember(ctx, campaignId);
     const game = await loadGame(ctx, campaignId);
     const playerId = requirePlayer(m, game.state);
@@ -476,7 +487,15 @@ const handlers: { [K in ApiRequest['op']]: Handler<K> } = {
       throw conflict(`The round has changed: the current round is ${game.state.round}`);
     }
     const now = ctx.now();
-    const res = submitActions(windowOf(game), game.state, { playerId, actions, royalPrivilegesToSpend, ...(votes ? { votes } : {}) }, now, {
+    const res = submitActions(windowOf(game), game.state, {
+        playerId,
+        actions,
+        royalPrivilegesToSpend,
+        ...(votes ? { votes } : {}),
+        ...(scheme ? { sabbatScheme: { allocation: scheme as Record<PlayerId, number> } } : {}),
+      },
+      now,
+      {
       content: content(ctx),
     });
     if (!res.ok) return { ok: false, errors: res.validation.errors.map((e) => e.message) };

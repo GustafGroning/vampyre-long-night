@@ -609,6 +609,13 @@ const CITY_SPECIALS: ActionDefinition[] = [
 // ---------------------------------------------------------------------------
 // Sabbat
 
+/** Minions som Call a Crusade! kan ge (SB7). */
+export const CRUSADE_MINIONS = [
+  ['ghoul', 'Ghoul'],
+  ['harpy', 'Harpy'],
+  ['eye', 'Eye'],
+] as const;
+
 const SABBAT: ActionDefinition[] = [
   define({
     id: 'sabbat_sabotage',
@@ -638,7 +645,8 @@ const SABBAT: ActionDefinition[] = [
     params: [
       cityParam('city', 'City', (ctx) => {
         const bases = ctx.view.sabbat?.bases ?? {};
-        const sect = ctx.view.me.disguise?.faction ?? null;
+        // Förklädnadens sekt; en exponerad Archbishop bygger i Sabbat-städer (SB3).
+        const sect = ctx.view.me.disguise?.faction ?? 'sabbat';
         return allCities(
           ctx,
           (c) => (bases[c.id]?.level ?? 0) < 3 && (c.id in bases || (sect !== null && citySect(ctx.view, c) === sect)),
@@ -713,14 +721,17 @@ const SABBAT: ActionDefinition[] = [
     income: 250,
     titles: ['archbishop'],
     requires: { archbishop: 'hidden' },
+    // "gain 2 lvl 2 minions": spelaren väljer typ för var och en (SB7).
+    params: [choiceParam('minion1', 'First Lvl 2 minion', CRUSADE_MINIONS), choiceParam('minion2', 'Second Lvl 2 minion', CRUSADE_MINIONS)],
   }),
   define({
     id: 'conquer_in_the_name_of_cain',
     name: 'Conquer in the Name of Cain!',
     category: 'faction',
     performer: 'vampire',
-    stealth: 'cant_be_hidden',
-    cost: 100,
+    // 2.0: Cost 15, Stealth +0 (game_design.txt hade 100 / Can't be hidden).
+    stealth: 0,
+    cost: 15,
     titles: ['archbishop'],
     requires: { archbishop: 'exposed' },
     // En stad med Sabbat-bas räknas som granne för Sabbat-aktioner (gd:1108).

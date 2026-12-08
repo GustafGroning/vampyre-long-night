@@ -350,7 +350,7 @@ const LIST_LEVEL: ReadonlySet<ValidationCode> = new Set<ValidationCode>([
 export const isListLevelCode = (code: ValidationCode): boolean => LIST_LEVEL.has(code);
 
 /** Spelarna som räknas som Sabbat för schemes, så som spelaren ser dem. */
-function sabbatMembersInView(view: PlayerView): PlayerId[] {
+export function sabbatMembersInView(view: PlayerView): PlayerId[] {
   if (view.me.faction !== 'sabbat') return [];
   return view.players
     .filter((p) => !p.burned && (p.faction === 'sabbat' || p.sabbatIdentity !== undefined || p.id === view.me.id))

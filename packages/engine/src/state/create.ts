@@ -322,7 +322,7 @@ export function createGameState(input: CreateGameInput, content: Content): GameS
     missions: {},
     debates: {},
     effects: {},
-    knowledge: { artifacts: {} },
+    knowledge: { artifacts: {}, sabbatBases: {} },
     flags: { camarillaViolationGraceUsed: false, masqueradeCollapsed: false },
   };
 

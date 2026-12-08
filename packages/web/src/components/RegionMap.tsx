@@ -94,6 +94,7 @@ export function RegionMap({ map, round, cities: details = [] }: { map: MapModel;
           <li key={f}><span className={`swatch faction-${f}`} /> {FACTION_LABEL[f]}</li>
         ))}
         <li><span className="swatch faction-none" /> No controller</li>
+        {map.cities.some(c => c.sabbatBase) && <li><span className="swatch sabbat-base-swatch" /> Sabbat base (Lvl)</li>}
       </ul>
       {modalOpen && selectedCity && (
         <RegionModal city={selectedCity} details={details.find(c => c.id === selectedCity.id)} onClose={closeRegion} />
@@ -135,6 +136,7 @@ function CityNode({ city, id, selected, onOpen, onEnter, onLeave }: {
       <circle cx={x} cy={y} r={NODE_RADIUS + 7} className="region-node-focus-ring" />
       <circle cx={x} cy={y} r={NODE_RADIUS} className={`region-node-circle faction-${city.faction ?? 'none'}`} />
       <text x={x} y={y + NODE_RADIUS + 31} className="region-node-name">{city.name}</text>
+      {city.sabbatBase && <SabbatBaseMarker x={x + NODE_RADIUS} y={y + NODE_RADIUS - 4} base={city.sabbatBase} />}
       {city.pieces.map((piece, i) => {
         const offset = (i - (city.pieces.length - 1) / 2) * 29;
         return (
@@ -150,6 +152,17 @@ function CityNode({ city, id, selected, onOpen, onEnter, onLeave }: {
           </g>
         );
       })}
+    </g>
+  );
+}
+
+/** Sabbat-bas på kartan: en romb med basens level. Visas bara för baser spelaren vet om. */
+export function SabbatBaseMarker({ x, y, base }: { x: number; y: number; base: { level: number; label: string } }) {
+  return (
+    <g className="sabbat-base" data-testid="sabbat-base" transform={`translate(${x}, ${y})`}>
+      <title>{base.label}</title>
+      <rect x={-11} y={-11} width={22} height={22} transform="rotate(45)" />
+      <text y={5}>{base.level}</text>
     </g>
   );
 }

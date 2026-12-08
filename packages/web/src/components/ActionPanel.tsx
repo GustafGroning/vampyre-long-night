@@ -13,6 +13,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { addAction, moveAction, removeAction, shiftAction } from '../screen/draft';
 import type { DraftAction, DraftAnalysis, DraftEntryInfo, PlayerScreenPort, RoyalPrivilegeInfo } from '../screen/model';
 import { ActionComposer } from './ActionComposer';
+import { SabbatSchemeControl } from './SabbatSchemeControl';
 
 function Blood({ amount, income }: { amount: number | null; income?: boolean }) {
   return (
@@ -147,7 +148,11 @@ export function ActionPanel({ port, round, votes, onStatus }: ActionPanelProps) 
   const [confirmErrors, setConfirmErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [royalPrivilegesToSpend, setRoyalPrivilegesToSpend] = useState(() => port.initialExtras().royalPrivilegesToSpend);
-  const extras = useMemo(() => ({ royalPrivilegesToSpend, ...(votes ? { votes } : {}) }), [royalPrivilegesToSpend, votes]);
+  const [sabbatScheme, setSabbatScheme] = useState<Record<string, number>>(() => port.initialExtras().sabbatScheme ?? {});
+  const extras = useMemo(
+    () => ({ royalPrivilegesToSpend, ...(votes ? { votes } : {}), sabbatScheme }),
+    [royalPrivilegesToSpend, votes, sabbatScheme],
+  );
   const analysis = useMemo(() => port.analyze(draft, extras), [port, draft, extras]);
   useEffect(() => onStatus?.({ analysis, locked }), [onStatus, analysis, locked]);
   const sensors = useSensors(
@@ -194,6 +199,7 @@ export function ActionPanel({ port, round, votes, onStatus }: ActionPanelProps) 
           {analysis.apUsed}/{analysis.apTotal} action points used
         </div>
         <RoyalPrivilegeControl rp={analysis.royalPrivileges} locked={locked} onChange={setRoyalPrivilegesToSpend} />
+        <SabbatSchemeControl info={analysis.sabbatScheme} allocation={sabbatScheme} locked={locked} onChange={setSabbatScheme} />
         {analysis.minionActions.map((m) => (
           <div
             key={m.minionId}

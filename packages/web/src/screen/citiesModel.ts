@@ -11,6 +11,7 @@
  */
 import type { ActionRegistry, Content, EventView, Json, PlayerView } from '@vampyre/engine';
 import type { CityEntry, CityStat, FactionKey } from './model';
+import { sabbatBaseLabel } from './mapModel';
 
 type Obj = { [key: string]: Json };
 const isObj = (x: Json | undefined): x is Obj => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -68,6 +69,7 @@ export function buildCityEntries(view: PlayerView, content: Content, registry: A
   const n = names(view);
   const max = content.rules.cityStatMax;
   const factionOf = new Map(view.map.cities.map((c) => [c.id, c.faction as FactionKey | null]));
+  const baseOf = new Map(view.map.cities.map((c) => [c.id, c.sabbatBase ? sabbatBaseLabel(c.sabbatBase) : null]));
   const events = view.events;
   const stat = (value: number, base: number, m: number | null): CityStat => ({ value, base, max: m });
 
@@ -101,6 +103,7 @@ export function buildCityEntries(view: PlayerView, content: Content, registry: A
         seaRegions: c.seaRegions.map((id) => view.seaRegions.find((s) => s.id === id)?.name ?? id),
         adjacent: c.adjacent.map(n.city),
         seenLastRound: observedIn(view, registry, c.id, events),
+        sabbatBase: baseOf.get(c.id) ?? null,
       };
     })
     .sort((a, b) => Number(b.yours) - Number(a.yours) || a.name.localeCompare(b.name, 'en'));

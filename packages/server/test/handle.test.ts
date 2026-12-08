@@ -147,6 +147,23 @@ describe('inlämning', () => {
     expect(other.view.debates.find((d) => d.round === 1)!.myVotes).toEqual({});
   });
 
+  it('Sabbat schemes sparas med listan; fel fördelning och fel form avvisas', async () => {
+    const t = await demoCampaign();
+    const bishop = t.store.addUser('bishop@example.test');
+    await t.as(t.users.admin)({ op: 'gm_assign', campaignId: t.campaignId, email: 'bishop@example.test', role: 'player', playerId: DEMO_PLAYERS.hiddenArchbishop });
+    const b = t.as(bishop);
+    const base = { op: 'submit' as const, campaignId: t.campaignId, round: 1, actions: [], royalPrivilegesToSpend: 0 };
+    // En Sabbat-spelare: högst 1 + 1 = 2 extra actions, och bara till Sabbat.
+    expect((await b({ ...base, sabbatScheme: { [DEMO_PLAYERS.hiddenArchbishop]: 3 } })).ok).toBe(false);
+    expect((await b({ ...base, sabbatScheme: { [DEMO_PLAYERS.prince]: 1 } })).ok).toBe(false);
+    await rejects(b({ ...base, sabbatScheme: [] as never }), 400);
+    expect(await b({ ...base, sabbatScheme: { [DEMO_PLAYERS.hiddenArchbishop]: 2 } })).toEqual({ ok: true });
+    expect((await b({ op: 'screen', campaignId: t.campaignId })).submission!.sabbatScheme).toEqual({ [DEMO_PLAYERS.hiddenArchbishop]: 2 });
+    // Den som inte är Sabbat har inga schemes.
+    const p = t.as(t.users.prince);
+    expect((await p({ ...base, sabbatScheme: { [DEMO_PLAYERS.prince]: 1 } })).ok).toBe(false);
+  });
+
   it('unlock låser upp men behåller listan', async () => {
     const { as, users, campaignId } = await demoCampaign();
     const p = as(users.prince);

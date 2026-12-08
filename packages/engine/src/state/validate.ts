@@ -8,7 +8,7 @@
 import type { Content } from '../content/index.js';
 import { ARTIFACT_KEYS, requiresBoundDiscipline } from '../content/artifacts.js';
 import { CLANS, DISCIPLINES, FACTIONS, MINION_LEVELS, MINION_TYPES, ROUND_PHASES, TITLES, VAMPIRE_STATUSES } from './enums.js';
-import { GENERATED_ID_KINDS, type ArtifactId, type GeneratedIdKind, type PlayerId } from './ids.js';
+import { GENERATED_ID_KINDS, type ArtifactId, type CityId, type GeneratedIdKind, type PlayerId } from './ids.js';
 import { compareIds, findNonJson, sortedIds } from './json.js';
 import type { GameState } from './types.js';
 import { STATE_SCHEMA_VERSION } from './types.js';
@@ -197,6 +197,20 @@ export function validateState(state: GameState, content: Content): StateIssue[] 
         add(at, `holder kind ${(k.holder as { kind: string }).kind} cannot be known`);
       }
       if (!isNonNegInt(k.round)) add(at, `round ${k.round} is not a round`);
+    }
+  }
+  // Hittade Sabbat-baser (S25). Basen får vara borta (kunskapen visas då inte).
+  const bases = state.knowledge?.sabbatBases ?? {};
+  for (const pid of Object.keys(bases).sort()) {
+    if (!playerExists(pid)) add(`knowledge.sabbatBases.${pid}`, `unknown player ${pid}`);
+    const known = bases[pid as PlayerId] ?? {};
+    for (const cid of Object.keys(known).sort()) {
+      const k = known[cid as CityId];
+      const at = `knowledge.sabbatBases.${pid}.${cid}`;
+      if (!k) continue;
+      if (!cityExists(cid)) add(at, `unknown city ${cid}`);
+      if (k.level !== 1 && k.level !== 2 && k.level !== 3) add(at, `level ${k.level} is not 1–3`);
+      if (!isNonNegInt(k.round) || !isNonNegInt(k.builtRound)) add(at, 'round and builtRound must be rounds');
     }
   }
 

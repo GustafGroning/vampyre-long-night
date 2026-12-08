@@ -30,6 +30,7 @@ export function createServerPort(api: ApiClient, screen: ScreenResponse, content
           actions,
           royalPrivilegesToSpend: extras.royalPrivilegesToSpend,
           ...(extras.votes ? { votes: extras.votes } : {}),
+          ...(extras.sabbatScheme ? { sabbatScheme: extras.sabbatScheme } : {}),
         });
         if (!res.ok) return { ok: false, errors: res.errors };
         locked = true;

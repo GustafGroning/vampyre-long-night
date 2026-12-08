@@ -43,6 +43,10 @@ import { payBleedIncome, payCityIncome, payOtherIncome } from '../effects/income
 import { archonLoyaltyPhase, minionAllegiancePhase, partnerInCrimeBonus } from '../effects/minions.js';
 import { fifthTraditionWatchers, innerCircleEndOfRound, innerCircleRoundVp } from '../effects/innerCircle.js';
 import { baronCityVpPhase, revoltOustPhase } from '../effects/anarch.js';
+import { BASE_REVEALING_ACTIONS, paySabbatBaseIncome, sabbatBaseStealthBonus } from '../effects/sabbat.js';
+import { learnSabbatBase } from '../state/knowledge.js';
+import type { CityId } from '../state/ids.js';
+import type { ObserverGroups } from '../view/audience.js';
 import { minionIsResting } from '../state/queries.js';
 import { boughtVotes, ensureDebate, expireSocietyEffects, recordVotes, resolveDebatePhase, societyVotes } from '../society/index.js';
 
@@ -204,6 +208,7 @@ function run(res: RoundResolution, submissions: Record<PlayerId, Submission> | n
         break;
       case '5c_other_income':
         payOtherIncome(phaseContext(res, phase, opts));
+        paySabbatBaseIncome(phaseContext(res, phase, opts));
         break;
       case '5d_advance_round':
         advanceRound(res);
@@ -466,9 +471,10 @@ function resolveEntry(res: RoundResolution, id: EntryId, registry: ActionRegistr
     return;
   }
   const def = registry[entry.action.actionId]!;
-  observeAction(res, entry, def, content, '3a_actions');
+  const seen = observeAction(res, entry, def, content, '3a_actions');
   const { ctx, flushImmediate } = makeActionContext(res, entry, registry, content, '3a_actions');
   applyOutcome(res, entry, def.resolve(ctx), '3a_actions');
+  revealSabbatBases(res, entry, def, seen);
   flushImmediate();
 }
 
@@ -479,7 +485,13 @@ function resolveEntry(res: RoundResolution, id: EntryId, registry: ActionRegistr
  * kostnad eller utfall. Blockerade entries (bränd, torpor) observeras inte,
  * eftersom de aldrig utförs.
  */
-function observeAction(res: RoundResolution, entry: EntryRecord, def: ActionDefinition, content: Content, phase: PhaseId): void {
+function observeAction(
+  res: RoundResolution,
+  entry: EntryRecord,
+  def: ActionDefinition,
+  content: Content,
+  phase: PhaseId,
+): { groups: ObserverGroups; targetCities: CityId[] } {
   const state = res.state as GameState;
   const targets = def.targets?.({ state, content, entry }) ?? {};
   const destination = def.destination?.({ state, content, entry }) ?? null;
@@ -490,7 +502,8 @@ function observeAction(res: RoundResolution, entry: EntryRecord, def: ActionDefi
     targetCities: targets.cities ?? [],
     destination,
     stealthBonus:
-      entry.action.performer.kind === 'vampire' ? partnerInCrimeBonus(state, content, res.scratch, entry.playerId) : 0,
+      (entry.action.performer.kind === 'vampire' ? partnerInCrimeBonus(state, content, res.scratch, entry.playerId) : 0) +
+      sabbatBaseStealthBonus(state, def, targets.cities ?? []),
     cityWatchers: fifthTraditionWatchers(res.scratch),
   };
   const groups = observerGroups(state, content, observed);
@@ -513,9 +526,10 @@ function observeAction(res: RoundResolution, entry: EntryRecord, def: ActionDefi
     if (withPosition && at !== null) d.at = at;
     return d;
   };
+  const seen = { groups, targetCities: [...(targets.cities ?? [])] };
   if (groups.kind === 'public') {
     emit(res, phase, 'action_observed', data(true), undefined, undefined, groups);
-    return;
+    return seen;
   }
   // Olika publiker som vet olika saker får olika events (V10, V16).
   if (groups.located.length > 0) {
@@ -523,6 +537,31 @@ function observeAction(res: RoundResolution, entry: EntryRecord, def: ActionDefi
   }
   if (groups.targetOnly.length > 0) {
     emit(res, phase, 'action_observed', data(false), undefined, undefined, { kind: 'players', ids: groups.targetOnly });
+  }
+  return seen;
+}
+
+/**
+ * Den som ser en aktion som kräver eller bygger en Sabbat-bas (Build the Base,
+ * Esbat …) har hittat basen i målstaden (S25). Räknas efter handlern, så att en
+ * nybyggd bas hittas och en bas som Shovelhead sänkt visas med sin nya level.
+ * Bara lösta aktioner avslöjar något.
+ */
+function revealSabbatBases(
+  res: RoundResolution,
+  entry: EntryRecord,
+  def: ActionDefinition,
+  seen: { groups: ObserverGroups; targetCities: CityId[] },
+): void {
+  if (entry.status !== 'resolved' || !BASE_REVEALING_ACTIONS.has(def.id)) return;
+  const state = res.state;
+  const observers =
+    seen.groups.kind === 'public'
+      ? sortedIds(state.players as GameState['players'])
+      : [...seen.groups.located, ...seen.groups.targetOnly];
+  for (const pid of observers) {
+    if (pid === entry.playerId) continue;
+    for (const cityId of seen.targetCities) learnSabbatBase(state, pid as PlayerId, cityId, def.id);
   }
 }
 

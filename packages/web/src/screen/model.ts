@@ -74,6 +74,11 @@ export interface MapCity {
   faction: FactionKey | null;
   /** Bara pjäser spelaren garanterat vet är här. */
   pieces: MapPiece[];
+  /**
+   * Sabbat-bas som spelaren vet om (Sabbat ser alla, andra bara de de hittat).
+   * `label` t.ex. "Sabbat base Lvl 2" eller "Sabbat base Lvl 1 (found in round 3)".
+   */
+  sabbatBase?: { level: number; label: string };
 }
 
 export interface MapModel {
@@ -146,6 +151,8 @@ export interface CityEntry {
   adjacent: string[];
   /** Aktioner spelaren såg i eller mot staden förra ronden, som text. */
   seenLastRound: string[];
+  /** Sabbat-basen som spelaren vet om, som text, eller null. */
+  sabbatBase: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -302,6 +309,23 @@ export interface DraftExtras {
   royalPrivilegesToSpend: number;
   /** Röster i rondens debatt i Vampiric Society: alternativets id -> antal. */
   votes?: Record<string, number>;
+  /**
+   * Sabbat schemes: spelarens förslag på fördelning av de extra actions
+   * (spelar-id -> antal). Gäller bara om alla Sabbat-spelare skickar samma (C2).
+   */
+  sabbatScheme?: Record<string, number>;
+}
+
+/** Sabbat schemes (2.0): X+1 extra actions att fördela, X = antal Sabbat-spelare. */
+export interface SabbatSchemeInfo {
+  /** Sabbat-spelarna så som spelaren ser dem, spelaren själv först. */
+  members: { id: string; name: string; you: boolean }[];
+  /** X+1. */
+  max: number;
+  /** Summan i spelarens förslag. */
+  allocated: number;
+  /** Så många extra actions spelaren själv får om förslaget gäller (redan inräknat i `apTotal`). */
+  mine: number;
 }
 
 /** Röster i rondens debatt, räknat från listan (Buy Votes ger fler). */
@@ -321,6 +345,8 @@ export interface DraftAnalysis {
   apTotal: number;
   royalPrivileges: RoyalPrivilegeInfo;
   votes: VoteInfo;
+  /** Bara för Sabbat-spelare, annars null. */
+  sabbatScheme: SabbatSchemeInfo | null;
   /** En rad per egen minion, i id-ordning. */
   minionActions: MinionActionCount[];
   totalCost: number;
