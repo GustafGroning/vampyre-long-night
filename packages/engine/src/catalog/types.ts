@@ -115,6 +115,8 @@ export interface ActionRequirements {
   onlyInTorpor?: boolean;
   /** Bara Vestment of Vileness-zombien (Hunt for Me, gd:402). */
   zombieOnly?: boolean;
+  /** Spelaren kontrollerar en stad med den här specialen (Anarch-specialerna, AN11). */
+  citySpecial?: string;
 }
 
 /** En förflyttning som en entry gör om den lyckas. `to: null` = okänd destination. */

@@ -142,6 +142,11 @@ function hasDisciplineIn(view: PlayerView, d: Discipline, level: DisciplineLevel
  * Om spelaren alls kan välja aktionen med den här utföraren, oberoende av mål.
  * Returnerar felkod och meddelande, eller null.
  */
+/** Egna städer med specialen `key` (Anarch political hub, Anarch free press). */
+export function citiesWithSpecial(view: PlayerView, key: string): PlayerView['cities'] {
+  return view.cities.filter((c) => c.controllerId === view.me.id && c.specials.some((s) => s.key === key));
+}
+
 export function requirementProblem(
   def: ActionDefinition,
   view: PlayerView,
@@ -171,6 +176,8 @@ export function requirementProblem(
       );
     if (req?.artifact && !me.artifacts.some((a) => a.holder.kind === 'player' && a.definition === req.artifact))
       return fail('not_eligible', `${def.name} requires the artifact ${req.artifact}`);
+    if (req?.citySpecial && citiesWithSpecial(view, req.citySpecial).length === 0)
+      return fail('not_eligible', `${def.name} requires controlling a city with that special`);
     return null;
   }
   if (performer.kind !== 'minion') return fail('minion_only', `${def.name} can only be performed by a minion`);

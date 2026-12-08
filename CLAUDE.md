@@ -44,7 +44,7 @@ Varje paket har en README med filkarta: `packages/engine/README.md`, `packages/s
 - Dold information är central: kartan och vyerna visar bara det spelaren garanterat vet, ingen last-known-location. En läcka är en spelbrytande bugg.
 - Justicars finns inte i V1. GM tilldelar titel per kampanj. Bara plattformsadmin skapar kampanjer.
 - Motorn körs på servern i spelet (SPEC B1). Klienten räknar bara utkastanalys från `PlayerView`.
-- Besluten är numrerade och står i `docs/decisions/`: `state.md` (S), `round.md`, `views.md` (V), `catalog.md` (K), `characters.md` (K), `effects.md` (E), `server.md` (P), `society.md` (SOC), `chat.md` (C). Läs rätt fil innan du ändrar modellen, och lägg nya beslut där.
+- Besluten är numrerade och står i `docs/decisions/`: `state.md` (S), `round.md`, `views.md` (V), `catalog.md` (K), `characters.md` (K), `effects.md` (E), `anarch.md` (AN), `server.md` (P), `society.md` (SOC), `chat.md` (C). Läs rätt fil innan du ändrar modellen, och lägg nya beslut där.
 
 ## Dokument
 

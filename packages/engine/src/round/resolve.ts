@@ -42,6 +42,7 @@ import { normalizeSubmission } from './validate.js';
 import { payBleedIncome, payCityIncome, payOtherIncome } from '../effects/income.js';
 import { archonLoyaltyPhase, minionAllegiancePhase, partnerInCrimeBonus } from '../effects/minions.js';
 import { fifthTraditionWatchers, innerCircleEndOfRound, innerCircleRoundVp } from '../effects/innerCircle.js';
+import { baronCityVpPhase, revoltOustPhase } from '../effects/anarch.js';
 import { minionIsResting } from '../state/queries.js';
 import { boughtVotes, ensureDebate, expireSocietyEffects, recordVotes, resolveDebatePhase, societyVotes } from '../society/index.js';
 
@@ -185,10 +186,12 @@ function run(res: RoundResolution, submissions: Record<PlayerId, Submission> | n
         break;
       case '2c_other_start_effects':
         innerCircleRoundVp(phaseContext(res, phase, opts));
+        baronCityVpPhase(phaseContext(res, phase, opts));
         break;
       case '4b_player_end_effects':
         minionAllegiancePhase(phaseContext(res, phase, opts));
         innerCircleEndOfRound(phaseContext(res, phase, opts));
+        revoltOustPhase(phaseContext(res, phase, opts));
         break;
       case '4c_missions':
         archonLoyaltyPhase(phaseContext(res, phase, opts));

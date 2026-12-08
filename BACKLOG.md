@@ -27,6 +27,10 @@ Frågor som bara lead game designern kan svara på. Designern är inte tillgäng
 - [ ] **Fifth Tradition: hela ronden eller resten av ronden?** Provisoriskt bara aktioner som löses efter Fifth Tradition, och städerna låses där utföraren står då (IC2). — hittad under: Inner Circle
 - [ ] **Punish Treason: får målet veta vem som straffade?** Provisoriskt nej, bara att det tappade 25 blood (IC3). — hittad under: Inner Circle
 
+- [ ] **Anarch Revolt och dold information (AN6).** Räknas en dold Archbishops minions efter förklädnaden när revolten bränner "camarilla and sabbat minions"? Provisoriskt ja (annars avslöjar revolten Archbishopen). Den som revolterar får bara antalet brända, och får inte veta om controllern stod i staden. — `anarchRevolt` i `packages/engine/src/effects/anarch.ts` — hittad under: Anarchs-kortet
+- [ ] **Anarch Revolt: räknas övertagandet med 5 counters som att "ta" staden (AN7)?** Regeln säger att en stad tas bara när controllern byts efter contest. Provisoriskt ja: Baron 6 VP, Prince 8, Archbishop 3 till varje Sabbat-medlem, en gång per stad, plus revoltens 1 VP. — `takeCity` i `packages/engine/src/effects/territory.ts` — hittad under: Anarchs-kortet
+- [ ] **Anarch political hub och Anarch free press (AN11).** Specialerna kräver ett val varje rond. Provisoriskt gratisaktioner (0 blood, ingen action point, en per stad och rond, stealth 0), och Free press-minionen kommer när aktionen löses, inte vid rondens start. Behöver specialerna stealth, och är det ok att man missar dem om man glömmer aktionen? — `political_hub`, `free_press_recruit` i `packages/engine/src/catalog/actions/faction.ts` — hittad under: Anarchs-kortet
+
 ## Motorbeslut (hittat under `docs/engine/001_motorbeslut.md`)
 
 - [ ] **Kartdata saknas/motsägelsefull.** `docs/prototype/plans/001_map_improvement.md` listar 37 adjacency-par men säger 36; `007_campaign_setup.md` säger 34. Startvärden per stad (blood flow, stability, MS, intercept) och sea region per hamn finns inte i repot (prototypens `seed.js` följde inte med). Måste bekräftas med GM innan British Isles-kartan blir standardmall (SPEC Part C #14). — hittad under: docs/engine/001_motorbeslut.md
@@ -106,7 +110,9 @@ Beslut i `docs/decisions/effects.md`, kod i `packages/engine/src/effects/`.
 ## Minions (hittat under `docs/engine/minions-plan.md`)
 - [ ] **Hunt roll-modifiers** saknas i `huntRoll`: Apex predators (+1), Animalism (+3 D4, bästa), Gangrel eye (omslag +1), Pumping Heart (−2 i egen domän), Orb of Ulain, (M)Obfuscate (nästa jakt misslyckas). Byggs med strid (steg 3).
 - [ ] **Strid för minions (steg 3):** Bodyguard, Guard the Master, Archons Attack, Hide the Master, och traits Meek (kan inte vinna mot vampyrer) och Trained (+2 strength mot minions). Minion mot minion hoppar över förhandlingen.
-- [ ] **Follow Them och andra förflyttningar:** Dominate, Expansion, Second Tradition, Anarch Highway m.fl. ska anropa `triggerFollowers` (eller `relocatePlayer`) när de byggs.
+- [ ] **Förlorad stad (steg 5):** den som tappar en stad (Anarch Revolt med 5 counters nu, Conquer m.fl. senare) ska få stadens blood flow nästa rond och tappa titeln om det var den enda staden. `takeCity` i `src/effects/territory.ts` skickar bara `city_lost`. — hittad under: Anarchs-kortet
+- [ ] **MS 0 och Stability 0 från Anarch-aktioner:** Anarch Revolt och Organize Resistance kan sänka masquerade till 0, Anarch Sabotage stability till 0. Masquerade violation och problem skapas inte än (steg 7, problemtabell). — hittad under: Anarchs-kortet
+- [ ] **Follow Them och andra förflyttningar:** Dominate, Expansion, Second Tradition m.fl. ska anropa (Anarch Highway och Anarch Revolt gör det sedan Anarchs-kortet) `triggerFollowers` (eller `relocatePlayer`) när de byggs.
 - [ ] **Elysium-röster:** specialen ger "+1 vote in the Ivory Tower" men röstningen läser den inte än.
 - [ ] **Följarens förflyttning observeras inte** (E28). Ska den som är i staden se Archonen komma?
 

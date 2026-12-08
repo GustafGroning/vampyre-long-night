@@ -28,6 +28,8 @@ Inner Circles aktioner (Reward Loyalty, Fifth Tradition, Punish Treason, Pardon)
 
 Minionernas aktioner och traits (allt utom strid) byggdes som en egen PR 2026-11-27: [`minions-plan.md`](minions-plan.md), E22–E33.
 
+Anarch- och Baron-aktionerna (ur steg 5 och 6: Anarch Revolt, Organize Resistance, Anarch Highway/Free Press/Mission/Sabotage), specialerna Political hub och Free press, Baron-VP och `takeCity` byggdes som en egen PR 2026-12-06: [`anarch-plan.md`](anarch-plan.md), AN1–AN12 i [`docs/decisions/anarch.md`](../decisions/anarch.md).
+
 Ordningen kan ändras om ett senare steg blockerar ett tidigare. Sidofynd går till `BACKLOG.md`, designfrågor under "Olösta designerfrågor".
 
 ## Steg 1 i detalj
