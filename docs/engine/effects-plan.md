@@ -17,14 +17,18 @@
 | Steg | Innehåll | Status |
 |---|---|---|
 | 1 | Ramverk (`src/effects/`), Move, Sail, minionernas Move/Sail, Archon Movement, Bleed, Bleed the Enemy, Aaron's Feeding Razor, inkomstfaserna 5a–5c, Bottomless Wealth, Diamond of Toreador, (M)Presence delegerar. Monstrous och Picky eater. | ✅ PR #10 |
-| 2 | Enkla effekter utan hunt roll: stat-buffar (Watchful Eyes, In the Shadows, Blood for Blood, Potence, Fortitude …), Get a Minion, Bestow Gifts, Grow in Power, Give, Awaken, Summon the Storm, stadsstats (Sabotage-varianterna, Control the Masquerade, Build my Kingdom, Build on the Master's Kingdom), Reward Loyalty, Buy Votes. | Del 1 (PR #11): Watchful Eyes, In the Shadows, Blood for Blood, Hide, Get a Minion, Bestow Gifts, Awaken, Control the Masquerade (E14–E21). Resten nästa PR. |
+| 2 | Enkla effekter utan hunt roll: stat-buffar (Watchful Eyes, In the Shadows, Blood for Blood, Potence, Fortitude …), Get a Minion, Bestow Gifts, Grow in Power, Give, Awaken, Summon the Storm, stadsstats (Sabotage-varianterna, Control the Masquerade, Build my Kingdom, Build on the Master's Kingdom), Reward Loyalty, Buy Votes. | Del 1 (PR #11): Watchful Eyes, In the Shadows, Blood for Blood, Hide, Get a Minion, Bestow Gifts, Awaken, Control the Masquerade (E14–E21). Resten nästa PR. Grow in Power: Trello-kortet EXP (E34–E37). |
 | 3 | Hunt roll och strid (M11): Attack!, Archon Attack, Diablerie, Steal an Artifact, Look for Artifacts (anropar `learnArtifactsOf`, S24), Bodyguard, Guard the Master, torpor och brända minions. Pausläget finns redan. | |
 | 4 | Stealth per entry (Obfuscate, Partner in Crime, (M)Oblivion) in i observationen, och informationsaktioner (Auspex, Search, Keep an Eye on Them, Sabbat Interrogations) med en modell för "känd information" (BACKLOG). Artefaktkunskapen finns redan (`src/state/knowledge.ts`, S24/V20). | |
 | 5 | Territorium: contest och contest-kostnad, Fight for Control (fas 4a), Conquer New Territory, Expansion, Second Tradition, Anarch Revolt, Go Anarch, Invite to the Camarilla, VP för tagna städer, Claim Credit, blood för förlorad stad. | |
-| 6 | Resten av sekt- och titelaktionerna (Sabbat, Anarch, Justicar, Inner Circle) och artefakterna. | |
-| 7 | Klanernas boons och curses, fas 4b och 4d (masquerade-kollaps), start-of-round-effekter (2a–2c). | |
+| 6 | Resten av sekt- och titelaktionerna (Sabbat, Anarch, Justicar, Inner Circle) och artefakterna. | Sabbat klar 2026-12-06 ([`sabbat-plan.md`](sabbat-plan.md), SB1–SB10). |
+| 7 | Klanernas boons och curses, fas 4b och 4d (masquerade-kollaps), start-of-round-effekter (2a–2c). | Klanerna utom strid: `clan-rules-plan.md`, CL1–CL14 (2026-12-06) |
+
+Inner Circles aktioner (Reward Loyalty, Fifth Tradition, Punish Treason, Pardon) och +3 VP varannan rond byggdes som en egen PR 2026-12-06 (IC1–IC6 i effects.md).
 
 Minionernas aktioner och traits (allt utom strid) byggdes som en egen PR 2026-11-27: [`minions-plan.md`](minions-plan.md), E22–E33.
+
+Anarch- och Baron-aktionerna (ur steg 5 och 6: Anarch Revolt, Organize Resistance, Anarch Highway/Free Press/Mission/Sabotage), specialerna Political hub och Free press, Baron-VP och `takeCity` byggdes som en egen PR 2026-12-06: [`anarch-plan.md`](anarch-plan.md), AN1–AN12 i [`docs/decisions/anarch.md`](../decisions/anarch.md).
 
 Ordningen kan ändras om ett senare steg blockerar ett tidigare. Sidofynd går till `BACKLOG.md`, designfrågor under "Olösta designerfrågor".
 

@@ -14,6 +14,8 @@ npm run gm -w @vampyre/server -- status <campaignId>   # GM-verktyg, se scripts/
 |---|---|
 | `src/api.ts` | Operationerna och deras svar. Bara typer; webben importerar `@vampyre/server/api`. |
 | `src/handle.ts` | Logiken: behörighet, `buildPlayerView`, `submitActions`, `resolveRound`. Ingen HTTP, ingen databas. |
+| `src/chat.ts` | Chattarna (C1–C14): synlighet, dubblettregeln, "Ask the GM", ringklockan och kroken för combat-chattar (`openCombatChat`, `closeCombatChat`). |
+| `src/gm.ts` | GM-vyns operationer (`gm_overview`, granskning `gm_close_round`/`gm_preview`/`gm_review_save`/`gm_approve`, `gm_rundown`, `gm_society`, `gm_schedule_debate`, `gm_kick`), beslut G1–G12 i `docs/decisions/gm.md`. |
 | `src/store.ts` | `Store`-gränssnittet (en metod per atomisk operation). |
 | `src/memoryStore.ts` | Store i minnet, samma semantik som SQL-funktionerna. Tester och dev-server. |
 | `src/supabaseStore.ts` | Store mot Supabase: RPC via `fetch`, Auth admin-API. |

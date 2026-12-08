@@ -11,6 +11,7 @@ import { cityStat, minionStat, playerStat } from '../state/queries.js';
 import type { GameState } from '../state/types.js';
 import type { ActionStealth } from '../round/actions.js';
 import type { Audience, Performer } from '../round/types.js';
+import { seductionApplies } from '../content/clans.js';
 
 export interface ObservedAction {
   /** Spelaren som äger aktionen (vampyren, eller minionens controller). */
@@ -27,6 +28,11 @@ export interface ObservedAction {
   destination?: CityId | null;
   /** Extra stealth för just den här aktionen (Partner in Crime, E26). */
   stealthBonus?: number;
+  /**
+   * Spelare som ser det en stads controller ser via stadens intercept, per
+   * spelare de städerna (Fifth Tradition, IC2).
+   */
+  cityWatchers?: Readonly<Record<string, readonly CityId[]>>;
 }
 
 /**
@@ -84,6 +90,7 @@ export function observerGroups(state: GameState, content: Content, action: Obser
   if (action.stealth === 'cant_be_hidden') return { kind: 'public' };
   const stealth = totalStealth(state, content, action)!;
   const origin = actionOrigin(state, action);
+  const performer = state.players[action.playerId];
   const located = new Set<PlayerId>();
   const targetOnly = new Set<PlayerId>();
 
@@ -96,7 +103,10 @@ export function observerGroups(state: GameState, content: Content, action: Obser
       if (m.owner.kind !== 'player' || m.location !== origin) continue;
       if (state.players[m.owner.id]?.status !== 'active') continue;
       if (!content.minionTypes[m.type].traits.includes('informant')) continue;
-      if (minionStat(state, content, m.id, 'intercept') >= stealth) located.add(m.owner.id);
+      // Seduction (Ministry, CL12): Eye och Archon har −1 intercept mot vampyren.
+      const seduced =
+        action.performer.kind === 'vampire' && performer !== undefined && seductionApplies(content.clans, performer.clan, m.type) ? 1 : 0;
+      if (minionStat(state, content, m.id, 'intercept') - seduced >= stealth) located.add(m.owner.id);
     }
   }
 
@@ -106,15 +116,26 @@ export function observerGroups(state: GameState, content: Content, action: Obser
     if (state.players[city.controllerId]?.status !== 'active') return null;
     return cityStat(state, content, cityId, 'intercept') >= stealth ? city.controllerId : null;
   };
+  // Fifth Tradition (IC2): ser det controllern ser, oavsett om staden har en aktiv controller.
+  const watchersOf = (cityId: CityId): PlayerId[] => {
+    if (!action.cityWatchers) return [];
+    const city = state.cities[cityId];
+    if (!city || cityStat(state, content, cityId, 'intercept') < stealth) return [];
+    return (Object.keys(action.cityWatchers) as PlayerId[])
+      .filter((pid) => action.cityWatchers![pid]!.includes(cityId) && state.players[pid]?.status === 'active')
+      .sort(compareIds);
+  };
   const destination = action.destination ?? null;
   for (const cityId of [origin, destination]) {
     if (cityId === null) continue;
     const c = controllerSees(cityId);
     if (c !== null) located.add(c);
+    for (const w of watchersOf(cityId)) located.add(w);
   }
   for (const cityId of action.targetCities) {
     const c = controllerSees(cityId);
     if (c !== null && !located.has(c)) targetOnly.add(c);
+    for (const w of watchersOf(cityId)) if (!located.has(w)) targetOnly.add(w);
   }
 
   located.delete(action.playerId);

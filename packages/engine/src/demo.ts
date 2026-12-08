@@ -56,6 +56,7 @@ export const DEMO_INPUT: CreateGameInput = {
       blood: 150,
       disciplines: { celerity: 'basic', potence: 'mastered', presence: 'basic' },
       minions: [{ name: 'The Dockers', type: 'harpy', level: 1 }],
+      startingCityUpgrades: [{ kind: 'special', key: 'anarch_political_hub' }],
     },
     {
       name: 'Count Viktor Szabo',
@@ -125,7 +126,9 @@ export function createDemoRound(content: Content = DEFAULT_CONTENT): { state: Ga
     [DEMO_PLAYERS.innerCircle]: vote(sub(DEMO_PLAYERS.innerCircle, [{ actionId: 'bleed', performer: v }]), { [opts[0]!]: 4 }),
     [DEMO_PLAYERS.prince]: vote(sub(DEMO_PLAYERS.prince, [{ actionId: 'bleed', performer: v }]), { [opts[1]!]: 2 }),
     [DEMO_PLAYERS.baron]: sub(DEMO_PLAYERS.baron, [{ actionId: 'hide', performer: v }]),
-    [DEMO_PLAYERS.hiddenArchbishop]: sub(DEMO_PLAYERS.hiddenArchbishop, [{ actionId: 'bleed', performer: v }]),
+    [DEMO_PLAYERS.hiddenArchbishop]: sub(DEMO_PLAYERS.hiddenArchbishop, [
+      { actionId: 'build_the_base', performer: v, params: { city: 'east' } },
+    ]),
     [DEMO_PLAYERS.untitled]: vote(sub(DEMO_PLAYERS.untitled, [{ actionId: 'bleed', performer: v }]), { [opts[1]!]: 1 }),
   };
   const result = resolveRound(state, submissions, 'demo-round-1', { content });

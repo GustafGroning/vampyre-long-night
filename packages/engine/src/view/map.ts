@@ -13,6 +13,7 @@ import type { CityId, MinionId, PlayerId } from '../state/ids.js';
 import { sortedValues } from '../state/json.js';
 import { apparentFaction } from '../state/queries.js';
 import type { GameState } from '../state/types.js';
+import { knownSabbatBase } from '../state/knowledge.js';
 import type { Json, RoundEvent } from '../round/types.js';
 import { eventVisibleTo } from './events.js';
 
@@ -46,6 +47,12 @@ export interface MapCityView {
   contested: boolean;
   /** Vampyrer och minions spelaren garanterat vet är här, vampyrer först, sedan id-ordning. */
   occupants: MapOccupant[];
+  /**
+   * Sabbat-basen, om spelaren vet om den (V22). Sabbat-spelare ser alla baser med
+   * aktuell level (`seenRound: null`). Andra ser bara baser de hittat (S25), med
+   * leveln när de hittade den och ronden de hittade den, så länge basen finns kvar.
+   */
+  sabbatBase: { level: 1 | 2 | 3; seenRound: number | null } | null;
 }
 
 export interface MapView {
@@ -143,6 +150,15 @@ export function buildMapView(
     }
   }
 
+  // Sabbat-baser (V22): Sabbat ser alla, andra bara de de hittat och som finns kvar.
+  const baseFor = (cityId: CityId): MapCityView['sabbatBase'] => {
+    const base = state.sabbat.bases[cityId];
+    if (!base) return null;
+    if (me.faction === 'sabbat') return { level: base.level, seenRound: null };
+    const k = knownSabbatBase(state, viewerId, cityId);
+    return k ? { level: k.level, seenRound: k.round } : null;
+  };
+
   const occupantOrder = (o: MapOccupant) => (o.kind === 'vampire' ? `0:${o.playerId}` : `1:${o.minionId}`);
   const cities = sortedValues(state.cities).map((c): MapCityView => {
     const controller = c.controllerId !== null ? state.players[c.controllerId] : undefined;
@@ -152,9 +168,10 @@ export function buildMapView(
       position: c.position ? { x: c.position.x, y: c.position.y } : null,
       adjacent: [...c.adjacent],
       controllerId: c.controllerId,
-      faction: controller ? apparentFaction(controller) : null,
+      faction: controller ? apparentFaction(controller) : (c.allegiance ?? null),
       contested: c.contestants.length > 0,
       occupants: (occupants.get(c.id) ?? []).sort((a, b) => (occupantOrder(a) < occupantOrder(b) ? -1 : 1)),
+      sabbatBase: baseFor(c.id),
     };
   });
   const connections: [CityId, CityId][] = [];

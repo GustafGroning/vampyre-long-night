@@ -1,8 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BRITISH_ISLES_MAP,
   DEFAULT_CONTENT,
+  STARTING_FEATURE_LIBRARY,
   TEST_MAP,
+  V1_CREATABLE_TITLES,
   addCharacter,
+  checkCampaignSetup,
+  cityKeyFromName,
+  citySect,
+  defaultTitleCounts,
+  expectedArtifactCount,
+  randomizeArtifacts,
+  randomizeCityFeatures,
+  randomizePlacements,
+  randomizeTitles,
   assignTitle,
   eligibleCharacters,
   buildCampaignInput,
@@ -615,5 +627,149 @@ describe('buildCampaignInput', () => {
   it('nekar en tom kampanj', () => {
     const r = buildCampaignInput({ lobby: createLobby('c'), seed: 's', map: TEST_MAP, placements: {} }, content);
     expect(!r.ok && r.issues[0]?.message).toBe('the campaign has no players');
+  });
+});
+
+describe('GM:s kampanjuppsättning (K15–K20)', () => {
+  const placements = (p: Record<string, string>) => Object.fromEntries(Object.entries(p).map(([u, location]) => [u, { location }]));
+  const PLACED = { 'user-ic': 'south', 'user-prince': 'north', 'user-baron': 'west', 'user-arch': 'isle' };
+
+  it('Inner Circle-spelarens startstad får alltid Inner Circle Stronghold', () => {
+    const r = buildCampaignInput({ lobby: fullLobby(), seed: 's', map: TEST_MAP, placements: PLACEMENTS }, content);
+    if (!r.ok) throw new Error(JSON.stringify(r.issues));
+    const state = createGameState(r.value.input, content);
+    expect(state.cities['south' as CityId]!.specials.map((s) => s.key)).toEqual(['inner_circle_stronghold']);
+    expect(state.cities['north' as CityId]!.specials).toEqual([]);
+  });
+
+  it('stadstitlarnas startstäder får innehavarens skenbara sekt; övriga GM:s sekt', () => {
+    const map = { ...TEST_MAP, cities: TEST_MAP.cities.map((c) => ({ ...c, sect: 'sabbat' as const })) };
+    const r = buildCampaignInput({ lobby: fullLobby(), seed: 's', map, placements: PLACEMENTS }, content);
+    if (!r.ok) throw new Error(JSON.stringify(r.issues));
+    const state = createGameState(r.value.input, content);
+    const sect = (id: string) => citySect(state, id as CityId);
+    expect(sect('north')).toBe('camarilla'); // Prince
+    expect(sect('west')).toBe('anarch'); // Baron
+    expect(sect('isle')).toBe('anarch'); // Archbishop förklädd till Baron: ingen läcka
+    expect(sect('east')).toBe('sabbat'); // okontrollerad, GM:s val
+    expect(state.cities['east' as CityId]!.allegiance).toBe('sabbat');
+    expect(validateState(state, content)).toEqual([]);
+  });
+
+  it('startproblem och -specials blir features med id', () => {
+    const map = {
+      ...TEST_MAP,
+      cities: TEST_MAP.cities.map((c) =>
+        c.key === 'east'
+          ? { ...c, problems: [STARTING_FEATURE_LIBRARY.problems[0]!], specials: [{ key: 'elysium', name: 'Elysium', text: 'x' }] }
+          : c,
+      ),
+    };
+    const state = createGameState({ campaignId: 'c', seed: 's', map, players: [] }, content);
+    const east = state.cities['east' as CityId]!;
+    expect(east.problems.map((f) => f.key)).toEqual(['sabbat_presence']);
+    expect(east.specials.map((f) => [f.key, f.data.origin])).toEqual([['elysium', 'campaign_setup']]);
+    expect(validateState(state, content)).toEqual([]);
+  });
+
+  it('GM:s artefaktval ersätter dragningen och får inte dubbleras', () => {
+    const lobby = fullLobby();
+    const r = buildCampaignInput(
+      { lobby, seed: 's', map: TEST_MAP, placements: PLACEMENTS, artifacts: { 'user-ic': ['bowl_of_convergence'], 'user-baron': [] } },
+      content,
+    );
+    if (!r.ok) throw new Error(JSON.stringify(r.issues));
+    const byName = Object.fromEntries(r.value.input.players.map((p) => [p.name, (p.artifacts ?? []).map((a) => a.definition)]));
+    const ic = lobby.seats[0]!.build.name;
+    const baron = lobby.seats[2]!.build.name;
+    expect(byName[ic]).toEqual(['bowl_of_convergence']);
+    expect(byName[baron]).toEqual([]);
+    expect(r.value.input.artifactPool?.map((a) => a.definition)).not.toContain('bowl_of_convergence');
+
+    const dup = buildCampaignInput(
+      { lobby, seed: 's', map: TEST_MAP, placements: PLACEMENTS, artifacts: { 'user-ic': ['bowl_of_convergence'], 'user-baron': ['bowl_of_convergence'] } },
+      content,
+    );
+    expect(dup.ok).toBe(false);
+  });
+
+  it('randomizeTitles delar ut exakt antalen, deterministiskt', () => {
+    const users = ['a', 'b', 'c', 'd', 'e'];
+    const counts = { inner_circle: 1, prince: 2, baron: 1, archbishop: 1 };
+    const r1 = randomizeTitles(users, counts, 'seed', V1_CREATABLE_TITLES);
+    const r2 = randomizeTitles(users, counts, 'seed', V1_CREATABLE_TITLES);
+    if (!r1.ok) throw new Error(JSON.stringify(r1.issues));
+    expect(r2).toEqual(r1);
+    const titles = Object.values(r1.value).map((a) => a.title).sort();
+    expect(titles).toEqual(['archbishop', 'baron', 'inner_circle', 'prince', 'prince']);
+    const arch = Object.values(r1.value).find((a) => a.title === 'archbishop')!;
+    expect(['prince', 'baron']).toContain(arch.disguise);
+    expect(randomizeTitles(users, { prince: 4 }, 'seed', V1_CREATABLE_TITLES).ok).toBe(false);
+    expect(randomizeTitles(users, { justicar: 5 }, 'seed', V1_CREATABLE_TITLES).ok).toBe(false);
+  });
+
+  it('defaultTitleCounts summerar till antalet spelare', () => {
+    for (const n of [1, 2, 5, 20]) {
+      const sum = Object.values(defaultTitleCounts(n)).reduce((a, b) => a + (b ?? 0), 0);
+      expect(sum).toBe(n);
+    }
+    expect(defaultTitleCounts(20)).toEqual({ inner_circle: 2, prince: 6, baron: 6, archbishop: 6 });
+  });
+
+  it('randomizePlacements ger stadstitlar olika städer och föredrar samma sekt', () => {
+    const map = {
+      ...TEST_MAP,
+      cities: TEST_MAP.cities.map((c) => ({ ...c, ...(c.key === 'east' ? { sect: 'camarilla' as const } : c.key === 'west' ? { sect: 'anarch' as const } : {}) })),
+    };
+    for (const seed of ['a', 'b', 'c', 'd']) {
+      const r = randomizePlacements(fullLobby(), map, seed, content);
+      if (!r.ok) throw new Error(JSON.stringify(r.issues));
+      expect(r.value['user-prince']).toBe('east');
+      expect(['west']).toContain(r.value['user-baron']);
+      const homes = [r.value['user-prince'], r.value['user-baron'], r.value['user-arch']];
+      expect(new Set(homes).size).toBe(3);
+      expect(map.cities.map((c) => c.key)).toContain(r.value['user-ic']);
+    }
+  });
+
+  it('randomizeArtifacts drar rätt antal utan dubbletter', () => {
+    const lobby = fullLobby();
+    const r = randomizeArtifacts(lobby, 'seed', content);
+    if (!r.ok) throw new Error(JSON.stringify(r.issues));
+    expect(r.value['user-ic']).toHaveLength(expectedArtifactCount(lobby, 'user-ic', content)!);
+    const all = Object.values(r.value).flat();
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it('randomizeCityFeatures ger högst ett problem och en special per stad ur biblioteket', () => {
+    const map = randomizeCityFeatures(BRITISH_ISLES_MAP, 'seed');
+    const keys = new Set([...STARTING_FEATURE_LIBRARY.problems, ...STARTING_FEATURE_LIBRARY.specials].map((f) => f.key));
+    for (const c of map.cities) {
+      expect((c.problems ?? []).length).toBeLessThanOrEqual(1);
+      expect((c.specials ?? []).length).toBeLessThanOrEqual(1);
+      for (const f of [...(c.problems ?? []), ...(c.specials ?? [])]) expect(keys.has(f.key)).toBe(true);
+    }
+    expect(map.cities.some((c) => (c.problems ?? []).length > 0)).toBe(true);
+    expect(randomizeCityFeatures(BRITISH_ISLES_MAP, 'seed')).toEqual(map);
+  });
+
+  it('checkCampaignSetup hittar saknad placering och trasig karta', () => {
+    const lobby = fullLobby();
+    const ok = { map: TEST_MAP, placements: PLACED, artifacts: {} };
+    expect(checkCampaignSetup(lobby, ok, content)).toEqual([]);
+    const { 'user-ic': _ic, ...missing } = PLACED;
+    expect(checkCampaignSetup(lobby, { ...ok, placements: missing }, content).map((i) => i.message).join()).toMatch(/no starting location/);
+    const broken = { ...TEST_MAP, adjacencies: [...TEST_MAP.adjacencies, ['north', 'nowhere'] as const] };
+    expect(checkCampaignSetup(lobby, { ...ok, map: broken }, content)).not.toEqual([]);
+    const bad = { ...TEST_MAP, cities: TEST_MAP.cities.map((c) => ({ ...c, stability: 9 })) };
+    expect(checkCampaignSetup(lobby, { ...ok, map: bad }, content).length).toBeGreaterThan(0);
+    void placements;
+  });
+
+  it('cityKeyFromName gör giltiga, unika nycklar', () => {
+    expect(cityKeyFromName('Kings Landing', [])).toBe('kings_landing');
+    expect(cityKeyFromName('Kings Landing', ['kings_landing'])).toBe('kings_landing_2');
+    expect(cityKeyFromName('1st City', [])).toBe('city_1st_city');
+    expect(cityKeyFromName('Malmö', [])).toBe('malmo');
   });
 });

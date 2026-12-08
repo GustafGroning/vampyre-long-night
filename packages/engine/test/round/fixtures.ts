@@ -44,7 +44,7 @@ export interface World {
 export function world(
   players: Record<string, PlayerSpec>,
   minions: Record<string, MinionSpec> = {},
-  over: { round?: number; maxRounds?: number } = {},
+  over: { round?: number; maxRounds?: number; artifactPool?: string[] } = {},
 ): World {
   const keys = Object.keys(players);
   const minionKeys = Object.keys(minions);
@@ -53,7 +53,8 @@ export function world(
     const faction = s.faction ?? (s.title === 'baron' ? 'anarch' : s.title === 'archbishop' ? 'sabbat' : 'camarilla');
     return {
       name: k,
-      clan: s.clan ?? 'ventrue',
+      // Brujah: klanens regler kräver strid, så standardklanen påverkar inte blood eller stats (CL1).
+      clan: s.clan ?? 'brujah',
       faction,
       title: s.title === undefined ? 'prince' : s.title,
       ...(s.disguise ? { disguise: s.disguise } : {}),
@@ -68,7 +69,14 @@ export function world(
     };
   });
   const created = createGameState(
-    { campaignId: 'test', seed: 'campaign', map: TEST_MAP, players: setups, ...(over.maxRounds ? { maxRounds: over.maxRounds } : {}) },
+    {
+      campaignId: 'test',
+      seed: 'campaign',
+      map: TEST_MAP,
+      players: setups,
+      ...(over.maxRounds ? { maxRounds: over.maxRounds } : {}),
+      ...(over.artifactPool ? { artifactPool: over.artifactPool.map((definition) => ({ definition: definition as never })) } : {}),
+    },
     content,
   );
   const state = cloneJson(created) as Mutable<GameState>;

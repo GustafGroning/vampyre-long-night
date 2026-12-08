@@ -557,7 +557,64 @@ const ANARCH: ActionDefinition[] = [
 ];
 
 // ---------------------------------------------------------------------------
+// Anarch-specialerna på städer (gd:1287–1288). Specialerna gör ett val varje
+// rond, så de är gratisaktioner som bara syns för den som kontrollerar en stad
+// med specialen (AN11). Ingen sektkrav: en ny controller tar över specialen.
+
+const specialCity = (key: string): ParamSpec =>
+  cityParam('city', 'City with the special', (ctx) =>
+    allCities(ctx, (c) => c.controllerId === ctx.view.me.id && c.specials.some((s) => s.key === key)),
+  );
+
+const CITY_SPECIALS: ActionDefinition[] = [
+  define({
+    id: 'political_hub',
+    name: 'Anarch Political Hub',
+    category: 'faction',
+    performer: 'vampire',
+    stealth: 0,
+    cost: 0,
+    slot: 'free',
+    oncePerRoundPer: 'city',
+    requires: { citySpecial: 'anarch_political_hub' },
+    params: [
+      specialCity('anarch_political_hub'),
+      anyCity('target', 'Named city'),
+      choiceParam('direction', 'Stability', [
+        ['raise', '+1 Stability'],
+        ['lower', '−1 Stability'],
+      ]),
+    ],
+  }),
+  define({
+    id: 'free_press_recruit',
+    name: 'Anarch Free Press: new minion',
+    category: 'faction',
+    performer: 'vampire',
+    stealth: 0,
+    cost: 0,
+    slot: 'free',
+    oncePerRoundPer: 'city',
+    requires: { citySpecial: 'anarch_free_press' },
+    params: [
+      specialCity('anarch_free_press'),
+      choiceParam('type', 'Minion', [
+        ['ghoul', 'LV1 Ghoul'],
+        ['eye', 'LV1 Eye'],
+      ]),
+    ],
+  }),
+];
+
+// ---------------------------------------------------------------------------
 // Sabbat
+
+/** Minions som Call a Crusade! kan ge (SB7). */
+export const CRUSADE_MINIONS = [
+  ['ghoul', 'Ghoul'],
+  ['harpy', 'Harpy'],
+  ['eye', 'Eye'],
+] as const;
 
 const SABBAT: ActionDefinition[] = [
   define({
@@ -588,7 +645,8 @@ const SABBAT: ActionDefinition[] = [
     params: [
       cityParam('city', 'City', (ctx) => {
         const bases = ctx.view.sabbat?.bases ?? {};
-        const sect = ctx.view.me.disguise?.faction ?? null;
+        // Förklädnadens sekt; en exponerad Archbishop bygger i Sabbat-städer (SB3).
+        const sect = ctx.view.me.disguise?.faction ?? 'sabbat';
         return allCities(
           ctx,
           (c) => (bases[c.id]?.level ?? 0) < 3 && (c.id in bases || (sect !== null && citySect(ctx.view, c) === sect)),
@@ -663,14 +721,17 @@ const SABBAT: ActionDefinition[] = [
     income: 250,
     titles: ['archbishop'],
     requires: { archbishop: 'hidden' },
+    // "gain 2 lvl 2 minions": spelaren väljer typ för var och en (SB7).
+    params: [choiceParam('minion1', 'First Lvl 2 minion', CRUSADE_MINIONS), choiceParam('minion2', 'Second Lvl 2 minion', CRUSADE_MINIONS)],
   }),
   define({
     id: 'conquer_in_the_name_of_cain',
     name: 'Conquer in the Name of Cain!',
     category: 'faction',
     performer: 'vampire',
-    stealth: 'cant_be_hidden',
-    cost: 100,
+    // 2.0: Cost 15, Stealth +0 (game_design.txt hade 100 / Can't be hidden).
+    stealth: 0,
+    cost: 15,
     titles: ['archbishop'],
     requires: { archbishop: 'exposed' },
     // En stad med Sabbat-bas räknas som granne för Sabbat-aktioner (gd:1108).
@@ -685,4 +746,4 @@ const SABBAT: ActionDefinition[] = [
   }),
 ];
 
-export const FACTION_ACTIONS: ActionDefinition[] = [...COMMON, ...CAMARILLA, ...ANARCH, ...SABBAT];
+export const FACTION_ACTIONS: ActionDefinition[] = [...COMMON, ...CAMARILLA, ...ANARCH, ...CITY_SPECIALS, ...SABBAT];

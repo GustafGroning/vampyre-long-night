@@ -6,6 +6,13 @@
  * Svar: 200 med operationens svar, eller 4xx/5xx med `{ error: { code, message } }`.
  */
 import type {
+  CampaignSetupConfig,
+  DebateEffectSpec,
+  GmAdjustment,
+  GmCitySummary,
+  GmCombatSummary,
+  GmPlayerSummary,
+  RoundRundown,
   CharacterBuild,
   CharacterSheet,
   CreateGameInput,
@@ -39,6 +46,8 @@ export interface SavedSubmission {
   royalPrivilegesToSpend: number;
   /** Röster i rondens debatt i Vampiric Society (alternativ -> antal). */
   votes: Record<string, number>;
+  /** Sabbat schemes: spelarens förslag på fördelning (spelare -> extra actions), om det finns (C2). */
+  sabbatScheme?: Record<string, number>;
   locked: boolean;
   /** Epoch ms. */
   updatedAt: number;
@@ -127,9 +136,192 @@ export interface GmLobbyResponse {
   rows: GmLobbyRow[];
   /** Städerna på kartorna som kan väljas vid start (P25). */
   maps: { key: CampaignMapKey; cities: { key: string; name: string }[] }[];
+  /** GM:s sparade uppsättning (P27), eller null om GM inte sparat någon. */
+  setup: CampaignSetupConfig | null;
+  /** Vad som hindrar start med den sparade uppsättningen (P29). Tom = kan starta. Null utan uppsättning. */
+  setupIssues: string[] | null;
 }
 
 export type CampaignMapKey = 'british_isles' | 'test';
+
+// ---------------------------------------------------------------------------
+// Chattar (docs/backend/chat-plan.md, beslut C1–C14 i docs/decisions/chat.md)
+
+/**
+ * `group`: skapad av en spelare. `gm`: skapad av GM. `ask_gm`: automatisk, en per spelare.
+ * `combat`: tillfällig under en strid; undantagen från dubblettregeln (C4).
+ */
+export type ChatKind = 'group' | 'gm' | 'ask_gm' | 'combat';
+
+export interface ChatPlayer {
+  playerId: string;
+  /** Vampyrens namn. */
+  name: string;
+}
+
+export interface ChatChannelSummary {
+  channelId: string;
+  kind: ChatKind;
+  /** Spelarna i chatten (GM är alltid med, C2). Sorterade på spelar-id. */
+  members: ChatPlayer[];
+  /** Chattens rubrik: satt titel, eller medlemmarnas namn. */
+  title: string;
+  /** Epoch ms. */
+  createdAt: number;
+  /** Epoch ms för senaste meddelandet, eller null om chatten är tom. */
+  lastMessageAt: number | null;
+  /** Olästa meddelanden från andra. */
+  unread: number;
+  /** Avslutad combat-chatt: kan läsas men inte skrivas i (C5). */
+  closed: boolean;
+  canWrite: boolean;
+}
+
+export interface ChatChannelsResponse {
+  campaignId: string;
+  /** Den inloggade: GM (läser och skriver i alla chattar) eller en spelare. */
+  me: { role: CampaignRole; playerId: string | null };
+  /** Alla spelare i kampanjen, att välja bland när man skapar en chatt. */
+  players: ChatPlayer[];
+  /** Senast aktiva först. */
+  channels: ChatChannelSummary[];
+}
+
+export type ChatAuthor = { kind: 'player'; playerId: string; name: string } | { kind: 'gm' };
+
+export interface ChatMessage {
+  /** Växer med tiden; används som markör (`after`/`before`). */
+  id: number;
+  channelId: string;
+  author: ChatAuthor;
+  /** Den inloggade skrev det. */
+  mine: boolean;
+  body: string;
+  /** Epoch ms. */
+  at: number;
+}
+
+export interface ChatMessagesResponse {
+  channelId: string;
+  /** Äldst först. */
+  messages: ChatMessage[];
+  /** Det finns äldre meddelanden än de som skickades. */
+  more: boolean;
+}
+
+export type ChatCreateResponse =
+  | { ok: true; channel: ChatChannelSummary }
+  /** C3: exakt samma grupp har redan en chatt. Klienten kan öppna den. */
+  | { ok: false; reason: 'duplicate'; channelId: string };
+
+// ---------------------------------------------------------------------------
+// GM-vyn (docs/ui/gm-view-plan.md, G1–G12)
+
+/** GM:s strykningar (entry-id `player-1#0`) och rättelser medan ronden granskas (G2–G4). */
+export interface RoundReview {
+  struck: string[];
+  adjustments: GmAdjustment[];
+}
+
+export interface GmMemberRow {
+  userId: string;
+  email: string | null;
+  displayName: string | null;
+  role: CampaignRole;
+  playerId: string | null;
+}
+
+export interface GmPlayerRow extends GmPlayerSummary {
+  /** Användaren som spelar vampyren, eller null om ingen (t.ex. sparkad). */
+  member: { userId: string; email: string | null; displayName: string | null } | null;
+  submitted: boolean;
+  locked: boolean;
+}
+
+export interface GmOverviewResponse {
+  campaignId: string;
+  round: number;
+  maxRounds: number;
+  phase: string;
+  window: { status: RoundStatus; deadline: number };
+  players: GmPlayerRow[];
+  cities: GmCitySummary[];
+  combats: GmCombatSummary[];
+  /** Alla medlemmar, även GM och de utan vampyr. */
+  members: GmMemberRow[];
+  review: RoundReview | null;
+}
+
+export interface GmInterrupt {
+  id: string;
+  kind: string;
+  entryId: string;
+  text: string;
+}
+
+/** Förhandsvisning av ronden med GM:s strykningar och rättelser (G2). Ingenting sparas. */
+export interface GmPreviewResponse {
+  round: number;
+  windowStatus: RoundStatus;
+  outcome: 'completed' | 'suspended';
+  rundown: RoundRundown;
+  before: GmPlayerSummary[];
+  /** Efter upplösning och rättelser. Vid paus: som före. */
+  after: GmPlayerSummary[];
+  citiesBefore: GmCitySummary[];
+  citiesAfter: GmCitySummary[];
+  /** Det som pausar upplösningen (strid, M11). */
+  interrupts: GmInterrupt[];
+  combats: GmCombatSummary[];
+  review: RoundReview;
+  /** Rättelser som inte går att lägga på (t.ex. efter en ny strykning). Godkännande nekas tills de är fixade. */
+  reviewErrors: string[];
+}
+
+export interface GmDebateOptionSummary {
+  id: string;
+  name: string;
+  text: string;
+  innerCircleVp: boolean;
+  /** Läsbara effektrader (describeOption). */
+  effectLines: string[];
+}
+
+export interface GmDebateSummary {
+  key: string;
+  title: string;
+  text: string;
+  fromRulebook: boolean;
+  /** Skriven av GM (inte ur biblioteket). */
+  custom: boolean;
+  options: GmDebateOptionSummary[];
+}
+
+export interface GmSocietyResponse {
+  round: number;
+  maxRounds: number;
+  windowStatus: RoundStatus;
+  /** Rondens debatt, med röster hittills ur de inlämnade listorna (oklampade). */
+  current:
+    | (GmDebateSummary & {
+        round: number;
+        totals: Record<string, number>;
+        votes: { playerId: string; name: string; votes: Record<string, number> }[];
+      })
+    | null;
+  schedule: (GmDebateSummary & { round: number })[];
+  library: GmDebateSummary[];
+  past: { round: number; title: string; winner: string | null; totals: { name: string; votes: number }[] }[];
+  /** Aktioner som en kostnadseffekt kan gälla. */
+  actions: { id: string; name: string }[];
+}
+
+/** En debatt som GM skrivit. Servern sätter nyckel och alternativens id. */
+export interface GmDebateInput {
+  title: string;
+  text: string;
+  options: { name: string; text: string; innerCircleVp: boolean; effects: DebateEffectSpec[] }[];
+}
 
 export type ApiRequest =
   | { op: 'campaigns' }
@@ -149,6 +341,11 @@ export type ApiRequest =
       royalPrivilegesToSpend: number;
       /** Röster i rondens debatt (alternativ -> antal). Saknas = inga röster. */
       votes?: Record<string, number>;
+      /**
+       * Sabbat schemes (C2): förslag på fördelning av X+1 extra actions,
+       * spelar-id -> antal. Gäller bara om alla Sabbat-spelare skickar samma.
+       */
+      sabbatScheme?: Record<string, number>;
     }
   | { op: 'unlock'; campaignId: string; round: number }
   | {
@@ -184,20 +381,58 @@ export type ApiRequest =
       displayName?: string;
     }
   | { op: 'gm_lobby'; campaignId: string }
+  /** Sparar GM:s uppsättning (karta, startstäder, artefakter) i lobbyn (P27). */
+  | { op: 'gm_setup_save'; campaignId: string; setup: CampaignSetupConfig }
+  /** Medlem utan titel, så att titeln kan slumpas (P28). */
+  | { op: 'gm_add_player'; campaignId: string; email: string; displayName?: string }
+  /** Slumpar titlar mellan alla spelare i kampanjen (P28). Antalen måste summera till antalet spelare. */
+  | { op: 'gm_randomize_titles'; campaignId: string; counts: Partial<Record<Title, number>> }
   | {
       op: 'gm_start_campaign';
       campaignId: string;
-      /** Standard british_isles. */
+      /** Standard british_isles. Ignoreras när placements saknas (då gäller den sparade uppsättningen). */
       map?: CampaignMapKey;
-      /** Startstad per spelarens e-post (K13). */
-      placements: Record<string, string>;
+      /** Startstad per spelarens e-post (K13). Saknas = den sparade uppsättningen (P29). */
+      placements?: Record<string, string>;
       deadlineHours?: number;
     }
   | { op: 'gm_status'; campaignId: string }
   | { op: 'gm_resolve'; campaignId: string; deadlineHours?: number }
   /** Bara GM: hela förra rondens log (B3: full log är GM-only). */
   | { op: 'gm_events'; campaignId: string; round?: number }
-  | { op: 'admin_create_user'; email: string; password: string; displayName?: string };
+  | { op: 'gm_overview'; campaignId: string }
+  /** open → closed: ronden granskas, inga fler inlämningar (G2). */
+  | { op: 'gm_close_round'; campaignId: string }
+  /** closed → open. Ny deadline om deadlineHours anges, annars den gamla (G6). */
+  | { op: 'gm_reopen_round'; campaignId: string; deadlineHours?: number }
+  | { op: 'gm_preview'; campaignId: string }
+  | { op: 'gm_review_save'; campaignId: string; review: RoundReview }
+  /** Löser den granskade ronden med GM:s strykningar och rättelser och öppnar nästa (G2). */
+  | { op: 'gm_approve'; campaignId: string; deadlineHours?: number }
+  | { op: 'gm_rundown'; campaignId: string; round: number }
+  | { op: 'gm_society'; campaignId: string }
+  /** En mall ur biblioteket (templateKey), en egen debatt (debate), eller ingen (båda saknas: tas bort ur schemat). */
+  | { op: 'gm_schedule_debate'; campaignId: string; round: number; templateKey?: string; debate?: GmDebateInput }
+  /** Sparkar en spelare (G11). */
+  | { op: 'gm_kick'; campaignId: string; userId: string }
+  | { op: 'admin_create_user'; email: string; password: string; displayName?: string }
+  /** Chattarna den inloggade ser: spelare sina egna, GM alla (C2). */
+  | { op: 'chat_channels'; campaignId: string }
+  /**
+   * Meddelanden i en chatt. Utan markör: de senaste. `after`: nyare än det id:t.
+   * `before`: äldre än det id:t. Markerar det hämtade som läst.
+   */
+  | { op: 'chat_messages'; campaignId: string; channelId: string; after?: number; before?: number }
+  | { op: 'chat_send'; campaignId: string; channelId: string; body: string }
+  /**
+   * Ny chatt. Spelare: minst en annan spelare, själv räknas alltid med (C1).
+   * GM: minst en spelare. Samma grupp som en befintlig chatt nekas (C3).
+   */
+  | { op: 'chat_create'; campaignId: string; playerIds: string[]; title?: string }
+  /** Bara GM: öppnar en combat-chatt (skapas alltid, C4). Kroken för stridsflödet. */
+  | { op: 'gm_chat_combat_open'; campaignId: string; playerIds: string[]; title?: string }
+  /** Bara GM: avslutar en combat-chatt (läsbar, men ingen kan skriva, C5). */
+  | { op: 'gm_chat_combat_close'; campaignId: string; channelId: string };
 
 export type ApiOp = ApiRequest['op'];
 
@@ -218,11 +453,30 @@ export interface ApiResponses {
   gm_create_lobby: { campaignId: string };
   gm_assign_title: { ok: true };
   gm_lobby: GmLobbyResponse;
+  gm_setup_save: GmLobbyResponse;
+  gm_add_player: GmLobbyResponse;
+  gm_randomize_titles: GmLobbyResponse;
   gm_start_campaign: { campaignId: string; players: { playerId: string; name: string; email: string | null }[] };
   gm_status: GmStatusResponse;
   gm_resolve: GmResolveResponse;
   gm_events: { round: number; events: RoundEvent[] };
+  gm_overview: GmOverviewResponse;
+  gm_close_round: { ok: true };
+  gm_reopen_round: { ok: true; deadline: number };
+  gm_preview: GmPreviewResponse;
+  gm_review_save: GmPreviewResponse;
+  gm_approve: GmResolveResponse;
+  gm_rundown: { round: number; rundown: RoundRundown };
+  gm_society: GmSocietyResponse;
+  gm_schedule_debate: { ok: true } | { ok: false; errors: string[] };
+  gm_kick: { ok: true };
   admin_create_user: { userId: string };
+  chat_channels: ChatChannelsResponse;
+  chat_messages: ChatMessagesResponse;
+  chat_send: { message: ChatMessage };
+  chat_create: ChatCreateResponse;
+  gm_chat_combat_open: { channel: ChatChannelSummary };
+  gm_chat_combat_close: { ok: true };
 }
 
 export type ApiErrorCode =

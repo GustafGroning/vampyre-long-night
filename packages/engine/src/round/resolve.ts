@@ -41,6 +41,14 @@ import type {
 import { normalizeSubmission } from './validate.js';
 import { payBleedIncome, payCityIncome, payOtherIncome } from '../effects/income.js';
 import { archonLoyaltyPhase, minionAllegiancePhase, partnerInCrimeBonus } from '../effects/minions.js';
+import { fifthTraditionWatchers, innerCircleEndOfRound, innerCircleRoundVp } from '../effects/innerCircle.js';
+import { baronCityVpPhase, revoltOustPhase } from '../effects/anarch.js';
+import { BASE_REVEALING_ACTIONS, paySabbatBaseIncome, sabbatBaseStealthBonus } from '../effects/sabbat.js';
+import { learnSabbatBase } from '../state/knowledge.js';
+import type { CityId } from '../state/ids.js';
+import type { ObserverGroups } from '../view/audience.js';
+import { clanEndOfRoundPhase, clanIncomePhase, clanStealthBonus } from '../effects/clans.js';
+import { mastersOfShadowsIndex } from '../catalog/clans.js';
 import { minionIsResting } from '../state/queries.js';
 import { boughtVotes, ensureDebate, expireSocietyEffects, recordVotes, resolveDebatePhase, societyVotes } from '../society/index.js';
 
@@ -88,7 +96,15 @@ export interface ResolveOptions {
    * listordning. Skelettets faser 2a–2c, 4a–4d och 5a–5c är tomma utan hooks.
    */
   hooks?: Partial<Record<PhaseId, PhaseHook[]>>;
+  /**
+   * Entries som GM strukit vid granskningen (G3). De tas bort innan listan
+   * normaliseras, betalas inte och loggas som `action_rejected` med `struck: true`.
+   */
+  struck?: readonly EntryId[];
 }
+
+/** Skälet på en entry som GM strukit (G3). */
+export const STRUCK_BY_GM = 'Struck by the GM';
 
 const clone = cloneJson;
 
@@ -167,7 +183,7 @@ function run(res: RoundResolution, submissions: Record<PlayerId, Submission> | n
     const phase = PHASES[res.cursor.phaseIndex]!;
     switch (phase) {
       case '1a_pay_actions':
-        payActions(res, submissions ?? {}, registry, opts.content);
+        payActions(res, submissions ?? {}, registry, opts.content, new Set(opts.struck ?? []));
         break;
       case '1b_pay_upkeep':
         payUpkeep(res, opts.content);
@@ -182,8 +198,15 @@ function run(res: RoundResolution, submissions: Record<PlayerId, Submission> | n
       case '2b_event_effects':
         resolveDebatePhase(phaseContext(res, phase, opts));
         break;
+      case '2c_other_start_effects':
+        innerCircleRoundVp(phaseContext(res, phase, opts));
+        baronCityVpPhase(phaseContext(res, phase, opts));
+        break;
       case '4b_player_end_effects':
         minionAllegiancePhase(phaseContext(res, phase, opts));
+        innerCircleEndOfRound(phaseContext(res, phase, opts));
+        revoltOustPhase(phaseContext(res, phase, opts));
+        clanEndOfRoundPhase(phaseContext(res, phase, opts));
         break;
       case '4c_missions':
         archonLoyaltyPhase(phaseContext(res, phase, opts));
@@ -196,6 +219,8 @@ function run(res: RoundResolution, submissions: Record<PlayerId, Submission> | n
         break;
       case '5c_other_income':
         payOtherIncome(phaseContext(res, phase, opts));
+        paySabbatBaseIncome(phaseContext(res, phase, opts));
+        clanIncomePhase(phaseContext(res, phase, opts));
         break;
       case '5d_advance_round':
         advanceRound(res);
@@ -271,6 +296,7 @@ function payActions(
   submissions: Record<PlayerId, Submission>,
   registry: ActionRegistry,
   content: Content,
+  struck: ReadonlySet<EntryId> = new Set(),
 ): void {
   const { state } = res;
   const scheme = agreedSabbatScheme(state, submissions);
@@ -290,8 +316,10 @@ function payActions(
       updatedAt: 0,
     };
     if (submission.playerId !== pid) throw new Error(`List for ${pid} has playerId ${submission.playerId}`);
-    const norm = normalizeSubmission(state, submission, { registry, content, schemeActions: scheme[pid] ?? 0 });
+    const struckHere = new Set(submission.actions.map((_, i) => i).filter((i) => struck.has(`${pid}#${i}`)));
+    const norm = normalizeSubmission(state, submission, { registry, content, schemeActions: scheme[pid] ?? 0 }, struckHere);
     const rejected = new Map(norm.rejected.map((r) => [r.index, r.reason]));
+    for (const i of struckHere) rejected.set(i, STRUCK_BY_GM);
 
     res.lists[pid] = submission.actions.map((action, index) => {
       const id: EntryId = `${pid}#${index}`;
@@ -299,7 +327,7 @@ function payActions(
       const entry: EntryRecord = { id, playerId: pid, index, action, status: reason ? 'rejected' : 'pending', paid: 0 };
       if (reason) {
         entry.reason = reason;
-        emit(res, '1a_pay_actions', 'action_rejected', { index, reason }, pid, id);
+        emit(res, '1a_pay_actions', 'action_rejected', { index, reason, ...(struckHere.has(index) ? { struck: true } : {}) }, pid, id);
       }
       res.entries[id] = entry;
       return id;
@@ -308,7 +336,7 @@ function payActions(
     if (player.status === 'burned') continue;
 
     // Röster (SOC4): det spelaren har efter att listan normaliserats. En struken Buy Votes ger inga röster.
-    const skipped = new Set(norm.rejected.map((r) => r.index));
+    const skipped = new Set([...norm.rejected.map((r) => r.index), ...struckHere]);
     recordVotes(state, pid, submission.votes, societyVotes(state, content, player) + boughtVotes(submission.actions, skipped));
 
     const rp = royalPrivilegesSpent(player, submission);
@@ -326,7 +354,16 @@ function payActions(
     }
     // normalizeSubmission garanterar total ≤ blood.
     player.blood -= total;
+    // Over ambitious jämför nästa rond med blood efter betalningen (CL4).
+    player.bloodAfterPayingLastRound = player.blood;
     emit(res, '1a_pay_actions', 'actions_paid', { amount: total, budget: res.budgets[pid]! }, pid);
+
+    // Masters of shadows (CL9): den valda entryn blir Undetectable om Oblivion-entryn inte ströks.
+    const shadow = mastersOfShadowsIndex(player.clan, content, submission.actions, registry, skipped);
+    if (shadow !== null) {
+      const list = (res.scratch.undetectable ?? []) as string[];
+      res.scratch.undetectable = [...list, res.lists[pid]![shadow]!];
+    }
   }
 }
 
@@ -458,9 +495,10 @@ function resolveEntry(res: RoundResolution, id: EntryId, registry: ActionRegistr
     return;
   }
   const def = registry[entry.action.actionId]!;
-  observeAction(res, entry, def, content, '3a_actions');
+  const seen = observeAction(res, entry, def, content, '3a_actions');
   const { ctx, flushImmediate } = makeActionContext(res, entry, registry, content, '3a_actions');
   applyOutcome(res, entry, def.resolve(ctx), '3a_actions');
+  revealSabbatBases(res, entry, def, seen);
   flushImmediate();
 }
 
@@ -471,18 +509,28 @@ function resolveEntry(res: RoundResolution, id: EntryId, registry: ActionRegistr
  * kostnad eller utfall. Blockerade entries (bränd, torpor) observeras inte,
  * eftersom de aldrig utförs.
  */
-function observeAction(res: RoundResolution, entry: EntryRecord, def: ActionDefinition, content: Content, phase: PhaseId): void {
+function observeAction(
+  res: RoundResolution,
+  entry: EntryRecord,
+  def: ActionDefinition,
+  content: Content,
+  phase: PhaseId,
+): { groups: ObserverGroups; targetCities: CityId[] } {
   const state = res.state as GameState;
   const targets = def.targets?.({ state, content, entry }) ?? {};
   const destination = def.destination?.({ state, content, entry }) ?? null;
+  const undetectable = ((res.scratch.undetectable ?? []) as string[]).includes(entry.id);
   const observed = {
     playerId: entry.playerId,
     performer: entry.action.performer,
-    stealth: def.stealth,
+    stealth: undetectable ? ('undetectable' as const) : def.stealth,
     targetCities: targets.cities ?? [],
     destination,
     stealthBonus:
-      entry.action.performer.kind === 'vampire' ? partnerInCrimeBonus(state, content, res.scratch, entry.playerId) : 0,
+      (entry.action.performer.kind === 'vampire' ? partnerInCrimeBonus(state, content, res.scratch, entry.playerId) : 0) +
+      sabbatBaseStealthBonus(state, def, targets.cities ?? []) +
+      clanStealthBonus(content, state.players[entry.playerId]!, def.id, entry.action.performer.kind),
+    cityWatchers: fifthTraditionWatchers(res.scratch),
   };
   const groups = observerGroups(state, content, observed);
   revealArtifactUse(res, entry, def, groups);
@@ -504,9 +552,10 @@ function observeAction(res: RoundResolution, entry: EntryRecord, def: ActionDefi
     if (withPosition && at !== null) d.at = at;
     return d;
   };
+  const seen = { groups, targetCities: [...(targets.cities ?? [])] };
   if (groups.kind === 'public') {
     emit(res, phase, 'action_observed', data(true), undefined, undefined, groups);
-    return;
+    return seen;
   }
   // Olika publiker som vet olika saker får olika events (V10, V16).
   if (groups.located.length > 0) {
@@ -514,6 +563,31 @@ function observeAction(res: RoundResolution, entry: EntryRecord, def: ActionDefi
   }
   if (groups.targetOnly.length > 0) {
     emit(res, phase, 'action_observed', data(false), undefined, undefined, { kind: 'players', ids: groups.targetOnly });
+  }
+  return seen;
+}
+
+/**
+ * Den som ser en aktion som kräver eller bygger en Sabbat-bas (Build the Base,
+ * Esbat …) har hittat basen i målstaden (S25). Räknas efter handlern, så att en
+ * nybyggd bas hittas och en bas som Shovelhead sänkt visas med sin nya level.
+ * Bara lösta aktioner avslöjar något.
+ */
+function revealSabbatBases(
+  res: RoundResolution,
+  entry: EntryRecord,
+  def: ActionDefinition,
+  seen: { groups: ObserverGroups; targetCities: CityId[] },
+): void {
+  if (entry.status !== 'resolved' || !BASE_REVEALING_ACTIONS.has(def.id)) return;
+  const state = res.state;
+  const observers =
+    seen.groups.kind === 'public'
+      ? sortedIds(state.players as GameState['players'])
+      : [...seen.groups.located, ...seen.groups.targetOnly];
+  for (const pid of observers) {
+    if (pid === entry.playerId) continue;
+    for (const cityId of seen.targetCities) learnSabbatBase(state, pid as PlayerId, cityId, def.id);
   }
 }
 

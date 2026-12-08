@@ -108,6 +108,12 @@ export function CityDetails({ city: c }: { city: CityEntry }) {
         <dd>{c.problems.length ? c.problems.join(', ') : 'None'}</dd>
         <dt>Specials</dt>
         <dd>{c.specials.length ? c.specials.join(', ') : 'None'}</dd>
+        {c.sabbatBase && (
+          <>
+            <dt>Sabbat</dt>
+            <dd data-testid="city-sabbat-base">{c.sabbatBase}</dd>
+          </>
+        )}
         {c.masqueradeViolation && (
           <>
             <dt>Masquerade</dt>

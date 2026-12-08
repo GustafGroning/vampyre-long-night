@@ -64,7 +64,35 @@
 ## K14. Ring of Tremere är avstängd
 **Beslut (Gustaf 2026-11-19):** Ringen kräver att man väljer disciplin när man får den (gd:420), och det finns inget flöde för det än. Den har `inRandomPool: false` och kan inte dras som startartefakt eller ligga i en kampanjs pool (`buildCampaignInput` nekar den). Uppföljning i BACKLOG.md.
 
+## K15. GM väljer startartefakter
+**Beslut:** `buildCampaignInput` tar `artifacts` per användare. GM:s lista ersätter dragningen för den spelaren, oavsett antal (GM kan ge fler eller färre än titeln ger; gränssnittet visar titelns antal). Samma artefakt får inte ges till två spelare, och Ring of Tremere kan inte ges (K14). Artefakterna GM gett tas bort ur leken innan resten dras. `randomizeArtifacts` drar titelns antal per plats i förväg så att GM ser resultatet.
+**Motivering:** Long Night 2.0: "If your title begins the game with an artifact the GM will tell you what artifact you start with."
+
+## K16. Stadens sekt vid start
+**Beslut:** `CityTemplate.sect` → `City.allegiance` (valfritt fält; gamla states saknar det). `citySect` = controllerns skenbara sekt (M3), och för en stad utan controller `allegiance`. Stadstitlarnas startstäder får alltid innehavarens skenbara sekt (en förklädd Archbishop färgar som förklädnaden). `allegiance` ändras inte när staden byter controller. Sekten är publik: `CityView.allegiance` och kartvyns `faction`.
+**Motivering:** Trello "GM kampanj set up": GM bestämmer vilka städer som börjar som Anarch-, Camarilla- och Sabbat-städer. Regler som räknar "Camarilla cities" (Inner Circle/Justicar-domän, debatter) går redan via `citySect`. Provisoriskt (BACKLOG): vad en okontrollerad stads sekt betyder i övrigt.
+
+## K17. Startproblem och -specials
+**Beslut:** `CityTemplate.problems`/`specials` (`StartingFeature`: key, name, text) blir `CityFeature` i `instantiateMap` med `data.origin = 'campaign_setup'`, id i stadsordning. Biblioteket `STARTING_FEATURE_LIBRARY`: problemen ur regelbokens stadsexempel (bara text) och de specials motorn känner (Elysium, Camarilla Order, Secure Haven) plus Capital of the world. GM kan skriva egna. `randomizeCityFeatures`: varje stad får ett problem med 50 % och en special med 25 %.
+**Motivering:** Long Night 2.0 har ingen lista. Provisoriskt (BACKLOG).
+
+## K18. Inner Circle Stronghold
+**Beslut:** `buildCampaignInput` lägger alltid specialen `inner_circle_stronghold` i en Inner Circle-spelares startstad (en per stad, även om två delar stad). Ingen mekanisk effekt än.
+**Motivering:** Trello "GM kampanj set up". Effekten saknas i Long Night 2.0 (BACKLOG).
+
+## K19. Slumpade titlar
+**Beslut:** `randomizeTitles(users, counts, seed)` delar ut exakt `counts` (summan måste vara antalet användare); en Archbishop får förklädnaden Prince eller Baron slumpad. `defaultTitleCounts(n)` föreslår 2 Inner Circle och resten jämnt på Prince, Baron och Archbishop (rest till Prince, sedan Baron). GM ändrar antalen.
+**Motivering:** Trello-kortet. Regelboken anger ingen fördelning (BACKLOG).
+
+## K20. Slumpade startstäder
+**Beslut:** `randomizePlacements`: stadstitlar först, i olika städer, och helst en stad med samma skenbara sekt, annars en stad utan sekt, annars vilken ledig som helst. Inner Circle föredrar Camarilla-städer och kan dela stad. Alla slumpfunktioner tar en seed (`deriveSeed(seed, 'setup', …)`), så samma seed ger samma resultat.
+
+## K21. Vampyrer byggda före kampanjen (Trello "skapa vampyrer innan kampanj")
+**Beslut (Jakob på Trello-kortet, 2026-11-26):** Spelaren väljer titel när vampyren byggs och kan ha flera vampyrer med olika titlar. I en kampanj väljer spelaren en av sina vampyrer med titeln GM gav (samma modell som K12; inget ändras i motorn eller servern).
+**Gränssnittet gör regeln synlig:** "My vampires" och byggaren förklarar att GM ger titeln i kampanjen och att man därför bygger en vampyr per titel. Lobbyn listar spelarens vampyrer med annan titel (de går inte att välja) och erbjuder "Base a new <titel> on this vampire": ett nytt bygge med GM:s titel där namn, koncept och klan kopieras och resten (minions, discipliner, uppgraderingar, EXP, som alla beror på titeln) väljs om. Originalet ändras inte (`rebuildWithTitle` i `packages/web/src/characters/CharacterBuilder.tsx`).
+**Motivering:** Kortets oro var att spelaren bygger vampyrer och sedan inte förstår varför de inte går att välja. Att ändra titeln på originalet i lobbyn skulle ta det från andra kampanjer med den gamla titeln.
+
 ## Inte med än
-- Toreador-obsessionen (C8) dras inte vid start (som tidigare, S21).
+- Toreador-obsessionen (C8) dras i `createGameState` sedan 2026-12-06 (CL5).
 - Justicar-missions.
 - GM-godkännande av karaktärer (SPEC B2 nämner det som alternativ).

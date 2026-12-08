@@ -81,6 +81,11 @@ export function CharacterList({
   return (
     <section aria-label="My vampires">
       <h2>My vampires</h2>
+      <p className="hint">
+        Each vampire has a title. When you join a campaign, the GM gives you a title and you choose one of your
+        vampires with exactly that title (for an Archbishop, the same disguise too). You can have several vampires
+        with different titles, and the same vampire can play in several campaigns.
+      </p>
       {error && <p role="alert">{error}</p>}
       {!characters && !error && <p>Loading…</p>}
       {characters && characters.length === 0 && <p>You have no vampires yet.</p>}
@@ -91,8 +96,8 @@ export function CharacterList({
             const disguise = c.build.disguise ? ` (disguised as ${content.titles[c.build.disguise].name})` : '';
             return (
               <li key={c.id}>
-                <strong>{c.build.name}</strong> {content.clans[c.build.clan].name}, {title}
-                {disguise}{' '}
+                <strong>{c.build.name}</strong>, {title}
+                {disguise} ({content.clans[c.build.clan].name}){' '}
                 <button type="button" onClick={() => setEditing({ kind: 'edit', sheet: c })}>
                   Edit
                 </button>{' '}

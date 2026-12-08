@@ -1,5 +1,6 @@
 import type { FactionKey, MapModel, MapPiece, RoundInfo } from '../screen/model';
 import { MAP_HEIGHT, MAP_WIDTH } from '../screen/mapModel';
+import { SabbatBaseMarker } from './RegionMap';
 
 const FACTION_LABEL: Record<FactionKey, string> = { camarilla: 'Camarilla', anarch: 'Anarch', sabbat: 'Sabbat' };
 const R = 34;
@@ -29,6 +30,7 @@ export function LegacyGraphMap({ map, round }: { map: MapModel; round: RoundInfo
             <text x={c.x} y={c.y + R + 22} className="city-name">
               {c.name}
             </text>
+            {c.sabbatBase && <SabbatBaseMarker x={c.x + R} y={c.y + R - 4} base={c.sabbatBase} />}
             {c.pieces.map((p, i) => {
               const offset = (i - (c.pieces.length - 1) / 2) * 30;
               return (

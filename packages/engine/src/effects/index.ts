@@ -11,7 +11,19 @@ import type { ActionContext, ActionDefinition, ActionOutcome } from '../round/ac
 import type { Json } from '../round/types.js';
 import { domainCityIds, minionEffectiveLevel } from '../state/queries.js';
 import type { GameState } from '../state/types.js';
+import {
+  anarchFreePress,
+  anarchHighway,
+  anarchMission,
+  anarchRevolt,
+  anarchSabotage,
+  freePressRecruit,
+  organizeResistance,
+  politicalHub,
+} from './anarch.js';
 import { addIncome, bleedCity, rollSum } from './blood.js';
+import { fifthTradition, pardon, punishTreason, rewardLoyalty } from './innerCircle.js';
+import { growInPower } from './growInPower.js';
 import { moveEffect } from './movement.js';
 import { awaken, bestowGifts, controlTheMasquerade, getAMinion, statBuff } from './simple.js';
 import {
@@ -27,7 +39,18 @@ import {
   suicideMission,
   theMastersWill,
 } from './minions.js';
+import {
+  buildTheBase,
+  burnTheWeak,
+  callACrusade,
+  conquerInTheNameOfCain,
+  esbat,
+  sabbatSabotage,
+  shovelheadAttack,
+  spreadingTheTruthOfCain,
+} from './sabbat.js';
 import { fail, ok, performerCity, performerMinion } from './util.js';
+import { withAlwaysListening } from './clans.js';
 
 export type Effect = Pick<ActionDefinition, 'resolve'> & Partial<Pick<ActionDefinition, 'resume'>>;
 
@@ -108,6 +131,8 @@ const BASE_EFFECTS: Record<string, Effect> = {
   sabbat_interrogations: { resolve: sabbatInterrogations },
   the_masters_will: { resolve: theMastersWill },
   awaken: { resolve: awaken },
+  // EXP (E34–E37)
+  grow_in_power: { resolve: growInPower },
   // Vampiric Society: rösterna räknas i fas 1a (SOC4); aktionen bekräftar bara köpet.
   buy_votes: {
     resolve: (ctx) => {
@@ -116,11 +141,34 @@ const BASE_EFFECTS: Record<string, Effect> = {
       return ok();
     },
   },
+  // Anarch och Baron (AN1–AN11, docs/decisions/anarch.md)
+  anarch_highway: { resolve: anarchHighway },
+  anarch_free_press: { resolve: anarchFreePress },
+  anarch_mission: { resolve: anarchMission },
+  anarch_sabotage: { resolve: anarchSabotage },
+  anarch_revolt: { resolve: anarchRevolt },
+  organize_resistance: { resolve: organizeResistance },
+  political_hub: { resolve: politicalHub },
+  free_press_recruit: { resolve: freePressRecruit },
   // Städer
   control_the_masquerade: { resolve: controlTheMasquerade },
+  // Sabbat (SB1–SB10)
+  sabbat_sabotage: { resolve: sabbatSabotage },
+  build_the_base: { resolve: buildTheBase },
+  burn_the_weak: { resolve: burnTheWeak },
+  spreading_the_truth_of_cain: { resolve: spreadingTheTruthOfCain },
+  shovelhead_attack: { resolve: shovelheadAttack },
+  esbat: { resolve: esbat },
+  call_a_crusade: { resolve: callACrusade },
+  conquer_in_the_name_of_cain: { resolve: conquerInTheNameOfCain },
   // Inkomst (fas 5c)
   bottomless_wealth_of_the_camarilla: { resolve: income(250) },
   artifact_diamond_of_toreador: { resolve: income(25) },
+  // Inner Circle (IC1–IC4)
+  reward_loyalty: { resolve: rewardLoyalty },
+  fifth_tradition: { resolve: fifthTradition },
+  punish_treason: { resolve: punishTreason },
+  pardon: { resolve: pardon },
 };
 
 /**
@@ -144,11 +192,22 @@ export const EFFECTS: Readonly<Record<string, Effect>> = {
 export function withEffects(defs: readonly ActionDefinition[]): ActionDefinition[] {
   return defs.map((d) => {
     const e = EFFECTS[d.id];
-    return e ? { ...d, ...e } : d;
+    // Klanregler som hänger på en aktions utfall (Always listening, CL12).
+    return withAlwaysListening(e ? { ...d, ...e } : d);
   });
 }
 
 export { addIncome, bleedCity } from './blood.js';
 export { moveEffect, moveBlocked, cityDistance } from './movement.js';
+export { baronCityVpPhase, revoltOustPhase } from './anarch.js';
+export { takeCity, type TakeCityResult } from './territory.js';
 export { huntRoll, type HuntParty, type HuntResult } from './hunt.js';
+export { fifthTraditionWatchers, innerCircleEndOfRound, innerCircleRoundVp } from './innerCircle.js';
+export {
+  paySabbatBaseIncome,
+  sabbatBaseStealthBonus,
+  BASE_REVEALING_ACTIONS,
+  SABBAT_BASE_BLOOD_PER_LEVEL,
+} from './sabbat.js';
+export { clanEndOfRoundPhase, clanIncomePhase, killMinion, prophecyFacts } from './clans.js';
 export { archonLoyaltyPhase, minionAllegiancePhase, partnerInCrimeBonus, HIDE_AND_SPY_SOURCE } from './minions.js';

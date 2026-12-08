@@ -73,6 +73,11 @@ export interface ParamOption {
   label: string;
   /** Extra text till gränssnittet, t.ex. "kostar 50". */
   hint?: string;
+  /**
+   * Satt = alternativet visas men går inte att välja, med skälet (Grow in Power
+   * visar alla EXP-uppgraderingar, E35). Räknas inte som giltigt värde.
+   */
+  disabledReason?: string;
 }
 
 export interface NumberRange {
@@ -110,6 +115,8 @@ export interface ActionRequirements {
   onlyInTorpor?: boolean;
   /** Bara Vestment of Vileness-zombien (Hunt for Me, gd:402). */
   zombieOnly?: boolean;
+  /** Spelaren kontrollerar en stad med den här specialen (Anarch-specialerna, AN11). */
+  citySpecial?: string;
 }
 
 /** En förflyttning som en entry gör om den lyckas. `to: null` = okänd destination. */

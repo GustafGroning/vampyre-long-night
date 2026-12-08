@@ -41,9 +41,10 @@ function StepInput({ step, onDone }: { step: TargetStep; onDone: (value: ParamVa
           {step.label}…
         </option>
         {step.options.map((o) => (
-          <option key={String(o.value)} value={String(o.value)}>
+          <option key={String(o.value)} value={String(o.value)} disabled={o.disabledReason !== undefined}>
             {o.label}
             {o.hint ? ` (${o.hint})` : ''}
+            {o.disabledReason ? ` – ${o.disabledReason}` : ''}
           </option>
         ))}
       </select>
@@ -65,10 +66,11 @@ function StepInput({ step, onDone }: { step: TargetStep; onDone: (value: ParamVa
               <input
                 type="checkbox"
                 checked={on}
-                disabled={!on && picked.length >= max}
+                disabled={o.disabledReason !== undefined || (!on && picked.length >= max)}
                 onChange={() => setPicked((p) => (on ? p.filter((v) => v !== o.value) : [...p, o.value]))}
               />
               {o.label}
+              {o.disabledReason ? ` – ${o.disabledReason}` : ''}
             </label>
           );
         })}

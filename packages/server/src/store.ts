@@ -3,7 +3,7 @@
  * motsvarar de RPC-funktionerna i `supabase/migrations/20261121170000_game_server.sql`.
  */
 import type { CampaignLobby, CharacterBacklog, GameState, RoundEvent, RoundResolution, Submission } from '@vampyre/engine';
-import type { CampaignRole, CampaignSummary, RoundStatus } from './api.js';
+import type { CampaignRole, CampaignSummary, ChatKind, RoundReview, RoundStatus } from './api.js';
 
 export interface Membership {
   role: CampaignRole;
@@ -16,6 +16,8 @@ export interface StoredRound {
   /** Epoch ms. */
   deadline: number;
   status: RoundStatus;
+  /** GM:s strykningar och rättelser medan ronden granskas (G2). */
+  review?: RoundReview | null;
 }
 
 export interface LoadedGame {
@@ -91,6 +93,88 @@ export interface Store {
   /** Låser lobbyn, sparar state och första ronden och kopplar spelar-id, atomiskt. false = lobbyn ändrades. */
   startCampaign(args: StartCampaignArgs): Promise<boolean>;
   members(campaignId: string): Promise<CampaignMember[]>;
+
+  // Chattar (supabase/migrations/20261202150000_game_chat.sql, C1–C14)
+  /** Alla chattar i kampanjen, med olästa för användaren. Servern filtrerar synligheten. */
+  chatChannels(campaignId: string, userId: string): Promise<StoredChatChannel[]>;
+  chatChannel(campaignId: string, channelId: string): Promise<StoredChatChannel | null>;
+  /**
+   * Skapar chatten. Andra än combat-chattar med exakt samma medlemmar nekas
+   * atomiskt (unikt index, C3) och den befintliga chattens id returneras. Samma
+   * för en combat-chatt vars `combatId` redan har en chatt (C15).
+   */
+  chatCreate(args: ChatCreateArgs): Promise<{ created: true } | { created: false; existingId: string }>;
+  /** Skapar "Ask the GM" för de spelare som saknar en chatt med bara sig själva (C6). */
+  chatEnsureAskGm(campaignId: string, playerIds: string[], at: number): Promise<void>;
+  /**
+   * Äldst först. Med `after`: de första `limit` efter id:t. Annars de senaste
+   * `limit` (före `before` om satt).
+   */
+  chatMessages(channelId: string, q: { after?: number; before?: number; limit: number }): Promise<StoredChatMessage[]>;
+  /** null = chatten finns inte eller är avslutad. */
+  chatPost(args: ChatPostArgs): Promise<StoredChatMessage | null>;
+  /** Läst t.o.m. meddelandet (flyttas bara framåt). */
+  chatMarkRead(channelId: string, userId: string, messageId: number): Promise<void>;
+  /** false = chatten finns inte eller var redan avslutad. */
+  chatClose(channelId: string, at: number): Promise<boolean>;
+  /** Sparar GM:s granskning. false = ronden är inte stängd (G2). */
+  saveReview(campaignId: string, round: number, review: RoundReview): Promise<boolean>;
+  /** closed → open med ny deadline (G6). false = ronden var inte stängd. */
+  reopenRoundUntil(campaignId: string, round: number, deadline: number): Promise<boolean>;
+  /** Sparar state utanför en upplösning (GM:s debattschema, G9). false = versionen har ändrats. */
+  saveState(campaignId: string, expectedVersion: number, state: GameState): Promise<boolean>;
+  /** Tar bort en medlem som inte är GM (G11). false = fanns inte, eller är GM. */
+  removeMember(campaignId: string, userId: string): Promise<boolean>;
+}
+
+export interface StoredChatChannel {
+  id: string;
+  campaignId: string;
+  kind: ChatKind;
+  /** Spelar-id, sorterade och unika. GM räknas inte (GM är med i alla, C2). */
+  members: string[];
+  title: string | null;
+  /** Motorns combat-id för en automatisk combat-chatt (C15), annars null. */
+  combatId: string | null;
+  /** Epoch ms. */
+  createdAt: number;
+  closedAt: number | null;
+  lastMessageAt: number | null;
+  /** Meddelanden från andra än användaren efter användarens läsmarkör (bara i chatChannels). */
+  unread: number;
+}
+
+export interface ChatCreateArgs {
+  id: string;
+  campaignId: string;
+  kind: ChatKind;
+  members: string[];
+  title: string | null;
+  /** Bara combat: striden chatten hör till. Samma strid får bara en chatt (C15). */
+  combatId?: string | null;
+  createdBy: string;
+  at: number;
+}
+
+export interface StoredChatMessage {
+  id: number;
+  channelId: string;
+  authorUser: string;
+  /** null = GM skrev. */
+  authorPlayer: string | null;
+  /** Vampyrens namn när meddelandet skrevs, eller null för GM. */
+  authorName: string | null;
+  body: string;
+  at: number;
+}
+
+export interface ChatPostArgs {
+  channelId: string;
+  authorUser: string;
+  authorPlayer: string | null;
+  authorName: string | null;
+  body: string;
+  at: number;
 }
 
 /** Kampanjens lobby med revision för optimistisk låsning (P21). */
@@ -106,6 +190,8 @@ export interface CampaignMember {
   email: string | null;
   displayName: string | null;
   role: CampaignRole;
+  /** Motorns spelar-id, eller null (lobbyn, eller GM utan spelare). */
+  playerId: string | null;
 }
 
 export interface StartCampaignArgs {

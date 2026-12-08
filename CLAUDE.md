@@ -44,7 +44,7 @@ Varje paket har en README med filkarta: `packages/engine/README.md`, `packages/s
 - Dold information är central: kartan och vyerna visar bara det spelaren garanterat vet, ingen last-known-location. En läcka är en spelbrytande bugg.
 - Justicars finns inte i V1. GM tilldelar titel per kampanj. Bara plattformsadmin skapar kampanjer.
 - Motorn körs på servern i spelet (SPEC B1). Klienten räknar bara utkastanalys från `PlayerView`.
-- Besluten är numrerade och står i `docs/decisions/`: `state.md` (S), `round.md`, `views.md` (V), `catalog.md` (K), `characters.md` (K), `effects.md` (E), `server.md` (P), `society.md` (SOC). Läs rätt fil innan du ändrar modellen, och lägg nya beslut där.
+- Besluten är numrerade och står i `docs/decisions/`: `state.md` (S), `round.md`, `views.md` (V), `catalog.md` (K), `characters.md` (K), `effects.md` (E), `anarch.md` (AN), `server.md` (P), `society.md` (SOC), `chat.md` (C), `gm.md` (G). Läs rätt fil innan du ändrar modellen, och lägg nya beslut där.
 
 ## Dokument
 
@@ -56,8 +56,9 @@ Varje paket har en README med filkarta: `packages/engine/README.md`, `packages/s
 | `docs/decisions/` | Numrerade beslut per område (se ovan). |
 | `docs/engine/` | Motorns planer: `001_motorbeslut.md` (M1–M20), rondens skelett, vyer, katalog, karaktärsskapande, effekter, not-fixed-listan. |
 | `docs/backend/server-plan.md` | Spelservern och inloggningen (`packages/server`, `supabase/`). Beslut P1–P20 i `docs/decisions/server.md`. |
+| `docs/backend/chat-plan.md` | In-game chattar (ersätter Discord): Realtime som ringklocka, kostnad. Beslut C1–C15 i `docs/decisions/chat.md`. |
 | `docs/backend/supabase-current-setup.md` | Kartläggning av Supabase-projektet som det såg ut före spelservern. |
-| `docs/ui/` | Planer för gränssnittet: huvudskärmen (`main-screen-plan.md`), kartan (`territory-map-integration.md`), vampyrer på kontot och startsidan (`character-backlog-plan.md`). |
+| `docs/ui/` | Planer för gränssnittet: huvudskärmen (`main-screen-plan.md`), kartan (`territory-map-integration.md`), vampyrer på kontot och startsidan (`character-backlog-plan.md`), GM-vyn (`gm-view-plan.md`). |
 | `docs/for_agents/` | Mockup av huvudskärmen (bara UX, ingen styling). |
 | `docs/playtest-logs/` | Riktiga spelarloggar (stats, rondresultat, action-listor). Bra exempel på hur spelet faktiskt spelas. |
 | `docs/prototype/` | Research och planer från ett tidigare prototypförsök (Vue 3 + Pinia + Supabase). Koden följde inte med; används bara som referens. |

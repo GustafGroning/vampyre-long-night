@@ -10,6 +10,7 @@ import {
   listAvailableActions,
   nextParam,
   projectPositions,
+  sabbatMembersInView,
   type ActionRegistry,
   type BudgetBreakdown,
   type Json,
@@ -21,6 +22,7 @@ import {
 } from '@vampyre/engine';
 import { buildArtifactEntries } from './artifactsModel';
 import { buildCityEntries } from './citiesModel';
+import { clanSummary } from './clanModel';
 import { buildMapModel } from './mapModel';
 import { buildSocietyModel } from './societyModel';
 import type {
@@ -33,6 +35,7 @@ import type {
   PerformerRef,
   PlayerScreenPort,
   RoyalPrivilegeInfo,
+  SabbatSchemeInfo,
   TargetStep,
 } from './model';
 
@@ -45,7 +48,12 @@ export interface ViewPortOptions {
   unlock: () => void | Promise<void>;
   isLocked: () => boolean;
   /** Redan inlämnad lista i ronden (från servern efter omladdning). */
-  submitted?: { actions: readonly SubmittedAction[]; royalPrivilegesToSpend: number; votes?: Record<string, number> } | null;
+  submitted?: {
+    actions: readonly SubmittedAction[];
+    royalPrivilegesToSpend: number;
+    votes?: Record<string, number>;
+    sabbatScheme?: Record<string, number>;
+  } | null;
 }
 
 export function toSubmitted(a: Pick<DraftAction, 'uid' | 'actionId' | 'performer' | 'params'>): SubmittedAction {
@@ -73,7 +81,12 @@ export function toStep(r: ParamRequest): TargetStep {
     kind: 'select',
     param: r.key,
     label: r.label,
-    options: (r.options ?? []).map((o) => ({ value: o.value, label: o.label, ...(o.hint ? { hint: o.hint } : {}) })),
+    options: (r.options ?? []).map((o) => ({
+      value: o.value,
+      label: o.label,
+      ...(o.hint ? { hint: o.hint } : {}),
+      ...(o.disabledReason !== undefined ? { disabledReason: o.disabledReason } : {}),
+    })),
     ...(r.multiple ? { multiple: { ...r.multiple } } : {}),
   };
 }
@@ -115,6 +128,22 @@ export function royalPrivilegeWarnings(rp: RoyalPrivilegeInfo): string[] {
     return [`You are spending ${rp.spending} Royal Privileges but the list needs ${rp.needed}`];
   }
   return [];
+}
+
+/**
+ * Sabbat schemes för panelen: Sabbat-spelarna så som spelaren ser dem (dolda
+ * Archbishops bara för Sabbat), högst X+1 och spelarens egen andel. null för
+ * andra än Sabbat.
+ */
+export function sabbatSchemeInfo(view: PlayerView, scheme: Record<string, number> | undefined): SabbatSchemeInfo | null {
+  const ids = sabbatMembersInView(view);
+  if (ids.length === 0) return null;
+  const name = (id: string) => view.players.find((p) => p.id === id)?.name ?? id;
+  const members = [...ids]
+    .sort((a, b) => (a === view.me.id ? -1 : b === view.me.id ? 1 : name(a).localeCompare(name(b))))
+    .map((id) => ({ id, name: name(id), you: id === view.me.id }));
+  const allocated = Object.values(scheme ?? {}).reduce((s, n) => s + n, 0);
+  return { members, max: ids.length + 1, allocated, mine: scheme?.[view.me.id] ?? 0 };
 }
 
 /** Visningstexten för ett val, som ActionComposer sätter den när spelaren väljer. */
@@ -184,7 +213,13 @@ export function createViewPort(opts: ViewPortOptions): PlayerScreenPort {
     const actions = draft.map(toSubmitted);
     const spending = extras?.royalPrivilegesToSpend ?? 0;
     const votes = nonZero(extras?.votes);
-    const a = analyzeDraft(view, content, { actions, royalPrivilegesToSpend: spending, ...(votes ? { votes } : {}) }, { registry });
+    const scheme = view.me.faction === 'sabbat' ? nonZero(extras?.sabbatScheme) : undefined;
+    const a = analyzeDraft(
+      view,
+      content,
+      { actions, royalPrivilegesToSpend: spending, ...(votes ? { votes } : {}), ...(scheme ? { sabbatScheme: { allocation: scheme } } : {}) },
+      { registry },
+    );
     const rp = royalPrivilegeInfo(view.me.royalPrivileges, spending, a.budget, a.ap.used);
     const byIndex = new Map(a.entries.map((e) => [e.index, e]));
     return {
@@ -203,6 +238,7 @@ export function createViewPort(opts: ViewPortOptions): PlayerScreenPort {
       apTotal: a.ap.total,
       royalPrivileges: rp,
       votes: { available: a.votes.available, used: a.votes.used, open: a.votes.debateId !== null },
+      sabbatScheme: sabbatSchemeInfo(view, scheme),
       minionActions: view.me.minions.map((m) => {
         const c = a.minionActions.find((x) => x.minionId === m.id);
         return { minionId: m.id, name: m.name, used: c?.used ?? 0, allowed: c?.allowed ?? 1 };
@@ -220,7 +256,16 @@ export function createViewPort(opts: ViewPortOptions): PlayerScreenPort {
       return {
         round: { round: view.round, maxRounds: view.maxRounds },
         resources: { ...view.resources },
-        vampire: { name: view.me.name, titleLabel: titleLabel(view, content), stats: { ...view.me.stats } },
+        vampire: {
+          name: view.me.name,
+          titleLabel: titleLabel(view, content),
+          stats: { ...view.me.stats },
+          clan: clanSummary(content, view.me.clan),
+          exp: { spent: view.me.exp.spentTotal, cap: content.rules.expLifetimeCap },
+          disciplines: Object.entries(view.me.disciplines)
+            .map(([d, level]) => ({ name: content.disciplines[d as keyof typeof content.disciplines]?.name ?? d, mastered: level === 'mastered' }))
+            .sort((a, b) => a.name.localeCompare(b.name)),
+        },
         map: buildMapModel(view.map),
         artifacts: buildArtifactEntries(view, content, registry),
         cities: buildCityEntries(view, content, registry),
@@ -252,7 +297,12 @@ export function createViewPort(opts: ViewPortOptions): PlayerScreenPort {
     analyze,
     confirm: async (draft, extras) => {
       const votes = nonZero(extras?.votes);
-      return opts.submit(draft.map(toSubmitted), { royalPrivilegesToSpend: extras?.royalPrivilegesToSpend ?? 0, ...(votes ? { votes } : {}) });
+      const scheme = view.me.faction === 'sabbat' ? nonZero(extras?.sabbatScheme) : undefined;
+      return opts.submit(draft.map(toSubmitted), {
+        royalPrivilegesToSpend: extras?.royalPrivilegesToSpend ?? 0,
+        ...(votes ? { votes } : {}),
+        ...(scheme ? { sabbatScheme: scheme } : {}),
+      });
     },
     unlock: async () => {
       await opts.unlock();
@@ -262,6 +312,7 @@ export function createViewPort(opts: ViewPortOptions): PlayerScreenPort {
     initialExtras: () => ({
       royalPrivilegesToSpend: opts.submitted?.royalPrivilegesToSpend ?? 0,
       votes: { ...(opts.submitted?.votes ?? {}) },
+      ...(opts.submitted?.sabbatScheme ? { sabbatScheme: { ...opts.submitted.sabbatScheme } } : {}),
     }),
   };
 }

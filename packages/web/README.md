@@ -26,10 +26,13 @@ npm run typecheck -w @vampyre/web
 | `src/screen/localPort.ts` | Utvecklingsport: demokampanjen och lokal inlämning (SPEC B1: i spelet gör servern det). |
 | `src/server/` | Spelläget: API-klient, inloggning (`auth.ts`), serverporten och `useRoundWatcher` (ny rond). |
 | `src/Root.tsx` | Inloggning → startsida (kampanjer och "My vampires") → huvudskärmen från servern. |
-| `src/characters/` | "My vampires" (`CharacterList`, `CharacterBuilder`, P18–P19) och lobbyn där spelaren väljer vampyr till en kampanj (`CampaignLobby`, P21–P26). |
+| `src/characters/` | "My vampires" (`CharacterList`, `CharacterBuilder`, P18–P19) och lobbyn där spelaren väljer vampyr till en kampanj (`CampaignLobby`, P21–P26). Lobbyn visar vampyrer med annan titel och kan bygga en ny med GM:s titel baserad på en av dem (K21 i characters.md). |
+| `src/gm-setup/` | GM:s uppsättning av en kampanj i lobbyn (P27–P29): spelare och titlar, kartredigeraren (`MapEditor.tsx`), startstäder, artefakter och start. Ändringarna i utkastet är rena funktioner i `setupModel.ts`. |
+| `src/gm/` | GM-vyn för startade kampanjer (`GmScreen`): granskning av ronden med strykning och rättelser, historik, spelare och städer (sparka), Vampiric Society-schemat och strider (G1–G12). Läser bara serverns GM-svar. |
 | `src/screen/mapModel.ts` | Skalar `PlayerView.map` (bara garanterad information) till kartans rityta. |
 | `src/screen/artifactsModel.ts` | Artifacts-fliken: regelbokens artefakter ur `Content` och kända bärare ur `PlayerView.knownArtifacts` (V20). |
 | `src/screen/citiesModel.ts` | Cities-fliken och stadsdialogen: stadens värden ur `PlayerView.cities`, inkomst (`city_income`) och aktioner spelaren såg i staden (`action_observed`) ur förra rondens events. |
 | `src/screen/draft.ts` | Rena operationer på actionlistan. |
 | `src/screen/societyModel.ts` | Vampiric Society-fliken: rondens debatt, tidigare resultat och effekter i spel ur `PlayerView` (SOC9). |
+| `src/chat/` | Chattarna (C13): `ChatPanel` (lista, meddelanden, "New chat"; samma för spelare och GM), `chatPort.ts` (porten mot servern och ringklockan). Supabase-ringklockan ligger i `server/auth.ts`. |
 | `src/components/` | Resursrad, karta, flikmeny, vampyrpanel, actionpanel, Artifacts-fliken (`ArtifactsTab.tsx`), Cities-fliken och stadsdetaljerna (`CitiesTab.tsx`, används också i kartans `RegionModal.tsx`), Vampiric Society-fliken (`SocietyTab.tsx`; rösterna ligger i `App` och skickas med listan). |

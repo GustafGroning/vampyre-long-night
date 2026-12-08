@@ -32,6 +32,7 @@ import type {
 } from '../round/types.js';
 import { minionIsResting } from '../state/queries.js';
 import { optionValues } from './options.js';
+import { bloodMageFreeIndex, mastersOfShadowsIndex, maxGivesPerRound, trifleBlocked } from './clans.js';
 import { ACTION_CATALOG } from './registry.js';
 import { boughtVotes, totalVotes, voteProblem } from '../society/votes.js';
 import type { CatalogContext, NumberRange, ParamKind, ParamOption, ParamSpec, ProjectedPositions } from './types.js';
@@ -72,6 +73,8 @@ export interface DraftEntryAnalysis {
   ap: 0 | 1;
   /** Entryn är gratis för att den är rondens första Trifle. */
   trifleFree: boolean;
+  /** Entryn kostar ingen action point tack vare klanen (Blood mage, CL6). */
+  clanFree: boolean;
   /** Aktionen kostar aldrig en action point (Give, Buy Votes, vissa artefakter). */
   freeSlot: boolean;
   /** Blood-kostnad, eller null om den beror på val som inte är gjorda än. */
@@ -142,6 +145,11 @@ function hasDisciplineIn(view: PlayerView, d: Discipline, level: DisciplineLevel
  * Om spelaren alls kan välja aktionen med den här utföraren, oberoende av mål.
  * Returnerar felkod och meddelande, eller null.
  */
+/** Egna städer med specialen `key` (Anarch political hub, Anarch free press). */
+export function citiesWithSpecial(view: PlayerView, key: string): PlayerView['cities'] {
+  return view.cities.filter((c) => c.controllerId === view.me.id && c.specials.some((s) => s.key === key));
+}
+
 export function requirementProblem(
   def: ActionDefinition,
   view: PlayerView,
@@ -171,6 +179,8 @@ export function requirementProblem(
       );
     if (req?.artifact && !me.artifacts.some((a) => a.holder.kind === 'player' && a.definition === req.artifact))
       return fail('not_eligible', `${def.name} requires the artifact ${req.artifact}`);
+    if (req?.citySpecial && citiesWithSpecial(view, req.citySpecial).length === 0)
+      return fail('not_eligible', `${def.name} requires controlling a city with that special`);
     return null;
   }
   if (performer.kind !== 'minion') return fail('minion_only', `${def.name} can only be performed by a minion`);
@@ -343,7 +353,7 @@ const LIST_LEVEL: ReadonlySet<ValidationCode> = new Set<ValidationCode>([
 export const isListLevelCode = (code: ValidationCode): boolean => LIST_LEVEL.has(code);
 
 /** Spelarna som räknas som Sabbat för schemes, så som spelaren ser dem. */
-function sabbatMembersInView(view: PlayerView): PlayerId[] {
+export function sabbatMembersInView(view: PlayerView): PlayerId[] {
   if (view.me.faction !== 'sabbat') return [];
   return view.players
     .filter((p) => !p.burned && (p.faction === 'sabbat' || p.sabbatIdentity !== undefined || p.id === view.me.id))
@@ -411,6 +421,10 @@ export function analyzeDraft(
   const movingVampire: number[] = [];
   const forbidsMovement: number[] = [];
   const locked = new Map<MinionId, number>();
+  // Klanregler (CL4, CL6, CL8)
+  const noTrifle = trifleBlocked(me, content);
+  const bloodMageIdx = bloodMageFreeIndex(me.clan, content, draft.actions, registry, skip);
+  const maxGives = maxGivesPerRound(me.clan, content);
 
   draft.actions.forEach((action, index) => {
     if (skip.has(index)) return;
@@ -423,6 +437,7 @@ export function analyzeDraft(
       performer: action.performer,
       ap: 0,
       trifleFree: false,
+      clanFree: false,
       freeSlot: def?.slot === 'free',
       cost: null,
       income: null,
@@ -476,6 +491,8 @@ export function analyzeDraft(
       perAction.set(def.id, n);
       if (def.maxPerRound !== undefined && n > def.maxPerRound)
         err('max_per_round', `${def.name} may be done at most ${def.maxPerRound} time(s) per round`);
+      else if (def.id === 'give' && maxGives !== null && n > maxGives)
+        err('max_per_round', `Hated by kindred: at most ${maxGives} Give per round`);
 
       if (def.grantsMinionAction && pc.complete) {
         const target = action.params?.minionId as MinionId;
@@ -483,7 +500,11 @@ export function analyzeDraft(
       }
 
       let costsSlot = def.slot !== 'free';
-      if (costsSlot && !trifleUsed && isTrifle(def, me)) {
+      if (costsSlot && index === bloodMageIdx) {
+        costsSlot = false;
+        entry.clanFree = true;
+      }
+      if (costsSlot && !trifleUsed && !noTrifle && isTrifle(def, me)) {
         trifleUsed = true;
         costsSlot = false;
         entry.trifleFree = true;
@@ -525,6 +546,11 @@ export function analyzeDraft(
     entries.find((e) => e.index === index)?.errors.push(issue);
     errors.push(issue);
   };
+
+  // Masters of shadows (CL9): den valda entryn visas som Undetectable.
+  const shadowIdx = mastersOfShadowsIndex(me.clan, content, draft.actions, registry, skip);
+  const shadowEntry = shadowIdx === null ? undefined : entries.find((x) => x.index === shadowIdx);
+  if (shadowEntry) shadowEntry.stealth = 'undetectable';
 
   // Exclusive (Go Anarch): måste vara enda vampyraktionen. Flagga sista vampyraktionen.
   const exclusive = vampireEntries.some((i) => registry[draft.actions[i]!.actionId]?.exclusive);

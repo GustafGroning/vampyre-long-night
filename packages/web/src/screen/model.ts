@@ -20,11 +20,28 @@ export interface Resources {
   votes: number;
 }
 
+export interface ClanTrait {
+  name: string;
+  text: string;
+}
+
+/** Klanens namn, boon och curse (regeltext ur Content). */
+export interface ClanSummary {
+  name: string;
+  boon: ClanTrait;
+  curse: ClanTrait;
+}
+
 export interface VampireSummary {
   name: string;
   /** Titel som text, t.ex. "Prince of North". null = ingen titel. */
   titleLabel: string | null;
   stats: { strength: number; stealth: number; intercept: number };
+  clan: ClanSummary;
+  /** Spenderad EXP i kampanjen (skapandet inräknat) och taket (gd:861). */
+  exp: { spent: number; cap: number };
+  /** Permanenta discipliner i bokstavsordning; `mastered` = (M). */
+  disciplines: { name: string; mastered: boolean }[];
 }
 
 export interface RoundInfo {
@@ -57,6 +74,11 @@ export interface MapCity {
   faction: FactionKey | null;
   /** Bara pjäser spelaren garanterat vet är här. */
   pieces: MapPiece[];
+  /**
+   * Sabbat-bas som spelaren vet om (Sabbat ser alla, andra bara de de hittat).
+   * `label` t.ex. "Sabbat base Lvl 2" eller "Sabbat base Lvl 1 (found in round 3)".
+   */
+  sabbatBase?: { level: number; label: string };
 }
 
 export interface MapModel {
@@ -129,6 +151,8 @@ export interface CityEntry {
   adjacent: string[];
   /** Aktioner spelaren såg i eller mot staden förra ronden, som text. */
   seenLastRound: string[];
+  /** Sabbat-basen som spelaren vet om, som text, eller null. */
+  sabbatBase: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -212,7 +236,8 @@ export type TargetStep =
       kind: 'select';
       param: string;
       label: string;
-      options: { value: ParamValue; label: string; hint?: string }[];
+      /** `disabledReason` = visas men går inte att välja (t.ex. en EXP-uppgradering man inte har råd med). */
+      options: { value: ParamValue; label: string; hint?: string; disabledReason?: string }[];
       /** Flerval: välj min–max alternativ. */
       multiple?: { min: number; max: number };
     }
@@ -284,6 +309,23 @@ export interface DraftExtras {
   royalPrivilegesToSpend: number;
   /** Röster i rondens debatt i Vampiric Society: alternativets id -> antal. */
   votes?: Record<string, number>;
+  /**
+   * Sabbat schemes: spelarens förslag på fördelning av de extra actions
+   * (spelar-id -> antal). Gäller bara om alla Sabbat-spelare skickar samma (C2).
+   */
+  sabbatScheme?: Record<string, number>;
+}
+
+/** Sabbat schemes (2.0): X+1 extra actions att fördela, X = antal Sabbat-spelare. */
+export interface SabbatSchemeInfo {
+  /** Sabbat-spelarna så som spelaren ser dem, spelaren själv först. */
+  members: { id: string; name: string; you: boolean }[];
+  /** X+1. */
+  max: number;
+  /** Summan i spelarens förslag. */
+  allocated: number;
+  /** Så många extra actions spelaren själv får om förslaget gäller (redan inräknat i `apTotal`). */
+  mine: number;
 }
 
 /** Röster i rondens debatt, räknat från listan (Buy Votes ger fler). */
@@ -303,6 +345,8 @@ export interface DraftAnalysis {
   apTotal: number;
   royalPrivileges: RoyalPrivilegeInfo;
   votes: VoteInfo;
+  /** Bara för Sabbat-spelare, annars null. */
+  sabbatScheme: SabbatSchemeInfo | null;
   /** En rad per egen minion, i id-ordning. */
   minionActions: MinionActionCount[];
   totalCost: number;

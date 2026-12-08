@@ -199,7 +199,7 @@ describe('målval steg för steg', () => {
   });
 });
 
-/** Vyn med allt (vyn är ren data, så testet kan bygga den direkt): alla discipliner bemästrade, alla artefakter, Sabbat-baser, problem, contest och en zombie. */
+/** Vyn med allt (vyn är ren data, så testet kan bygga den direkt): alla discipliner bemästrade, alla artefakter, Sabbat-baser, problem, Anarch-specialer, contest och en zombie. */
 function superView(base: PlayerView, variant: 'plain' | 'torpor' | 'exposed'): PlayerView {
   const view = cloneJson(base) as PlayerView;
   for (const d of Object.keys(content.disciplines)) (view.me.disciplines as Record<string, string>)[d] = 'mastered';
@@ -213,7 +213,12 @@ function superView(base: PlayerView, variant: 'plain' | 'torpor' | 'exposed'): P
   view.sabbat = { bases: { north: { level: 3, builtRound: 0 }, east: { level: 1, builtRound: 0 } } as never };
   for (const c of view.cities) {
     c.problems = [{ id: `feature-p-${c.id}` as never, key: 'p', name: 'Problem', createdRound: 0, expiresAfterRound: null }];
-    c.specials = [{ id: `feature-s-${c.id}` as never, key: 's', name: 'Special', createdRound: 0, expiresAfterRound: null }];
+    c.specials = [
+      { id: `feature-s-${c.id}` as never, key: 's', name: 'Special', createdRound: 0, expiresAfterRound: null },
+      // Anarch-specialerna (AN11) på alla städer; de egna städerna ger aktionerna.
+      { id: `feature-h-${c.id}` as never, key: 'anarch_political_hub', name: 'Hub', createdRound: 0, expiresAfterRound: null },
+      { id: `feature-f-${c.id}` as never, key: 'anarch_free_press', name: 'Press', createdRound: 0, expiresAfterRound: null },
+    ];
     c.contestants = [{ playerId: view.me.id, sinceRound: 0 }];
   }
   view.players = view.players.map((p) => ({ ...p, bloodHunt: true }));
@@ -243,8 +248,11 @@ function buildable(view: PlayerView, action: SubmittedAction): boolean {
     let value: Json | undefined;
     if (req.kind === 'number') value = req.range!.min;
     else if (req.kind === 'text') value = 'when anyone enters the city';
-    else if (req.multiple) value = (req.options ?? []).slice(0, Math.max(req.multiple.min, 1)).map((o) => o.value);
-    else value = req.options?.[0]?.value;
+    else {
+      const opts = (req.options ?? []).filter((o) => o.disabledReason === undefined);
+      if (req.multiple) value = opts.slice(0, Math.max(req.multiple.min, 1)).map((o) => o.value);
+      else value = opts[0]?.value;
+    }
     if (value === undefined || (Array.isArray(value) && req.multiple && value.length < req.multiple.min)) return false;
     action.params![req.key] = value;
   }
@@ -385,7 +393,7 @@ describe('servern kör samma analys', () => {
       {
         [P.prince]: {
           playerId: P.prince,
-          actions: [v('grow_in_power', { exp: 1 }), v('move')],
+          actions: [v('grow_in_power', { count: 1, upgrade_1: 'unseen' }), v('move')],
           royalPrivilegesToSpend: 0,
           locked: true,
           updatedAt: 0,
@@ -397,7 +405,7 @@ describe('servern kör samma analys', () => {
     expect(result.status).toBe('completed');
     const entries = Object.values(result.resolution.entries).filter((e) => e.playerId === P.prince);
     expect(entries.map((e) => [e.action.actionId, e.status, e.paid])).toEqual([
-      ['grow_in_power', 'resolved', 50],
+      ['grow_in_power', 'resolved', 100],
       ['move', 'rejected', 0],
     ]);
   });

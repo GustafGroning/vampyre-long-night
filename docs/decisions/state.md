@@ -83,7 +83,7 @@ Regelboksreferenser anges som `gd:NNN` (radnummer i `docs/rules/game_design.txt`
 **Motivering:** Regelboken säger att alla vampyrer har en domän men definierar den inte för titellösa.
 
 ### S11. Fält på spelaren som regler kräver
-**Beslut:** Utöver det rondtråden behöver finns: `bloodAtEndOfLastRound` (Lasombra-cursen), `hasCommittedDiablerie` (Sword of Judgment, Banu Haqim), `obsession` (Toreador, C8), `temporaryDisciplines` (Thaumaturgy, Vial of Elder Blood), `grantedArtifactActions` ((M)Thaumaturgy), `bloodHunt`, `scoredCities` (once-per-city VP per spelare och stad) och `actionBudgetModifiers` (Call a Crusade, Invite to the Camarilla; formen är rondtrådens).
+**Beslut:** Utöver det rondtråden behöver finns: `bloodAtEndOfLastRound` (Lasombra-cursen; heter nu `bloodAfterPayingLastRound`, CL4), `hasCommittedDiablerie` (Sword of Judgment, Banu Haqim), `obsession` (Toreador, C8), `temporaryDisciplines` (Thaumaturgy, Vial of Elder Blood), `grantedArtifactActions` ((M)Thaumaturgy), `bloodHunt`, `scoredCities` (once-per-city VP per spelare och stad) och `actionBudgetModifiers` (Call a Crusade, Invite to the Camarilla; formen är rondtrådens).
 `Player.exp.spentTotal` har taket 12 (gd:861) som invariant.
 
 ## Städer och karta
@@ -144,7 +144,7 @@ Regelboksreferenser anges som `gd:NNN` (radnummer i `docs/rules/game_design.txt`
 
 ### S21. Skapande av kampanj
 **Beslut:** `createGameState` tar emot **färdiga** karaktärer (klan, discipliner, stat-bonusar per källa, minions, artefakter) och en kartmall, och kastar om resultatet bryter mot en invariant. Titlarnas startpaket finns som data i `content/titles.ts` men valideras inte här; det hör till karaktärsskapandet (SPEC B7). Två regler tillämpas automatiskt: Banu Haqim får permanent −1 Strength och Archons får 3 loyalty counters.
-**Inte med än:** Toreador-obsessionen (C8) dras inte vid skapande ännu; fältet finns och är `null`.
+**Inte med än:** Toreador-obsessionen (C8) dras inte vid skapande ännu; fältet finns och är `null`. (Dras sedan 2026-12-06, CL5.)
 **Tillägg 2026-11-18:** Karaktärsskapandet ligger i `src/characters/` och producerar `PlayerSetup` (se [`characters.md`](characters.md)). `PlayerSetup.startingCityUpgrades` lades till för startstadens uppgraderingar.
 
 ### S22. Validering
@@ -158,6 +158,10 @@ Regelboksreferenser anges som `gd:NNN` (radnummer i `docs/rules/game_design.txt`
 **Beslut:** `GameState.knowledge.artifacts[playerId][artifactId] = { holder, round, source }`. Det är det enda stället där motorn sparar vad en spelare *vet* om något dolt, eftersom det inte går att räkna fram ur state och events (kunskapen ska överleva flera ronder, medan kartan bara läser förra rondens events). `holder` är spelare, minion eller stad; NPC och pool kan inte bli kända. `source` är aktions-id:t som gav kunskapen. Skrivs bara via `learnArtifactHolder`/`learnArtifactsOf` (`src/state/knowledge.ts`). Validering: spelaren finns, holder-typen är tillåten; artefakt-id:t får peka på en bränd artefakt.
 **Regel (2.0, Possession):** "Other vampires don't know what's in your possession unless they use the actions to uncover it. Or you make actions that reveal it."
 **Bakåtkompatibilitet:** fältet är nytt utan att `schemaVersion` höjs. Läsare tål att det saknas (sparade kampanjer från före 2026-11-27), och `learnArtifactHolder` skapar det.
+
+### S25. Hittade Sabbat-baser (`GameState.knowledge.sabbatBases`, 2026-12-06)
+**Beslut:** `knowledge.sabbatBases[playerId][cityId] = { builtRound, level, round, source }`. `builtRound` identifierar basen: kunskapen gäller bara så länge samma bas finns (samma `builtRound`); en förstörd och återbyggd bas är okänd igen. `level` är leveln när basen hittades. Sabbat-spelare sparas inte (de ser alla baser). Skrivs bara via `learnSabbatBase` (`src/state/knowledge.ts`).
+**Bakåtkompatibilitet:** fältet är valfritt; äldre kampanjer saknar det.
 
 ---
 

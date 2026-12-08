@@ -11,9 +11,17 @@
  * - Look for Artifacts och Keep an Eye on Them (effektsteg 3–4, hunt roll),
  * - (M) Auspex "locate" (effektsteg 4).
  */
-import type { ArtifactId, PlayerId } from './ids.js';
+import type { ArtifactId, CityId, PlayerId } from './ids.js';
 import { sortedValues } from './json.js';
-import type { Artifact, ArtifactHolder, ArtifactKnowledge, GameState, KnownArtifactHolder, Mutable } from './types.js';
+import type {
+  Artifact,
+  ArtifactHolder,
+  ArtifactKnowledge,
+  GameState,
+  KnownArtifactHolder,
+  Mutable,
+  SabbatBaseKnowledge,
+} from './types.js';
 
 function knowable(h: ArtifactHolder): KnownArtifactHolder | null {
   switch (h.kind) {
@@ -70,4 +78,29 @@ export function knownArtifactHolder(state: GameState, playerId: PlayerId, artifa
   const a: Artifact | undefined = state.artifacts[artifactId];
   if (!k || !a) return null;
   return sameKnownHolder(k.holder, a.holder) ? k : null;
+}
+
+// ---------------------------------------------------------------------------
+// Sabbat-baser (S25)
+
+/**
+ * Spelaren hittar Sabbat-basen i staden (som den är just nu). Gör inget om
+ * staden saknar bas eller spelaren själv är Sabbat (de ser alla baser ändå).
+ */
+export function learnSabbatBase(state: Mutable<GameState>, playerId: PlayerId, cityId: CityId, source: string): void {
+  const base = state.sabbat.bases[cityId];
+  const player = state.players[playerId];
+  if (!base || !player || player.faction === 'sabbat') return;
+  if (!state.knowledge) state.knowledge = { artifacts: {} };
+  const all = (state.knowledge.sabbatBases ??= {});
+  const mine = (all[playerId] ??= {});
+  mine[cityId] = { builtRound: base.builtRound, level: base.level, round: state.round, source };
+}
+
+/** Giltig kunskap om basen i staden: samma bas (samma `builtRound`) finns kvar. Annars `null`. */
+export function knownSabbatBase(state: GameState, playerId: PlayerId, cityId: CityId): SabbatBaseKnowledge | null {
+  const k = state.knowledge?.sabbatBases?.[playerId]?.[cityId];
+  const base = state.sabbat.bases[cityId];
+  if (!k || !base) return null;
+  return base.builtRound === k.builtRound ? k : null;
 }

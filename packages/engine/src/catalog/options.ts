@@ -145,9 +145,9 @@ export function domainCities(ctx: CatalogContext): ParamOption[] {
   return allCities(ctx, (c) => domain.has(c.id));
 }
 
-/** Stadens sekt = controllerns skenbara sekt (M3). */
+/** Stadens sekt = controllerns skenbara sekt (M3), utan controller GM:s startsekt (K16). */
 export function citySect(view: PlayerView, c: CityView): Faction | null {
-  if (!c.controllerId) return null;
+  if (!c.controllerId) return c.allegiance ?? null;
   return playerById(view, c.controllerId)?.faction ?? null;
 }
 
@@ -259,7 +259,8 @@ export function laterEntries(
   return out;
 }
 
-export const optionValues = (opts: ParamOption[]): Set<ParamValue> => new Set(opts.map((o) => o.value));
+export const optionValues = (opts: ParamOption[]): Set<ParamValue> =>
+  new Set(opts.filter((o) => o.disabledReason === undefined).map((o) => o.value));
 
 // ---------------------------------------------------------------------------
 // Korta spec-byggare

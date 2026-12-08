@@ -8,10 +8,15 @@ import { SocietyTab } from './components/SocietyTab';
 import { TABS, TabMenu, type TabId } from './components/TabMenu';
 import { VampirePanel } from './components/VampirePanel';
 import type { DraftAnalysis, PlayerScreenPort, VoteInfo } from './screen/model';
+import { ChatPanel, type ChatPanelProps } from './chat/ChatPanel';
 
-export function App({ port }: { port: PlayerScreenPort }) {
+/** Chattarna finns bara mot en server (inte i demoläget). */
+export type ChatSetup = Omit<ChatPanelProps, 'onUnread'>;
+
+export function App({ port, chat }: { port: PlayerScreenPort; chat?: ChatSetup }) {
   const data = useMemo(() => port.load(), [port]);
   const [tab, setTab] = useState<TabId>('map');
+  const [unread, setUnread] = useState(0);
   const tabLabel = TABS.find((t) => t.id === tab)?.label ?? '';
   // Rösterna i Vampiric Society hör till listan: fliken ändrar dem, actionpanelen skickar dem.
   const [votes, setVotes] = useState<Record<string, number>>(() => port.initialExtras().votes ?? {});
@@ -44,15 +49,26 @@ export function App({ port }: { port: PlayerScreenPort }) {
             voteInfo={status.votes}
             locked={status.locked}
           />
-        ) : (
+        ) : tab === 'chat' && !chat ? (
+          <div className="placeholder">
+            <h2>Chat</h2>
+            <p>Chats work in a server game, not in demo mode.</p>
+          </div>
+        ) : tab === 'chat' ? null : (
           <div className="placeholder">
             <h2>{tabLabel}</h2>
             <p>This tab is not built yet.</p>
           </div>
         )}
+        {/* Alltid monterad, så att olästa och ringklockan fungerar på andra flikar. */}
+        {chat && (
+          <div hidden={tab !== 'chat'} className="chat-tab">
+            <ChatPanel {...chat} onUnread={setUnread} />
+          </div>
+        )}
       </main>
       <aside className="side-panel">
-        <TabMenu active={tab} onSelect={setTab} />
+        <TabMenu active={tab} onSelect={setTab} badges={{ chat: unread }} />
         <VampirePanel vampire={data.vampire} />
         <ActionPanel port={port} round={data.round.round} votes={votes} onStatus={onStatus} />
       </aside>

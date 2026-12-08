@@ -160,6 +160,10 @@ describe('Root', () => {
     await user.click(await screen.findByRole('button', { name: 'Open Test' }));
     expect(await screen.findByText('Actions round 1')).toBeTruthy();
     expect(screen.getByText('Prince Edmund Hale')).toBeTruthy();
+    // Vampyrpanelen visar klanens boon och curse.
+    const panel = screen.getByRole('region', { name: 'Your vampire' });
+    expect(within(panel).getByText('Boon: Necromancers')).toBeTruthy();
+    expect(within(panel).getByText('Curse: A cursed kiss')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: '+ Add action' }));
     const select = screen.getByRole('combobox', { name: 'Choose action' });
@@ -196,11 +200,16 @@ describe('Root', () => {
     expect(await screen.findByRole('button', { name: 'Open Test' })).toBeTruthy();
   });
 
-  it('GM utan spelare ser kampanjen på startsidan men kan inte öppna en spelarvy', async () => {
+  it('GM utan spelare ser kampanjen på startsidan med GM-vyn (G1) och alla chattar, men ingen spelarvy', async () => {
     const w = await world();
+    const user = userEvent.setup();
     render(<Root auth={fakeAuth({ id: 'gm', email: 'gm@test' })} api={w.apiFor(w.users.gm)} />);
-    expect(await screen.findByText('GM (no player to show)')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Open GM view of Test' })).toBeTruthy();
+    await user.click(await screen.findByRole('button', { name: 'Chats in Test' }));
     expect(screen.queryByRole('button', { name: 'Open Test' })).toBeNull();
+    expect(await screen.findByText(/GM view: you see and can write in every chat/)).toBeTruthy();
+    // Ask the GM för varje spelare i demon.
+    expect(within(screen.getByRole('list', { name: 'Chat list' })).getAllByText(/^Ask the GM: /)).toHaveLength(5);
   });
 
   it('nytt konto: varning om lösenord, sedan startsidan utan kampanjer', async () => {
@@ -237,6 +246,11 @@ describe('Root', () => {
     await user.type(screen.getByLabelText('Name'), 'Prince Victor');
     await user.selectOptions(screen.getByLabelText('Clan'), 'nosferatu');
     await user.selectOptions(screen.getByLabelText('Title'), 'prince');
+    // Klanens boon och curse visas när man väljer klan.
+    const traits = screen.getByLabelText('Nosferatu boon and curse');
+    expect(within(traits).getByText('Boon: Always listening')).toBeTruthy();
+    expect(within(traits).getByText('Curse: Monstrous')).toBeTruthy();
+    expect(within(traits).getByText('The Move action costs +5 blood.')).toBeTruthy();
     await user.click(screen.getAllByRole('radio')[0]!);
     // Paket 0 = en LV1 Primogen; en enda typ, så ingen typväljare.
     expect(screen.queryByLabelText('Minion 1 type')).toBeNull();
@@ -311,7 +325,11 @@ describe('Root', () => {
     render(<Root auth={fakeAuth({ id: me, email: 'ny@test' })} api={api} />);
     const lobby = await screen.findByLabelText('Lobby for Lobby');
     expect(await within(lobby).findByText('Prince')).toBeTruthy();
-    expect(within(lobby).queryByText(/Baron Jack/)).toBeNull();
+    // Baronen kan inte spela kampanjen; den visas bara under "another title".
+    expect(within(lobby).queryByRole('button', { name: 'Play Baron Jack in Lobby' })).toBeNull();
+    expect(
+      within(within(lobby).getByRole('region', { name: 'Vampires with another title' })).getByText(/Baron Jack/),
+    ).toBeTruthy();
     await user.click(within(lobby).getByRole('button', { name: 'Play Prince Victor in Lobby' }));
     expect(await within(lobby).findByText('Prince Victor, Nosferatu', { selector: 'strong' })).toBeTruthy();
     expect((await w.store.getLobby(campaignId))!.lobby.seats.map((s) => s.characterId)).toEqual(['character-1']);

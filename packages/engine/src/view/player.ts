@@ -182,7 +182,7 @@ export interface SelfView {
   torpor: TorporState | null;
   location: CityId | null;
   blood: number;
-  bloodAtEndOfLastRound: number | null;
+  bloodAfterPayingLastRound: number | null;
   exp: { unspent: number; spentTotal: number };
   vp: number;
   vpLedger: VpEntry[];
@@ -236,6 +236,8 @@ export interface CityView {
   problems: CityFeatureView[];
   specials: CityFeatureView[];
   masqueradeViolation: { sinceRound: number } | null;
+  /** Sekt för en stad utan controller (GM:s uppsättning, K16). Publik som kartan. */
+  allegiance: Faction | null;
 }
 
 export interface SeaRegionView {
@@ -538,7 +540,8 @@ function selfView(state: GameState, content: Content, p: Player): SelfView {
     torpor: p.torpor ? { ...p.torpor } : null,
     location: p.location,
     blood: p.blood,
-    bloodAtEndOfLastRound: p.bloodAtEndOfLastRound,
+    // Äldre sparade states saknar fältet.
+    bloodAfterPayingLastRound: p.bloodAfterPayingLastRound ?? null,
     exp: { unspent: p.exp.unspent, spentTotal: p.exp.spentTotal },
     vp: playerVp(p),
     vpLedger: p.vpLedger.map((e) => cloneJson(e)),
@@ -626,6 +629,7 @@ function cityView(state: GameState, content: Content, c: City): CityView {
     problems: c.problems.map(featureView),
     specials: c.specials.map(featureView),
     masqueradeViolation: c.masqueradeViolation ? { sinceRound: c.masqueradeViolation.sinceRound } : null,
+    allegiance: c.allegiance ?? null,
   };
 }
 

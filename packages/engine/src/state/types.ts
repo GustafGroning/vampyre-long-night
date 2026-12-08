@@ -28,6 +28,7 @@ import type {
   Title,
   VampireStatus,
 } from './enums.js';
+import type { DebateTemplate } from '../society/types.js';
 import type {
   ArtifactId,
   CityFeatureId,
@@ -144,11 +145,11 @@ export interface ActionBudgetModifier {
   readonly source: SourceKey;
 }
 
-/** Toreador-obsession (gd:825, C8): en artefakt, stad eller minion. */
-export type ObsessionTarget =
-  | { readonly kind: 'artifact'; readonly id: ArtifactId }
-  | { readonly kind: 'city'; readonly id: CityId }
-  | { readonly kind: 'minion'; readonly id: MinionId };
+/**
+ * Toreador-obsession (Obsession-cursen, C8): alltid en artefakt i kampanjen
+ * (Jakob 2026-12-03, Trello "Clan Boons & Curses"; städer och minions är borttagna).
+ */
+export type ObsessionTarget = { readonly kind: 'artifact'; readonly id: ArtifactId };
 
 export interface Player {
   readonly id: PlayerId;
@@ -169,8 +170,11 @@ export interface Player {
   readonly location: CityId | null;
 
   readonly blood: number;
-  /** Blood vid slutet av förra ronden (Lasombra-cursen, gd:785). `null` före första ronden. */
-  readonly bloodAtEndOfLastRound: number | null;
+  /**
+   * Blood direkt efter att förra rondens aktioner betalats (fas 1a). Over ambitious
+   * (Lasombra-curse) jämför det med blood i början av ronden (CL4). `null` före första ronden.
+   */
+  readonly bloodAfterPayingLastRound: number | null;
 
   readonly exp: {
     /** Ospenderad EXP (Grow in Power spenderas direkt, men fältet finns för skapandeflödet). */
@@ -289,10 +293,27 @@ export interface ArtifactKnowledge {
   readonly source: string;
 }
 
+/**
+ * En Sabbat-bas som en spelare utanför Sabbat har hittat (S25). Gäller bara så
+ * länge samma bas finns kvar (samma `builtRound`); ingen "last known".
+ */
+export interface SabbatBaseKnowledge {
+  /** Basens `builtRound` när det lärdes: identifierar basen. */
+  readonly builtRound: number;
+  /** Basens level när det lärdes (kan ha ändrats sedan). */
+  readonly level: 1 | 2 | 3;
+  /** Ronden då det lärdes. */
+  readonly round: number;
+  /** Aktions-id som gav kunskapen, t.ex. `build_the_base` (sedd) eller `sabbat_interrogations`. */
+  readonly source: string;
+}
+
 /** Spelarnas kunskap om dolda fakta som annars inte går att härleda ur state (S24). */
 export interface KnowledgeState {
   /** Per spelare och artefakt. Saknas = vet inget. */
   readonly artifacts: Readonly<Record<PlayerId, Readonly<Record<ArtifactId, ArtifactKnowledge>>>>;
+  /** Per spelare och stad: Sabbat-baser som spelaren hittat (S25). Saknas i äldre kampanjer. */
+  readonly sabbatBases?: Readonly<Record<PlayerId, Readonly<Record<CityId, SabbatBaseKnowledge>>>>;
 }
 
 // ---------------------------------------------------------------------------
@@ -349,6 +370,12 @@ export interface City {
   readonly specials: readonly CityFeature[];
   /** Aktiv masquerade violation, eller `null` (gd:915). */
   readonly masqueradeViolation: { readonly sinceRound: number } | null;
+  /**
+   * Stadens sekt när den saknar controller (GM:s uppsättning, K16). Gäller bara
+   * när `controllerId` är `null`; annars styr controllerns skenbara sekt (M3).
+   * Saknas i states från före fältet = ingen sekt.
+   */
+  readonly allegiance?: Faction;
   /** Position för kartvyn, från kartmallen. Ingen spelmekanik. */
   readonly position?: { readonly x: number; readonly y: number };
 }
@@ -511,6 +538,12 @@ export interface GameState {
   readonly combats: Readonly<Record<CombatId, Combat>>;
   readonly missions: Readonly<Record<MissionId, Mission>>;
   readonly debates: Readonly<Record<DebateId, Debate>>;
+  /**
+   * GM:s schema för Vampiric Society (G9): debattmall per rond (nyckel = rondnumret
+   * som text). `ensureDebate` tar schemats mall före lottningen. Dolt för spelare.
+   * Saknas i kampanjer som aldrig haft något schema.
+   */
+  readonly debateSchedule?: Readonly<Record<string, DebateTemplate>>;
   readonly effects: Readonly<Record<EffectId, OngoingEffect>>;
   /** Vad varje spelare vet om andras dolda saker (S24). Ingår aldrig i någon annans vy. */
   readonly knowledge: KnowledgeState;

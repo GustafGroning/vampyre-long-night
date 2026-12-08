@@ -3,6 +3,7 @@ import type { Content, Faction, GameState, MinionId, MinionType, Mutable, Player
 import type { ActionId, Audience, EntryRecord, Json, SubmittedAction } from './types.js';
 import type { CityId, PlayerId } from './deps.js';
 import { applySocietyCost } from '../society/cost.js';
+import { applyClanCost, clanParams } from '../catalog/clans.js';
 
 export type ActionCategory = 'personal' | 'faction' | 'minion' | 'discipline' | 'artifact';
 export type ActionStealth = number | 'undetectable' | 'cant_be_hidden';
@@ -158,7 +159,9 @@ export function actionCost(def: ActionDefinition, ctx: CatalogContext): number {
   const base = typeof def.cost === 'function' ? def.cost(ctx) : def.cost;
   // Debatternas kostnadsändringar (SOC5). Ogiltiga baskostnader lämnas orörda.
   if (!Number.isInteger(base) || base < 0) return base;
-  return applySocietyCost(def.id, base, ctx.view, ctx.action.params);
+  const society = applySocietyCost(def.id, base, ctx.view, ctx.action.params);
+  // Klanens rabatter (Socialites, CL7) efter debatternas.
+  return applyClanCost(def, society, ctx.view.me.clan, ctx.content);
 }
 
 export function actionIncome(def: ActionDefinition, ctx: CatalogContext): number {
@@ -167,8 +170,10 @@ export function actionIncome(def: ActionDefinition, ctx: CatalogContext): number
 }
 
 export function actionParams(def: ActionDefinition, ctx: CatalogContext): readonly ParamSpec[] {
-  if (!def.params) return [];
-  return typeof def.params === 'function' ? def.params(ctx) : def.params;
+  const own = !def.params ? [] : typeof def.params === 'function' ? def.params(ctx) : def.params;
+  // Klanens extra val (Masters of shadows, CL9) kommer sist.
+  const extra = clanParams(def, ctx);
+  return extra.length === 0 ? own : [...own, ...extra];
 }
 
 export function isTrifle(def: ActionDefinition, player: { title: Title | null }): boolean {

@@ -186,12 +186,13 @@ export function controlledCityIds(state: GameState, playerId: PlayerId): CityId[
 }
 
 /**
- * Stadens sekt = controllerns *skenbara* sekt (M3). Okontrollerad stad: `null`.
+ * Stadens sekt = controllerns *skenbara* sekt (M3). Okontrollerad stad: GM:s
+ * startsekt (`allegiance`, K16), annars `null`.
  * Contested stad behåller controllerns sekt, eftersom controllern finns kvar (gd:507).
  */
 export function citySect(state: GameState, cityId: CityId): Faction | null {
   const city = getCity(state, cityId);
-  if (city.controllerId === null) return null;
+  if (city.controllerId === null) return city.allegiance ?? null;
   return apparentFaction(getPlayer(state, city.controllerId));
 }
 
@@ -222,14 +223,16 @@ export function actingTitle(player: Player): Title | null {
 }
 
 /**
- * Spelarens domän (gd:534): kontrollerade städer för Prince/Baron/Archbishop och
- * vampyrer utan titel; alla Camarilla-städer för Justicar och Inner Circle.
- * En dold Archbishop med förklädnad följer förklädnadens titel, som är en stadstitel.
+ * Spelarens domän (gd:534): kontrollerade städer för Prince/Baron/Archbishop;
+ * alla Camarilla-städer för Justicar och Inner Circle. En vampyr utan titel har
+ * ingen domän (Jakob 2026-12-03, CL3). En dold Archbishop med förklädnad följer
+ * förklädnadens titel, som är en stadstitel.
  */
 export function domainCityIds(state: GameState, content: Content, playerId: PlayerId): CityId[] {
   const p = getPlayer(state, playerId);
   const title = actingTitle(p);
-  const rule = title ? content.titles[title].domain : 'controlled_cities';
+  if (title === null) return [];
+  const rule = content.titles[title].domain;
   if (rule === 'camarilla_cities') {
     return sortedIds(state.cities).filter((id) => citySect(state, id) === 'camarilla');
   }
