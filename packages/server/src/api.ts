@@ -6,6 +6,7 @@
  * Svar: 200 med operationens svar, eller 4xx/5xx med `{ error: { code, message } }`.
  */
 import type {
+  CampaignSetupConfig,
   CharacterBuild,
   CharacterSheet,
   CreateGameInput,
@@ -129,6 +130,10 @@ export interface GmLobbyResponse {
   rows: GmLobbyRow[];
   /** Städerna på kartorna som kan väljas vid start (P25). */
   maps: { key: CampaignMapKey; cities: { key: string; name: string }[] }[];
+  /** GM:s sparade uppsättning (P27), eller null om GM inte sparat någon. */
+  setup: CampaignSetupConfig | null;
+  /** Vad som hindrar start med den sparade uppsättningen (P29). Tom = kan starta. Null utan uppsättning. */
+  setupIssues: string[] | null;
 }
 
 export type CampaignMapKey = 'british_isles' | 'test';
@@ -261,13 +266,19 @@ export type ApiRequest =
       displayName?: string;
     }
   | { op: 'gm_lobby'; campaignId: string }
+  /** Sparar GM:s uppsättning (karta, startstäder, artefakter) i lobbyn (P27). */
+  | { op: 'gm_setup_save'; campaignId: string; setup: CampaignSetupConfig }
+  /** Medlem utan titel, så att titeln kan slumpas (P28). */
+  | { op: 'gm_add_player'; campaignId: string; email: string; displayName?: string }
+  /** Slumpar titlar mellan alla spelare i kampanjen (P28). Antalen måste summera till antalet spelare. */
+  | { op: 'gm_randomize_titles'; campaignId: string; counts: Partial<Record<Title, number>> }
   | {
       op: 'gm_start_campaign';
       campaignId: string;
-      /** Standard british_isles. */
+      /** Standard british_isles. Ignoreras när placements saknas (då gäller den sparade uppsättningen). */
       map?: CampaignMapKey;
-      /** Startstad per spelarens e-post (K13). */
-      placements: Record<string, string>;
+      /** Startstad per spelarens e-post (K13). Saknas = den sparade uppsättningen (P29). */
+      placements?: Record<string, string>;
       deadlineHours?: number;
     }
   | { op: 'gm_status'; campaignId: string }
@@ -312,6 +323,9 @@ export interface ApiResponses {
   gm_create_lobby: { campaignId: string };
   gm_assign_title: { ok: true };
   gm_lobby: GmLobbyResponse;
+  gm_setup_save: GmLobbyResponse;
+  gm_add_player: GmLobbyResponse;
+  gm_randomize_titles: GmLobbyResponse;
   gm_start_campaign: { campaignId: string; players: { playerId: string; name: string; email: string | null }[] };
   gm_status: GmStatusResponse;
   gm_resolve: GmResolveResponse;

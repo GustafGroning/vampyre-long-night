@@ -369,6 +369,12 @@ export interface City {
   readonly specials: readonly CityFeature[];
   /** Aktiv masquerade violation, eller `null` (gd:915). */
   readonly masqueradeViolation: { readonly sinceRound: number } | null;
+  /**
+   * Stadens sekt när den saknar controller (GM:s uppsättning, K16). Gäller bara
+   * när `controllerId` är `null`; annars styr controllerns skenbara sekt (M3).
+   * Saknas i states från före fältet = ingen sekt.
+   */
+  readonly allegiance?: Faction;
   /** Position för kartvyn, från kartmallen. Ingen spelmekanik. */
   readonly position?: { readonly x: number; readonly y: number };
 }

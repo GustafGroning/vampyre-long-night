@@ -268,3 +268,36 @@ body { margin: 0; background: var(--bg); }
 .sabbat-scheme ul { list-style: none; margin: 0; padding: 0; }
 .sabbat-scheme li { display: flex; gap: 6px; align-items: center; }
 .sabbat-scheme li span { flex: 1; }
+/* GM:s uppsättning (P27). */
+.gm-setup { padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+.gm-setup section { background: #fff; padding: 12px 16px; border: 1px solid #ccc; }
+.gm-setup h3 { margin-top: 0; }
+.gm-setup-header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.gm-setup-header h2 { margin: 0 12px 0 0; }
+.gm-setup .hint { color: var(--muted); font-size: .9rem; }
+.setup-table { border-collapse: collapse; margin: 8px 0; }
+.setup-table th, .setup-table td { text-align: left; padding: 4px 12px 4px 0; vertical-align: top; }
+.title-counts { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.title-counts input { width: 4em; }
+.title-counts p { flex-basis: 100%; margin: 0; }
+.setup-issues { color: var(--error); }
+.map-editor-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.map-editor-tools [aria-pressed='true'] { outline: 2px solid var(--panel-dark); background: #fff; }
+.map-editor-body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 12px; align-items: start; }
+.game-map.editor { background: #eef1f4; border: 1px solid #bbb; height: auto; max-height: 70vh; touch-action: none; }
+.game-map.editor.mode-add { cursor: crosshair; }
+.game-map.editor .city { cursor: pointer; }
+.game-map.editor .city.selected circle { stroke: #000; stroke-width: 5px; }
+.game-map.editor .city.linked circle { stroke: #c9a227; stroke-width: 4px; }
+.city-mark { text-anchor: middle; font-size: 18px; fill: #fff; pointer-events: none; }
+.map-editor-panel { display: flex; flex-direction: column; gap: 8px; }
+.city-panel { display: flex; flex-direction: column; gap: 6px; }
+.city-panel h4 { margin: 0; }
+.stat-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
+.stat-fields input { width: 5em; }
+.feature-list { margin: 0; padding-left: 18px; }
+.custom-feature { display: flex; flex-direction: column; gap: 4px; }
+.artifact-picks { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.artifact-pick { background: var(--banner); padding: 2px 6px; }
+@media (max-width: 900px) { .map-editor-body { grid-template-columns: 1fr; } }
+.feature-mark { font-size: 16px; font-weight: 700; fill: #7a3b00; paint-order: stroke; stroke: #fff; stroke-width: 4px; pointer-events: none; }

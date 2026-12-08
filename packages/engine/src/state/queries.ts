@@ -186,12 +186,13 @@ export function controlledCityIds(state: GameState, playerId: PlayerId): CityId[
 }
 
 /**
- * Stadens sekt = controllerns *skenbara* sekt (M3). Okontrollerad stad: `null`.
+ * Stadens sekt = controllerns *skenbara* sekt (M3). Okontrollerad stad: GM:s
+ * startsekt (`allegiance`, K16), annars `null`.
  * Contested stad behåller controllerns sekt, eftersom controllern finns kvar (gd:507).
  */
 export function citySect(state: GameState, cityId: CityId): Faction | null {
   const city = getCity(state, cityId);
-  if (city.controllerId === null) return null;
+  if (city.controllerId === null) return city.allegiance ?? null;
   return apparentFaction(getPlayer(state, city.controllerId));
 }
 

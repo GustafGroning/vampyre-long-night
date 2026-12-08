@@ -44,5 +44,6 @@ export * from './minions.js';
 export * from './rules.js';
 export * from './titles.js';
 export * from './maps/types.js';
+export * from './cityFeatures.js';
 export { TEST_MAP } from './maps/testMap.js';
 export { BRITISH_ISLES_MAP } from './maps/britishIsles.js';

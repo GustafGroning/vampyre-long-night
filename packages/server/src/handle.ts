@@ -15,7 +15,17 @@ import {
   addCharacter,
   assignTitle,
   buildCampaignInput,
+  checkCampaignSetup,
   createLobby,
+  pickSeated,
+  randomizeTitles,
+  FACTIONS,
+  TITLES,
+  ARTIFACT_KEYS,
+  type ArtifactKey,
+  type CampaignSetupConfig,
+  type Faction,
+  type StartingFeature,
   eligibleCharacters,
   joinCampaign,
   leaveCampaign,
@@ -57,6 +67,7 @@ import type {
   CampaignMapKey,
   CampaignRole,
   CharacterSaveResponse,
+  GmLobbyResponse,
   LobbyResponse,
   SavedSubmission,
 } from './api.js';
@@ -379,6 +390,117 @@ async function changeLobby(
   throw conflict('The campaign lobby was changed by someone else at the same time. Try again.');
 }
 
+/** Tak för GM:s karta (P27); skyddar lagringen, inte spelet. */
+const MAX_SETUP_CITIES = 100;
+const MAX_FEATURES_PER_CITY = 20;
+
+const arr = (v: unknown, name: string, max: number): unknown[] => {
+  if (!Array.isArray(v)) throw bad(`${name} must be a list`);
+  if (v.length > max) throw bad(`${name}: at most ${max}`);
+  return v;
+};
+
+function parseFeature(v: unknown, name: string): StartingFeature {
+  const f = obj(v, name);
+  return { key: str(f.key, `${name}.key`), name: text(f.name, `${name}.name`, 80), text: text(f.text, `${name}.text`, 500) };
+}
+
+/**
+ * GM:s uppsättning (P27): bara formen kontrolleras här. Ett utkast får vara
+ * ofullständigt; `checkCampaignSetup` säger vad som hindrar start.
+ */
+function parseSetup(v: unknown): CampaignSetupConfig {
+  const s = obj(v, 'setup');
+  const m = obj(s.map, 'setup.map');
+  const cities = arr(m.cities, 'setup.map.cities', MAX_SETUP_CITIES).map((cv, i) => {
+    const at = `setup.map.cities[${i}]`;
+    const c = obj(cv, at);
+    const sect = c.sect === undefined || c.sect === null ? undefined : (str(c.sect, `${at}.sect`) as Faction);
+    if (sect !== undefined && !FACTIONS.includes(sect)) throw bad(`${at}.sect: unknown sect`);
+    const pos = c.position === undefined ? undefined : obj(c.position, `${at}.position`);
+    return {
+      key: str(c.key, `${at}.key`),
+      name: text(c.name, `${at}.name`, 80),
+      isPort: c.isPort === true,
+      seaRegions: arr(c.seaRegions, `${at}.seaRegions`, 20).map((r) => str(r, `${at}.seaRegions`)),
+      stability: num(c.stability, `${at}.stability`),
+      masquerade: num(c.masquerade, `${at}.masquerade`),
+      intercept: num(c.intercept, `${at}.intercept`),
+      bloodFlow: num(c.bloodFlow, `${at}.bloodFlow`),
+      ...(pos ? { position: { x: num(pos.x, `${at}.position.x`), y: num(pos.y, `${at}.position.y`) } } : {}),
+      ...(sect !== undefined ? { sect } : {}),
+      problems: arr(c.problems ?? [], `${at}.problems`, MAX_FEATURES_PER_CITY).map((f, j) => parseFeature(f, `${at}.problems[${j}]`)),
+      specials: arr(c.specials ?? [], `${at}.specials`, MAX_FEATURES_PER_CITY).map((f, j) => parseFeature(f, `${at}.specials[${j}]`)),
+    };
+  });
+  const map: MapTemplate = {
+    key: text(m.key ?? 'custom', 'setup.map.key', 60) || 'custom',
+    name: text(m.name ?? 'Custom map', 'setup.map.name', 80),
+    provisional: m.provisional === true,
+    seaRegions: arr(m.seaRegions, 'setup.map.seaRegions', 50).map((rv, i) => {
+      const r = obj(rv, `setup.map.seaRegions[${i}]`);
+      return { key: str(r.key, 'seaRegion.key'), name: text(r.name, 'seaRegion.name', 80) };
+    }),
+    cities,
+    adjacencies: arr(m.adjacencies, 'setup.map.adjacencies', MAX_SETUP_CITIES * 10).map((pv, i) => {
+      const pair = arr(pv, `setup.map.adjacencies[${i}]`, 2);
+      return [str(pair[0], 'adjacency'), str(pair[1], 'adjacency')] as const;
+    }),
+  };
+  const placements: Record<string, string> = {};
+  for (const [u, c] of Object.entries(obj(s.placements ?? {}, 'setup.placements'))) placements[u] = str(c, `setup.placements.${u}`);
+  const artifacts: Record<string, ArtifactKey[]> = {};
+  for (const [u, list] of Object.entries(obj(s.artifacts ?? {}, 'setup.artifacts'))) {
+    artifacts[u] = arr(list, `setup.artifacts.${u}`, ARTIFACT_KEYS.length).map((k) => {
+      const key = str(k, `setup.artifacts.${u}`);
+      if (!(ARTIFACT_KEYS as readonly string[]).includes(key)) throw bad(`Unknown artifact ${key}`);
+      return key as ArtifactKey;
+    });
+  }
+  return { map, placements, artifacts };
+}
+
+/** GM:s lobby med uppsättningen och vad som hindrar start (P27, P29). */
+async function gmLobby(ctx: ServerContext, campaignId: string): Promise<GmLobbyResponse> {
+  const stored = await requireLobby(ctx, campaignId);
+  const members = await ctx.store.members(campaignId);
+  const setup = stored.lobby.setup ?? null;
+  return {
+    campaignId,
+    started: stored.started,
+    rows: members.map((m) => {
+      const seat = stored.lobby.seats.find((s) => s.userId === m.userId);
+      return {
+        ...m,
+        assignment: stored.lobby.assignments[m.userId] ?? null,
+        choice: seat ? { characterId: seat.characterId, build: seat.build } : null,
+      };
+    }),
+    maps: (Object.keys(CAMPAIGN_MAPS) as CampaignMapKey[]).map((key) => ({
+      key,
+      cities: CAMPAIGN_MAPS[key].cities.map((c) => ({ key: c.key, name: c.name })),
+    })),
+    setup,
+    setupIssues: setup ? startIssues(stored.lobby, setup, ctx) : null,
+  };
+}
+
+/** Allt som hindrar start: spelare utan vampyr och uppsättningens fel (P29). */
+function startIssues(lobby: CampaignLobby, setup: CampaignSetupConfig, ctx: ServerContext): string[] {
+  const seated = new Set(lobby.seats.map((s) => s.userId));
+  const waiting = Object.keys(lobby.assignments).filter((u) => !seated.has(u)).length;
+  const out: string[] = [];
+  if (waiting > 0) out.push(`${waiting} player${waiting === 1 ? ' has' : 's have'} not chosen a vampire yet`);
+  const nameOf = new Map(lobby.seats.map((s, i) => [i, s.build.name]));
+  for (const i of checkCampaignSetup(lobby, setup, content(ctx))) {
+    const m = /^seats\[(\d+)\]/.exec(i.path);
+    const who = m ? nameOf.get(Number(m[1])) : undefined;
+    const msg = i.message.charAt(0).toUpperCase() + i.message.slice(1);
+    out.push(who && !i.message.startsWith(who) ? `${who}: ${msg}` : msg);
+  }
+  return out;
+}
+
 /** Spelarens del av lobbyn. Bara den egna titeln och det egna valet (P24). */
 async function playerLobby(ctx: ServerContext, user: string, campaignId: string): Promise<LobbyResponse> {
   const stored = await requireLobby(ctx, campaignId);
@@ -637,35 +759,68 @@ const handlers: { [K in ApiRequest['op']]: Handler<K> } = {
   async gm_lobby(req, ctx) {
     const campaignId = str(req.campaignId, 'campaignId');
     await requireGm(ctx, campaignId);
+    return gmLobby(ctx, campaignId);
+  },
+
+  async gm_setup_save(req, ctx) {
+    const campaignId = str(req.campaignId, 'campaignId');
+    await requireGm(ctx, campaignId);
+    const setup = parseSetup(req.setup);
+    await changeLobby(ctx, campaignId, (lobby) => ({ ...lobby, setup }));
+    return gmLobby(ctx, campaignId);
+  },
+
+  async gm_add_player(req, ctx) {
+    const campaignId = str(req.campaignId, 'campaignId');
+    await requireGm(ctx, campaignId);
     const stored = await requireLobby(ctx, campaignId);
+    if (stored.started) throw conflict('The campaign has already started');
+    const userId = await ctx.store.userIdByEmail(str(req.email, 'email'));
+    if (!userId) throw notFound('No user with that email address');
+    const existing = await ctx.store.membership(campaignId, userId);
+    if (!existing) {
+      await ctx.store.assignMember({ campaignId, userId, role: 'player', playerId: null, displayName: req.displayName ?? null });
+    }
+    return gmLobby(ctx, campaignId);
+  },
+
+  async gm_randomize_titles(req, ctx) {
+    const campaignId = str(req.campaignId, 'campaignId');
+    await requireGm(ctx, campaignId);
+    const counts: Partial<Record<Title, number>> = {};
+    for (const [t, n] of Object.entries(obj(req.counts, 'counts'))) {
+      if (!(TITLES as readonly string[]).includes(t)) throw bad(`Unknown title ${t}`);
+      counts[t as Title] = int(n, `counts.${t}`);
+    }
+    // Alla spelare i kampanjen, och den som redan har titel (t.ex. en GM som spelar).
     const members = await ctx.store.members(campaignId);
-    return {
-      campaignId,
-      started: stored.started,
-      rows: members.map((m) => {
-        const seat = stored.lobby.seats.find((s) => s.userId === m.userId);
-        return {
-          ...m,
-          assignment: stored.lobby.assignments[m.userId] ?? null,
-          choice: seat ? { characterId: seat.characterId, build: seat.build } : null,
-        };
-      }),
-      maps: (Object.keys(CAMPAIGN_MAPS) as CampaignMapKey[]).map((key) => ({
-        key,
-        cities: CAMPAIGN_MAPS[key].cities.map((c) => ({ key: c.key, name: c.name })),
-      })),
-    };
+    await changeLobby(ctx, campaignId, (lobby) => {
+      const users = members.filter((m) => m.role === 'player' || lobby.assignments[m.userId] !== undefined).map((m) => m.userId);
+      const res = randomizeTitles(users, counts, ctx.randomSeed(), lobby.config.allowedTitles);
+      if (!res.ok) throw bad(issuesText(res.issues));
+      // En spelare som valt vampyr med en annan titel får välja om (K12).
+      const seats = lobby.seats.filter((s) => {
+        const a = res.value[s.userId];
+        return a !== undefined && a.title === s.build.title && a.disguise === s.build.disguise;
+      });
+      return { ...lobby, assignments: res.value, seats };
+    });
+    return gmLobby(ctx, campaignId);
   },
 
   async gm_start_campaign(req, ctx) {
     const campaignId = str(req.campaignId, 'campaignId');
     await requireGm(ctx, campaignId);
-    const mapKey = (req.map ?? 'british_isles') as CampaignMapKey;
-    const map = Object.hasOwn(CAMPAIGN_MAPS, mapKey) ? CAMPAIGN_MAPS[mapKey] : undefined;
-    if (!map) throw bad(`Unknown map ${String(req.map)}`);
-    const rawPlacements = obj(req.placements, 'placements');
     const stored = await requireLobby(ctx, campaignId);
     if (stored.started) throw conflict('The campaign has already started');
+    // Utan placering i anropet gäller GM:s sparade uppsättning (P29); annars som förut (P25).
+    const fromSetup = req.placements === undefined;
+    const setup = stored.lobby.setup;
+    if (fromSetup && !setup) throw bad('Save the campaign setup first, or give placements');
+    const mapKey = (req.map ?? 'british_isles') as CampaignMapKey;
+    const map = fromSetup ? setup!.map : Object.hasOwn(CAMPAIGN_MAPS, mapKey) ? CAMPAIGN_MAPS[mapKey] : undefined;
+    if (!map) throw bad(`Unknown map ${String(req.map)}`);
+    const rawPlacements = fromSetup ? {} : obj(req.placements, 'placements');
     const members = await ctx.store.members(campaignId);
     const emailOf = new Map(members.map((m) => [m.userId, m.email]));
     const byEmail = new Map(members.flatMap((m) => (m.email ? [[m.email.toLowerCase(), m.userId] as const] : [])));
@@ -681,13 +836,23 @@ const handlers: { [K in ApiRequest['op']]: Handler<K> } = {
     }
 
     const placements: Record<string, { location: string }> = {};
+    if (fromSetup) for (const [u, city] of Object.entries(pickSeated(stored.lobby, setup!.placements))) placements[u] = { location: city };
     for (const [email, city] of Object.entries(rawPlacements)) {
       const userId = byEmail.get(email.trim().toLowerCase());
       if (!userId) throw bad(`${email} is not in the campaign`);
       placements[userId] = { location: str(city, `placements.${email}`) };
     }
 
-    const built = buildCampaignInput({ lobby: stored.lobby, seed: ctx.randomSeed(), map, placements }, content(ctx));
+    const built = buildCampaignInput(
+      {
+        lobby: stored.lobby,
+        seed: ctx.randomSeed(),
+        map,
+        placements,
+        ...(fromSetup ? { artifacts: pickSeated(stored.lobby, setup!.artifacts) } : {}),
+      },
+      content(ctx),
+    );
     if (!built.ok) {
       // Sökvägen seats[i] säger GM inget; byt mot spelarens e-post.
       throw bad(

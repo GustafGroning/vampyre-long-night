@@ -11,6 +11,7 @@ import type { Content } from '../content/index.js';
 import { DISGUISE_TITLES, type DisguiseTitle, type Title } from '../state/enums.js';
 import { addCharacter, listCharacters, type CharacterBacklog, type CharacterId, type CharacterSheet } from './backlog.js';
 import { V1_CREATABLE_TITLES, validateCharacterBuild } from './build.js';
+import type { CampaignSetupConfig } from './campaignSetup.js';
 import type { CharacterBuild, CreationIssue } from './types.js';
 
 export interface CampaignLobbyConfig {
@@ -41,6 +42,8 @@ export interface CampaignLobby {
   readonly assignments: Readonly<Record<string, TitleAssignment>>;
   /** I anslutningsordning. Ordningen bestämmer player-id vid start. */
   readonly seats: readonly CampaignSeat[];
+  /** GM:s utkast till uppsättningen (K15–K20). Saknas tills GM sparat något. */
+  readonly setup?: CampaignSetupConfig;
 }
 
 export const DEFAULT_LOBBY_CONFIG: CampaignLobbyConfig = {

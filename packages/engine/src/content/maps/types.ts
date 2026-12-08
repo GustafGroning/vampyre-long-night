@@ -2,6 +2,7 @@
  * Kartmallar. Kartan är data per kampanj (C14): mallen kopieras in i GameState
  * när kampanjen skapas, och GM kan ändra den för sin kampanj utan att påverka andra.
  */
+import type { Faction } from '../../state/enums.js';
 
 export interface CityTemplate {
   /** Blir stadens id i state, t.ex. `london`. Gemener, a–z, 0–9 och `_`. */
@@ -16,6 +17,19 @@ export interface CityTemplate {
   readonly bloodFlow: number;
   /** Position för kartvyn; ingen spelmekanik. */
   readonly position?: { readonly x: number; readonly y: number };
+  /** Stadens sekt vid start (GM, K16). Saknas = ingen sekt tills någon kontrollerar den. */
+  readonly sect?: Faction;
+  /** Problems och specials staden börjar med (GM, K17). */
+  readonly problems?: readonly StartingFeature[];
+  readonly specials?: readonly StartingFeature[];
+}
+
+/** Ett problem eller en special som en stad börjar kampanjen med (K17). */
+export interface StartingFeature {
+  /** Nyckel i biblioteket (`STARTING_FEATURE_LIBRARY`) eller en egen nyckel för GM:s egen text. */
+  readonly key: string;
+  readonly name: string;
+  readonly text: string;
 }
 
 export interface SeaRegionTemplate {
