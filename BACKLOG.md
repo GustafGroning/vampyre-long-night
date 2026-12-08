@@ -43,6 +43,9 @@ Frågor som bara lead game designern kan svara på. Designern är inte tillgäng
 - [ ] **Anarch Revolt: räknas övertagandet med 5 counters som att "ta" staden (AN7)?** Regeln säger att en stad tas bara när controllern byts efter contest. Provisoriskt ja: Baron 6 VP, Prince 8, Archbishop 3 till varje Sabbat-medlem, en gång per stad, plus revoltens 1 VP. — `takeCity` i `packages/engine/src/effects/territory.ts` — hittad under: Anarchs-kortet
 - [ ] **Anarch political hub och Anarch free press (AN11).** Specialerna kräver ett val varje rond. Provisoriskt gratisaktioner (0 blood, ingen action point, en per stad och rond, stealth 0), och Free press-minionen kommer när aktionen löses, inte vid rondens start. Behöver specialerna stealth, och är det ok att man missar dem om man glömmer aktionen? — `political_hub`, `free_press_recruit` i `packages/engine/src/catalog/actions/faction.ts` — hittad under: Anarchs-kortet
 
+- [ ] **Sparkad spelares vampyr.** Provisoriskt ligger vampyren kvar och gör inget (tom lista) tills GM ger den till någon annan; den behåller VP, städer och minions. Alternativ: bränn den, eller gör städerna okontrollerade. G11 i `docs/decisions/gm.md`. — hittad under: GM-vyn
+- [ ] **Måste en egen debatt ha ett Inner Circle-alternativ?** 2.0 säger "both Inner circle members will always have one option that gives them 1VP". Provisoriskt kräver motorn det även för GM:s egna debatter (G10). — hittad under: GM-vyn
+
 ## Motorbeslut (hittat under `docs/engine/001_motorbeslut.md`)
 
 - [ ] **Kartdata saknas/motsägelsefull.** `docs/prototype/plans/001_map_improvement.md` listar 37 adjacency-par men säger 36; `007_campaign_setup.md` säger 34. Startvärden per stad (blood flow, stability, MS, intercept) och sea region per hamn finns inte i repot (prototypens `seed.js` följde inte med). Måste bekräftas med GM innan British Isles-kartan blir standardmall (SPEC Part C #14). — hittad under: docs/engine/001_motorbeslut.md
@@ -68,7 +71,7 @@ Frågor som bara lead game designern kan svara på. Designern är inte tillgäng
 
 ## Vampiric Society (hittat under `docs/decisions/society.md`)
 - [ ] **Replacement-debatter** (Inner Circle/Justicar förlorar titeln) är inte byggda. `Debate.kind: 'replacement'` finns i typen. Inner Circles aktioner och VP är byggda (IC1–IC5); detta är det som återstår av titeln, tillsammans med Sabbats 10 VP för att bränna en Inner Circle (väntar på strid).
-- [ ] **GM-val av debatt:** GM kan inte välja eller skriva rondens debatt (SPEC Part C #9 nämner kurering). Behöver ett GM-kommando i servern.
+- [x] **GM-val av debatt:** GM väljer ur biblioteket eller skriver egna debatter per rond (G9–G10).
 - [ ] **Pågående kampanjer:** en kampanj som startade före Vampiric Society får sin första debatt först när nästa rond öppnar (5d).
 - [ ] **Actionpanelen** visar inte rösterna; fel om för många röster syns där, men röstläget bara i fliken.
 
@@ -154,8 +157,10 @@ Plan i `docs/ui/artifacts-tab-plan.md`, beslut S24 och V20–V21.
 - [ ] **Inlämnade Royal Privileges vid omladdning.** När serverporten returnerar en inlämnad lista måste den också returnera `royalPrivilegesToSpend`, annars visar panelen 0. Hör till serverkopplingen.
 
 ## Spelservern (hittat under `docs/backend/server-plan.md`, beslut P1–P26)
-- [ ] **GM-gränssnitt i webben.** Idag skapas kampanjer, konton och upplösning med `packages/server/scripts/gm.ts`.
-- [ ] **Pausad upplösning (strid) kan inte återupptas.** `gm_resolve` sparar `RoundResolution` och sätter ronden till `suspended`, men det finns ingen operation för interrupt-svar och `continueResolution`. Byggs med combat (B6). Den operationen ska också anropa `syncCombatChats` efter sparning, som `gm_resolve` (C15).
+- [x] **GM-gränssnitt i webben.** GM-vyn för startade kampanjer (G1–G12, `docs/ui/gm-view-plan.md`); lobbyn byggs i GM-setup-tråden. Konton skapas fortfarande med `scripts/gm.ts`.
+- [ ] **GM-rättelser är ett litet set** (G4): blood, VP, stad, stadsvärde, controller. Saknas: minions (flytta, bränna, ge), artefakter, torpor, problems/specials. Lägg till när ett verkligt fel kräver det.
+- [ ] **GM-verktyget på kommandoraden** har inte granskningen (`close`, `approve`); bara `resolve`.
+- [ ] **Pausad upplösning (strid) kan inte återupptas.** `gm_resolve` sparar `RoundResolution` och sätter ronden till `suspended`, men det finns ingen operation för interrupt-svar och `continueResolution`. Byggs med combat (B6).
 - [ ] **Automatisk upplösning vid deadline** (M10): kräver `pg_cron` + `pg_net` eller en schemalagd funktion. Idag löser GM.
 - [ ] **Realtime i stället för polling** (P6). Kräver en tabell per spelare som får läsas, t.ex. en "ny rond"-signal utan innehåll.
 - [ ] **Content per kampanj** (B4): server och klient använder `DEFAULT_CONTENT`.
@@ -174,7 +179,7 @@ Plan i `docs/ui/artifacts-tab-plan.md`, beslut S24 och V20–V21.
 - [ ] **Byte av vampyr flyttar spelaren sist i lobbyn** (`lobby_choose` = lämna + gå med), och ordningen bestämmer player-id vid start. Ingen spelpåverkan som vi vet, men om player-id-ordning får betydelse: behåll platsen vid byte.
 - [ ] **Lösenordsåterställning och e-post** kräver egen SMTP i Supabase (P20). Tills dess: admin byter lösenord i dashboarden.
 - [ ] **Självregistrering är öppen för alla som hittar sidan** (P20). Inför skarp drift: stäng "Allow new users to sign up" eller lägg till inbjudningskod/CAPTCHA.
-- [ ] **GM utan spelare har ingen vy i webben** (P18): startsidan visar kampanjen men inget att öppna. Hör ihop med GM-gränssnittet ovan.
+- [x] **GM utan spelare har ingen vy i webben** (P18): "Open GM view" (G1).
 
 ## Chattar (in-game chat, 2026-12-02)
 

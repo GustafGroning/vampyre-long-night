@@ -14,3 +14,4 @@ for f in "$here"/../migrations/*.sql; do "${psql[@]}" -f "$f"; done
 "${psql[@]}" -f "$here/game_server.test.sql"
 "${psql[@]}" -f "$here/campaign_lobbies.test.sql"
 "${psql[@]}" -f "$here/game_chat.test.sql"
+"${psql[@]}" -f "$here/gm_view.test.sql"

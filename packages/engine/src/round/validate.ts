@@ -99,8 +99,10 @@ export function normalizeSubmission(
   state: GameState,
   submission: Submission,
   opts: ValidateOptions,
+  /** Index som redan är strukna (av GM, G3). Räknas inte och rapporteras inte i `rejected`. */
+  preSkip: ReadonlySet<number> = new Set(),
 ): NormalizedSubmission {
-  const skip = new Set<number>();
+  const skip = new Set<number>(preSkip);
   const rejected: Array<{ index: number; reason: string }> = [];
   // Royal Privileges klampas och schemes avgörs separat (agreedSabbatScheme);
   // fel på dem ska inte stryka entries.

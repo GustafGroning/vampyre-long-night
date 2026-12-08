@@ -3,7 +3,7 @@
  * motsvarar de RPC-funktionerna i `supabase/migrations/20261121170000_game_server.sql`.
  */
 import type { CampaignLobby, CharacterBacklog, GameState, RoundEvent, RoundResolution, Submission } from '@vampyre/engine';
-import type { CampaignRole, CampaignSummary, ChatKind, RoundStatus } from './api.js';
+import type { CampaignRole, CampaignSummary, ChatKind, RoundReview, RoundStatus } from './api.js';
 
 export interface Membership {
   role: CampaignRole;
@@ -16,6 +16,8 @@ export interface StoredRound {
   /** Epoch ms. */
   deadline: number;
   status: RoundStatus;
+  /** GM:s strykningar och rättelser medan ronden granskas (G2). */
+  review?: RoundReview | null;
 }
 
 export interface LoadedGame {
@@ -115,6 +117,14 @@ export interface Store {
   chatMarkRead(channelId: string, userId: string, messageId: number): Promise<void>;
   /** false = chatten finns inte eller var redan avslutad. */
   chatClose(channelId: string, at: number): Promise<boolean>;
+  /** Sparar GM:s granskning. false = ronden är inte stängd (G2). */
+  saveReview(campaignId: string, round: number, review: RoundReview): Promise<boolean>;
+  /** closed → open med ny deadline (G6). false = ronden var inte stängd. */
+  reopenRoundUntil(campaignId: string, round: number, deadline: number): Promise<boolean>;
+  /** Sparar state utanför en upplösning (GM:s debattschema, G9). false = versionen har ändrats. */
+  saveState(campaignId: string, expectedVersion: number, state: GameState): Promise<boolean>;
+  /** Tar bort en medlem som inte är GM (G11). false = fanns inte, eller är GM. */
+  removeMember(campaignId: string, userId: string): Promise<boolean>;
 }
 
 export interface StoredChatChannel {

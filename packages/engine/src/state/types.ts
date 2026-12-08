@@ -28,6 +28,7 @@ import type {
   Title,
   VampireStatus,
 } from './enums.js';
+import type { DebateTemplate } from '../society/types.js';
 import type {
   ArtifactId,
   CityFeatureId,
@@ -537,6 +538,12 @@ export interface GameState {
   readonly combats: Readonly<Record<CombatId, Combat>>;
   readonly missions: Readonly<Record<MissionId, Mission>>;
   readonly debates: Readonly<Record<DebateId, Debate>>;
+  /**
+   * GM:s schema för Vampiric Society (G9): debattmall per rond (nyckel = rondnumret
+   * som text). `ensureDebate` tar schemats mall före lottningen. Dolt för spelare.
+   * Saknas i kampanjer som aldrig haft något schema.
+   */
+  readonly debateSchedule?: Readonly<Record<string, DebateTemplate>>;
   readonly effects: Readonly<Record<EffectId, OngoingEffect>>;
   /** Vad varje spelare vet om andras dolda saker (S24). Ingår aldrig i någon annans vy. */
   readonly knowledge: KnowledgeState;

@@ -182,6 +182,29 @@ describe.skipIf(!PG_URL)('SupabaseStore mot Postgres', () => {
       expect((await syncCombatChats(sctx, campaignId, fighting, { final: false, by: ids.admin })).opened).toHaveLength(1);
       expect((await syncCombatChats(sctx, campaignId, fighting, { final: false, by: ids.admin })).opened).toHaveLength(0);
       expect((await syncCombatChats(sctx, campaignId, { ...g.state, combats: {} } as never, { final: true, by: ids.admin })).closed).toHaveLength(1);
+      // GM-vyn (G1–G12): granskning, schema, sparka.
+      const ov = await gm({ op: 'gm_overview', campaignId });
+      expect(ov.players.find((p) => p.playerId === DEMO_PLAYERS.prince)!.member?.email).toBe(`prince-${tag}@example.test`);
+      await prince({ op: 'submit', campaignId, round: 2, actions: [bleed], royalPrivilegesToSpend: 0 });
+      await gm({ op: 'gm_close_round', campaignId });
+      const reopened = await gm({ op: 'gm_reopen_round', campaignId, deadlineHours: 2 });
+      expect((await store.load(campaignId))!.round.deadline).toBe(reopened.deadline);
+      await gm({ op: 'gm_close_round', campaignId });
+      const rv = await gm({
+        op: 'gm_review_save',
+        campaignId,
+        review: { struck: [`${DEMO_PLAYERS.prince}#0`], adjustments: [{ kind: 'blood', playerId: DEMO_PLAYERS.prince, amount: 7, note: 'PG' }] },
+      });
+      expect(rv.reviewErrors).toEqual([]);
+      expect((await gm({ op: 'gm_preview', campaignId })).review.struck).toEqual([`${DEMO_PLAYERS.prince}#0`]);
+      const soc = await gm({ op: 'gm_society', campaignId });
+      expect(await gm({ op: 'gm_schedule_debate', campaignId, round: 4, templateKey: soc.library[0]!.key })).toEqual({ ok: true });
+      // Schemat bytte version; godkännandet läser om.
+      expect(await gm({ op: 'gm_approve', campaignId })).toMatchObject({ status: 'resolved', round: 2, nextRound: 3 });
+      expect((await gm({ op: 'gm_rundown', campaignId, round: 2 })).rundown.players.find((p) => p.playerId === DEMO_PLAYERS.prince)!.entries[0]!.struck).toBe(true);
+      expect((await gm({ op: 'gm_society', campaignId })).schedule.map((x) => x.round)).toEqual([4]);
+      expect(await gm({ op: 'gm_kick', campaignId, userId: ids.prince })).toEqual({ ok: true });
+      expect((await prince({ op: 'campaigns' })).find((c) => c.campaignId === campaignId)).toBeUndefined();
 
       // Spelaren kan inte läsa speltabellerna direkt.
       await db.query('set role authenticated');

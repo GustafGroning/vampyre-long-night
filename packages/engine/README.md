@@ -21,7 +21,8 @@ npm run typecheck    # tsc --noEmit
 | `src/effects/` | Aktionernas effekter (`EFFECTS`) och inkomstfaserna 5a–5c (`docs/decisions/effects.md`). `stubbedActionIds()` listar aktioner som ännu saknar effekt. Minionernas aktioner och traits i `minions.ts`, hunt roll i `hunt.ts`, Follow Them i `follow.ts` (`docs/engine/minions-plan.md`), Inner Circles aktioner och VP i `innerCircle.ts` (IC1–IC6). Grow in Power i `growInPower.ts`. Anarch- och Baron-aktionerna och specialerna i `anarch.ts`, att ta en stad i `territory.ts` (`docs/decisions/anarch.md`). Sabbatens aktioner och baser i `sabbat.ts` (`docs/engine/sabbat-plan.md`). Klanernas boons och curses under upplösningen i `clans.ts` (`docs/engine/clan-rules-plan.md`) |
 | `src/view/` | Per-spelare-vyer (`buildPlayerView`), GM-vy och observation (`observersOfAction`) |
 | `src/demo.ts` | Demokampanj för gränssnittet (`createDemoGame`, `createDemoRound`) |
-| `src/society/` | Vampiric Society: debattbiblioteket, röster, upplösning i fas 2b och kostnadseffekter (`docs/decisions/society.md`, plan `docs/engine/society-plan.md`) |
+| `src/society/` | Vampiric Society: debattbiblioteket, röster, upplösning i fas 2b och kostnadseffekter, GM:s debattschema (`schedule.ts`, G9–G10) (`docs/decisions/society.md`, plan `docs/engine/society-plan.md`) |
+| `src/gm/` | GM-verktyg: rondens genomgång (`buildRoundRundown`), sammanfattningar med sann identitet och rättelser innan godkännande (`applyGmAdjustments`), `docs/decisions/gm.md` |
 | `src/characters/` | Karaktärsskapande, backlog, lobby, GM:s uppsättning och slumpning (`campaignSetup.ts`, K15–K20) och kampanjstart (`docs/decisions/characters.md`). EXP-köp under kampanjen (Grow in Power) i `levelUp.ts`, valen i `src/catalog/levelUp.ts` |
 | `test/` | Tester och fixturer (`test/fixtures.ts` har en kampanj med en spelare per titel) |
 

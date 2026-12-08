@@ -301,3 +301,40 @@ body { margin: 0; background: var(--bg); }
 .artifact-pick { background: var(--banner); padding: 2px 6px; }
 @media (max-width: 900px) { .map-editor-body { grid-template-columns: 1fr; } }
 .feature-mark { font-size: 16px; font-weight: 700; fill: #7a3b00; paint-order: stroke; stroke: #fff; stroke-width: 4px; pointer-events: none; }
+/* GM-vyn (docs/ui/gm-view-plan.md). Ingen design, bara läsbart. */
+.gm-screen { padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; }
+.gm-header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.gm-header h2 { margin: 0; }
+.gm-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.gm-tab { padding: 8px 14px; border: 1px solid #aaa; background: #e8eaed; cursor: pointer; font: inherit; }
+.gm-tab.active { background: #fff; outline: 2px solid var(--panel-dark); outline-offset: -2px; }
+.gm-card { background: #fff; border: 1px solid #ccc; padding: 12px; }
+.gm-card h3 { margin-top: 0; }
+.gm-round, .gm-players, .gm-society { display: flex; flex-direction: column; gap: 12px; }
+.gm-buttons { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.gm-primary { background: var(--ok); color: #fff; border: 0; padding: 6px 14px; cursor: pointer; }
+.gm-primary:disabled { background: #8a8f8a; }
+.gm-danger { background: var(--error); color: #fff; border: 0; padding: 4px 10px; cursor: pointer; }
+.gm-confirm { background: #fff4d6; padding: 4px 8px; }
+.gm-muted { color: var(--muted); font-size: .9rem; }
+.gm-errors { color: var(--error); }
+.gm-table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+.gm-table th, .gm-table td { border: 1px solid #ddd; padding: 4px 6px; text-align: left; vertical-align: top; }
+.gm-rundown-player { border-top: 1px solid #ddd; padding-top: 6px; }
+.gm-rundown-player h4 { margin: 4px 0; }
+.gm-entries { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.gm-entry { border-left: 4px solid #999; padding: 4px 8px; background: #f7f7f5; }
+.gm-entry.status-resolved { border-color: var(--ok); }
+.gm-entry.status-failed, .gm-entry.status-rejected { border-color: var(--error); }
+.gm-entry.status-awaiting { border-color: #c9a227; }
+.gm-entry.struck .gm-entry-head strong { text-decoration: line-through; }
+.gm-entry-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.gm-entry-status { margin-left: auto; font-weight: 600; }
+.gm-reason { color: var(--error); font-size: .9rem; }
+.gm-events { margin: 4px 0 0; padding-left: 18px; font-size: .9rem; }
+.gm-audience { color: var(--muted); font-size: .8rem; }
+.gm-correction-form, .gm-inline-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+.gm-correction-form label, .gm-debate-form label { display: flex; flex-direction: column; font-size: .9rem; }
+.gm-debate-form { display: flex; flex-direction: column; gap: 8px; }
+.gm-option, .gm-effect { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.gm-tag { margin-left: 8px; font-size: .8rem; background: #eee; padding: 1px 6px; }

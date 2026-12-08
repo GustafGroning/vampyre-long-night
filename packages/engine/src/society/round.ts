@@ -32,7 +32,7 @@ export function optionEffects(o: Pick<DebateOption, 'effect'>): DebateEffectSpec
   return e && typeof e === 'object' && Array.isArray(e.effects) ? (e.effects as DebateEffectSpec[]) : [];
 }
 
-function debateFromTemplate(id: DebateId, round: number, t: DebateTemplate): Debate {
+export function debateFromTemplate(id: DebateId, round: number, t: DebateTemplate): Debate {
   return {
     id,
     round,
@@ -58,6 +58,12 @@ function debateFromTemplate(id: DebateId, round: number, t: DebateTemplate): Deb
  */
 export function ensureDebate(state: WorkingState, content: Content): void {
   if (state.phase !== 'submission' || currentDebate(state)) return;
+  const scheduled = state.debateSchedule?.[String(state.round)];
+  if (scheduled) {
+    const id = takeId(state.counters, 'debate');
+    state.debates[id] = debateFromTemplate(id, state.round, scheduled as DebateTemplate) as Mutable<Debate>;
+    return;
+  }
   const library = content.debates ?? [];
   if (library.length === 0) return;
   const used = new Set(Object.values(state.debates).map((d) => d.templateKey));

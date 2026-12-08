@@ -7,6 +7,12 @@
  */
 import type {
   CampaignSetupConfig,
+  DebateEffectSpec,
+  GmAdjustment,
+  GmCitySummary,
+  GmCombatSummary,
+  GmPlayerSummary,
+  RoundRundown,
   CharacterBuild,
   CharacterSheet,
   CreateGameInput,
@@ -208,6 +214,115 @@ export type ChatCreateResponse =
   /** C3: exakt samma grupp har redan en chatt. Klienten kan öppna den. */
   | { ok: false; reason: 'duplicate'; channelId: string };
 
+// ---------------------------------------------------------------------------
+// GM-vyn (docs/ui/gm-view-plan.md, G1–G12)
+
+/** GM:s strykningar (entry-id `player-1#0`) och rättelser medan ronden granskas (G2–G4). */
+export interface RoundReview {
+  struck: string[];
+  adjustments: GmAdjustment[];
+}
+
+export interface GmMemberRow {
+  userId: string;
+  email: string | null;
+  displayName: string | null;
+  role: CampaignRole;
+  playerId: string | null;
+}
+
+export interface GmPlayerRow extends GmPlayerSummary {
+  /** Användaren som spelar vampyren, eller null om ingen (t.ex. sparkad). */
+  member: { userId: string; email: string | null; displayName: string | null } | null;
+  submitted: boolean;
+  locked: boolean;
+}
+
+export interface GmOverviewResponse {
+  campaignId: string;
+  round: number;
+  maxRounds: number;
+  phase: string;
+  window: { status: RoundStatus; deadline: number };
+  players: GmPlayerRow[];
+  cities: GmCitySummary[];
+  combats: GmCombatSummary[];
+  /** Alla medlemmar, även GM och de utan vampyr. */
+  members: GmMemberRow[];
+  review: RoundReview | null;
+}
+
+export interface GmInterrupt {
+  id: string;
+  kind: string;
+  entryId: string;
+  text: string;
+}
+
+/** Förhandsvisning av ronden med GM:s strykningar och rättelser (G2). Ingenting sparas. */
+export interface GmPreviewResponse {
+  round: number;
+  windowStatus: RoundStatus;
+  outcome: 'completed' | 'suspended';
+  rundown: RoundRundown;
+  before: GmPlayerSummary[];
+  /** Efter upplösning och rättelser. Vid paus: som före. */
+  after: GmPlayerSummary[];
+  citiesBefore: GmCitySummary[];
+  citiesAfter: GmCitySummary[];
+  /** Det som pausar upplösningen (strid, M11). */
+  interrupts: GmInterrupt[];
+  combats: GmCombatSummary[];
+  review: RoundReview;
+  /** Rättelser som inte går att lägga på (t.ex. efter en ny strykning). Godkännande nekas tills de är fixade. */
+  reviewErrors: string[];
+}
+
+export interface GmDebateOptionSummary {
+  id: string;
+  name: string;
+  text: string;
+  innerCircleVp: boolean;
+  /** Läsbara effektrader (describeOption). */
+  effectLines: string[];
+}
+
+export interface GmDebateSummary {
+  key: string;
+  title: string;
+  text: string;
+  fromRulebook: boolean;
+  /** Skriven av GM (inte ur biblioteket). */
+  custom: boolean;
+  options: GmDebateOptionSummary[];
+}
+
+export interface GmSocietyResponse {
+  round: number;
+  maxRounds: number;
+  windowStatus: RoundStatus;
+  /** Rondens debatt, med röster hittills ur de inlämnade listorna (oklampade). */
+  current:
+    | (GmDebateSummary & {
+        round: number;
+        totals: Record<string, number>;
+        votes: { playerId: string; name: string; votes: Record<string, number> }[];
+      })
+    | null;
+  schedule: (GmDebateSummary & { round: number })[];
+  library: GmDebateSummary[];
+  past: { round: number; title: string; winner: string | null; totals: { name: string; votes: number }[] }[];
+  /** Aktioner som en kostnadseffekt kan gälla. */
+  actions: { id: string; name: string }[];
+}
+
+/** En debatt som GM skrivit. Servern sätter nyckel och alternativens id. */
+export interface GmDebateInput {
+  title: string;
+  text: string;
+  options: { name: string; text: string; innerCircleVp: boolean; effects: DebateEffectSpec[] }[];
+}
+
 export type ApiRequest =
   | { op: 'campaigns' }
   /** Ägaren är alltid den inloggade (P17). */
@@ -285,6 +400,21 @@ export type ApiRequest =
   | { op: 'gm_resolve'; campaignId: string; deadlineHours?: number }
   /** Bara GM: hela förra rondens log (B3: full log är GM-only). */
   | { op: 'gm_events'; campaignId: string; round?: number }
+  | { op: 'gm_overview'; campaignId: string }
+  /** open → closed: ronden granskas, inga fler inlämningar (G2). */
+  | { op: 'gm_close_round'; campaignId: string }
+  /** closed → open. Ny deadline om deadlineHours anges, annars den gamla (G6). */
+  | { op: 'gm_reopen_round'; campaignId: string; deadlineHours?: number }
+  | { op: 'gm_preview'; campaignId: string }
+  | { op: 'gm_review_save'; campaignId: string; review: RoundReview }
+  /** Löser den granskade ronden med GM:s strykningar och rättelser och öppnar nästa (G2). */
+  | { op: 'gm_approve'; campaignId: string; deadlineHours?: number }
+  | { op: 'gm_rundown'; campaignId: string; round: number }
+  | { op: 'gm_society'; campaignId: string }
+  /** En mall ur biblioteket (templateKey), en egen debatt (debate), eller ingen (båda saknas: tas bort ur schemat). */
+  | { op: 'gm_schedule_debate'; campaignId: string; round: number; templateKey?: string; debate?: GmDebateInput }
+  /** Sparkar en spelare (G11). */
+  | { op: 'gm_kick'; campaignId: string; userId: string }
   | { op: 'admin_create_user'; email: string; password: string; displayName?: string }
   /** Chattarna den inloggade ser: spelare sina egna, GM alla (C2). */
   | { op: 'chat_channels'; campaignId: string }
@@ -330,6 +460,16 @@ export interface ApiResponses {
   gm_status: GmStatusResponse;
   gm_resolve: GmResolveResponse;
   gm_events: { round: number; events: RoundEvent[] };
+  gm_overview: GmOverviewResponse;
+  gm_close_round: { ok: true };
+  gm_reopen_round: { ok: true; deadline: number };
+  gm_preview: GmPreviewResponse;
+  gm_review_save: GmPreviewResponse;
+  gm_approve: GmResolveResponse;
+  gm_rundown: { round: number; rundown: RoundRundown };
+  gm_society: GmSocietyResponse;
+  gm_schedule_debate: { ok: true } | { ok: false; errors: string[] };
+  gm_kick: { ok: true };
   admin_create_user: { userId: string };
   chat_channels: ChatChannelsResponse;
   chat_messages: ChatMessagesResponse;

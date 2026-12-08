@@ -320,4 +320,13 @@ describe('chattar: automatiska combat-chattar (C15)', () => {
     expect(view.channels.filter((c) => c.kind === 'combat')).toHaveLength(1);
     expect(t.pings.some((p) => p.users.includes(t.u.prince) && p.users.includes(t.u.baron))).toBe(true);
   });
+
+  it('gm_approve (GM-vyns granskning) öppnar också chatten för en strid', async () => {
+    const t = await setup();
+    withCombat(t, 'standoff');
+    await t.gm({ op: 'gm_close_round', campaignId: t.campaignId });
+    await t.gm({ op: 'gm_approve', campaignId: t.campaignId });
+    const view = await t.as(t.u.prince)({ op: 'chat_channels', campaignId: t.campaignId });
+    expect(view.channels.filter((c) => c.kind === 'combat')).toHaveLength(1);
+  });
 });

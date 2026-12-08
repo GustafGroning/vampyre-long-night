@@ -13,3 +13,4 @@ export * from './view/index.js';
 export * from './demo.js';
 export * from './characters/index.js';
 export * from './society/index.js';
+export * from './gm/index.js';
