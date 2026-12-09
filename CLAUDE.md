@@ -70,6 +70,7 @@ Varje paket har en README med filkarta: `packages/engine/README.md`, `packages/s
 - All text som syns på sidan är på engelska: gränssnittet i `packages/web`, och felmeddelanden, etiketter och skäl från servern och motorn som når spelaren. Kodkommentarer och dokument får vara på svenska.
 - Hoppa inte direkt till implementation: research -> plan -> implement -> validera. Spara research och planer som filer i repot så kontexten överlever mellan sessioner (särskilt viktigt i molnsessioner).
 - Sidofynd som inte hör till nuvarande scope går i `BACKLOG.md`, inte in i planen.
+- Trello-brädet "Vampyre: long night" (https://trello.com/b/K408Zlsy/vampyre-long-night): när PR:en för ett kort är mergad flyttar agenten kortet till listan "In progress - design" (byggt, redo för designerns genomgång). Inte till Done.
 - Spelmotorn ska vara deterministisk. Allt som regelboken lämnar åt GM:s bedömning ska lösas explicit och spåras i SPEC.md Part C (eller i `docs/decisions/`).
 - Ny motorkod i `packages/engine`, ny serverlogik i `packages/server` (mot `Store`, inte direkt mot databasen), ny UI-kod i `packages/web` (bara via porten och `PlayerView`).
 - Ändras databasen: ny migration i `supabase/migrations/`, SQL-test i `supabase/tests/`, och säg till Gustaf att den ska köras och att funktionen `game` ska driftsättas om.
