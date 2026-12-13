@@ -323,6 +323,60 @@ type GmOps =
   | 'gm_schedule_debate'
   | 'gm_kick';
 
+/**
+ * Löser en stängd rond med GM:s granskning och sparar resultatet, och öppnar nästa
+ * rond med `deadlineHours`. Används av `gm_approve` och av den automatiska
+ * upplösningen (`round_tick`, RT4). Misslyckas den stannar ronden stängd.
+ */
+export async function commitReviewed(
+  ctx: ServerContext,
+  campaignId: string,
+  game: LoadedGame,
+  deadlineHours: number,
+): Promise<GmResolveResponse> {
+  const round = requireCurrentRound(game);
+  let r: ReviewedRound;
+  try {
+    r = await resolveReviewed(ctx, campaignId, game, reviewOf(game));
+  } catch (e) {
+    throw new ApiError(500, 'internal', `Resolution failed: ${(e as Error).message}`);
+  }
+  if (r.reviewErrors.length > 0) throw conflict(`Fix the corrections first: ${r.reviewErrors.join('. ')}`);
+  if (r.result.status === 'suspended') {
+    const ok = await ctx.store.commitRound({
+      campaignId,
+      expectedVersion: game.version,
+      round,
+      outcome: 'suspended',
+      state: null,
+      events: [],
+      resolution: r.result.resolution,
+      next: null,
+    });
+    if (!ok) throw conflict('Could not save the paused resolution');
+    // En strid som pausar upplösningen får sin chatt nu (C15), som i gm_resolve.
+    await combatChats(ctx, campaignId, r.result.resolution.state, false);
+    return { status: 'suspended', round, interrupts: r.result.interrupts.length };
+  }
+  const state = r.state!;
+  const next =
+    state.phase === 'submission' ? { round: state.round, seed: ctx.randomSeed(), deadline: ctx.now() + deadlineHours * 3_600_000 } : null;
+  const ok = await ctx.store.commitRound({
+    campaignId,
+    expectedVersion: game.version,
+    round,
+    outcome: 'resolved',
+    state,
+    events: r.events,
+    resolution: null,
+    next,
+  });
+  // Ronden stannar stängd så att GM kan försöka igen (till skillnad från gm_resolve).
+  if (!ok) throw conflict('The game changed during resolution. Try again.');
+  await combatChats(ctx, campaignId, state, true);
+  return { status: 'resolved', round, nextRound: next?.round ?? null, events: r.events.length };
+}
+
 export const gmHandlers: { [K in GmOps]: Handler<K> } = {
   async gm_overview(req, ctx) {
     const campaignId = str(req.campaignId, 'campaignId');
@@ -399,50 +453,13 @@ export const gmHandlers: { [K in GmOps]: Handler<K> } = {
   async gm_approve(req, ctx): Promise<GmResolveResponse> {
     const campaignId = str(req.campaignId, 'campaignId');
     await requireGm(ctx, campaignId);
-    const deadlineHours = hours(req.deadlineHours);
+    // Utan deadlineHours: kampanjens rondlängd (RT2).
+    const deadlineHours =
+      req.deadlineHours !== undefined ? hours(req.deadlineHours) : ((await ctx.store.roundSettings(campaignId))?.roundHours ?? hours(undefined));
     const game = await loadGame(ctx, campaignId);
-    const round = requireCurrentRound(game);
+    requireCurrentRound(game);
     if (game.round.status !== 'closed') throw conflict('Close the round for review before you approve it');
-    let r: ReviewedRound;
-    try {
-      r = await resolveReviewed(ctx, campaignId, game, reviewOf(game));
-    } catch (e) {
-      throw new ApiError(500, 'internal', `Resolution failed: ${(e as Error).message}`);
-    }
-    if (r.reviewErrors.length > 0) throw conflict(`Fix the corrections first: ${r.reviewErrors.join('. ')}`);
-    if (r.result.status === 'suspended') {
-      const ok = await ctx.store.commitRound({
-        campaignId,
-        expectedVersion: game.version,
-        round,
-        outcome: 'suspended',
-        state: null,
-        events: [],
-        resolution: r.result.resolution,
-        next: null,
-      });
-      if (!ok) throw conflict('Could not save the paused resolution');
-      // En strid som pausar upplösningen får sin chatt nu (C15), som i gm_resolve.
-      await combatChats(ctx, campaignId, r.result.resolution.state, false);
-      return { status: 'suspended', round, interrupts: r.result.interrupts.length };
-    }
-    const state = r.state!;
-    const next =
-      state.phase === 'submission' ? { round: state.round, seed: ctx.randomSeed(), deadline: ctx.now() + deadlineHours * 3_600_000 } : null;
-    const ok = await ctx.store.commitRound({
-      campaignId,
-      expectedVersion: game.version,
-      round,
-      outcome: 'resolved',
-      state,
-      events: r.events,
-      resolution: null,
-      next,
-    });
-    // Ronden stannar stängd så att GM kan försöka igen (till skillnad från gm_resolve).
-    if (!ok) throw conflict('The game changed during resolution. Try again.');
-    await combatChats(ctx, campaignId, state, true);
-    return { status: 'resolved', round, nextRound: next?.round ?? null, events: r.events.length };
+    return commitReviewed(ctx, campaignId, game, deadlineHours);
   },
 
   async gm_rundown(req, ctx) {

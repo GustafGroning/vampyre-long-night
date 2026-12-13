@@ -4,7 +4,7 @@
  * anropare aldrig delar referenser med lagringen (som i en riktig databas).
  */
 import type { CampaignLobby, CharacterBacklog, GameState, RoundEvent, RoundResolution, Submission } from '@vampyre/engine';
-import type { CampaignRole, CampaignSummary, RoundReview } from './api.js';
+import type { CampaignRole, CampaignRoundInfo, CampaignSummary, RoundReview, RoundSettings } from './api.js';
 import type {
   AuthAdmin,
   CampaignMember,
@@ -36,7 +36,11 @@ interface Campaign {
   events: Map<number, RoundEvent[]>;
   members: Map<string, Membership & { displayName: string | null }>;
   lobby: StoredLobby | null;
+  /** Rondens inställningar (RT2). Nya spel: automatisk upplösning, 72 timmar. */
+  settings: RoundSettings;
 }
+
+const DEFAULT_SETTINGS: RoundSettings = { autoResolve: true, roundHours: 72 };
 
 export interface MemoryUser {
   id: string;
@@ -190,6 +194,7 @@ export class MemoryStore implements Store, AuthAdmin {
       events: new Map(),
       members: new Map([[a.createdBy, { role: 'gm', playerId: null, displayName: null }]]),
       lobby: null,
+      settings: { ...DEFAULT_SETTINGS },
     };
     this.campaigns.set(a.campaignId, c);
   }
@@ -237,6 +242,7 @@ export class MemoryStore implements Store, AuthAdmin {
       events: new Map(),
       members: new Map([[a.createdBy, { role: 'gm', playerId: null, displayName: null }]]),
       lobby: { lobby: copy(a.lobby), revision: 1, started: false },
+      settings: { ...DEFAULT_SETTINGS },
     });
   }
 
@@ -414,5 +420,57 @@ export class MemoryStore implements Store, AuthAdmin {
     if (!c || !m || m.role === 'gm') return false;
     c.members.delete(userId);
     return true;
+  }
+
+  async roundSettings(campaignId: string): Promise<RoundSettings | null> {
+    const c = this.campaign(campaignId);
+    return c?.state ? { ...c.settings } : null;
+  }
+
+  async saveRoundSettings(campaignId: string, settings: RoundSettings): Promise<boolean> {
+    const c = this.campaign(campaignId);
+    if (!c?.state) return false;
+    if (!Number.isInteger(settings.roundHours) || settings.roundHours < 1 || settings.roundHours > 1440) {
+      throw new Error('round_hours out of range');
+    }
+    c.settings = { ...settings };
+    return true;
+  }
+
+  async dueRounds(now: number): Promise<string[]> {
+    const due: { id: string; deadline: number }[] = [];
+    for (const c of this.campaigns.values()) {
+      const state = c.state;
+      if (!state || !c.settings.autoResolve || state.phase !== 'submission') continue;
+      const r = c.rounds.get(state.round);
+      if (r?.status !== 'open') continue;
+      const players = [...c.members.values()].flatMap((m) => (m.playerId ? [m.playerId] : []));
+      const subs = c.submissions.get(r.round);
+      const allLocked = players.length > 0 && players.every((p) => subs?.get(p)?.locked === true);
+      if (r.deadline <= now || allLocked) due.push({ id: c.id, deadline: r.deadline });
+    }
+    return due.sort((a, b) => a.deadline - b.deadline || a.id.localeCompare(b.id)).map((d) => d.id);
+  }
+
+  async userRounds(userId: string): Promise<Record<string, CampaignRoundInfo>> {
+    const out: Record<string, CampaignRoundInfo> = {};
+    for (const c of this.campaigns.values()) {
+      const m = c.members.get(userId);
+      const state = c.state;
+      if (!m || !state || c.rounds.size === 0) continue;
+      const r = c.rounds.get(Math.max(...c.rounds.keys()))!;
+      const sub = m.playerId ? c.submissions.get(r.round)?.get(m.playerId) : undefined;
+      out[c.id] = {
+        round: state.round,
+        maxRounds: state.maxRounds,
+        phase: state.phase,
+        status: r.status,
+        deadline: r.deadline,
+        autoResolve: c.settings.autoResolve,
+        submitted: sub !== undefined,
+        locked: sub?.locked === true,
+      };
+    }
+    return out;
   }
 }

@@ -21,6 +21,11 @@ export interface AuthClient {
   /** Skapar kontot och loggar in. */
   signUp(email: string, password: string): Promise<{ error: string | null }>;
   signOut(): Promise<void>;
+  /**
+   * Byter lösenord för den inloggade (S-c, RT8). Kontrollerar det nuvarande först.
+   * Inget mejl behövs. Saknas = går inte att byta här (testklienter).
+   */
+  changePassword?(current: string, next: string): Promise<{ error: string | null }>;
   /** Anropas när användaren loggar in eller ut (även i en annan flik). Returnerar avregistrering. */
   onChange(cb: (user: AuthUser | null) => void): () => void;
   /** Chattarnas ringklocka (Realtime). Saknas = bara polling (lokal server). */
@@ -55,6 +60,16 @@ export function createSupabaseAuth(url: string, anonKey: string): AuthClient {
     },
     async signOut() {
       await sb.auth.signOut();
+    },
+    async changePassword(current, next) {
+      const { data } = await sb.auth.getSession();
+      const email = data.session?.user.email;
+      if (!email) return { error: 'You are not signed in' };
+      // Kontrollera nuvarande lösenord: en ny inloggning med det (samma användare, ny session).
+      const check = await sb.auth.signInWithPassword({ email, password: current });
+      if (check.error) return { error: 'The current password is wrong' };
+      const { error } = await sb.auth.updateUser({ password: next });
+      return { error: error ? `Could not change the password: ${error.message}` : null };
     },
     onChange(cb) {
       const { data } = sb.auth.onAuthStateChange((_event, session) => cb(toUser(session?.user)));
@@ -157,6 +172,21 @@ export function createDevAuth(baseUrl: string): AuthClient {
     async signOut() {
       memory = null;
       write(null);
+    },
+    async changePassword(current, next) {
+      if (!memory) return { error: 'You are not signed in' };
+      const check = await post('/dev/login', { email: memory.user.email, password: current });
+      if (!check?.ok) return { error: 'The current password is wrong' };
+      const res = await fetch(`${baseUrl}/dev/password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${memory.token}` },
+        body: JSON.stringify({ password: next }),
+      }).catch(() => null);
+      if (!res?.ok) {
+        const body = (await res?.json().catch(() => null)) as { error?: string } | null;
+        return { error: `Could not change the password: ${body?.error ?? 'unknown error'}` };
+      }
+      return { error: null };
     },
     onChange(cb) {
       listeners.add(cb);

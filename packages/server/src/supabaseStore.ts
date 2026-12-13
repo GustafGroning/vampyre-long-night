@@ -4,7 +4,7 @@
  * Bara `fetch`, inga beroenden, så samma kod körs i Deno (edge function) och Node.
  */
 import type { CampaignLobby, CharacterBacklog, GameState, RoundEvent, Submission } from '@vampyre/engine';
-import type { CampaignRole, CampaignSummary, RoundReview } from './api.js';
+import type { CampaignRole, CampaignRoundInfo, CampaignSummary, RoundReview, RoundSettings } from './api.js';
 import type {
   AuthAdmin,
   CampaignMember,
@@ -282,6 +282,22 @@ export class SupabaseStore implements Store, AuthAdmin {
 
   removeMember(campaignId: string, userId: string): Promise<boolean> {
     return this.rpc('game_remove_member', { _campaign: campaignId, _user: userId });
+  }
+
+  roundSettings(campaignId: string): Promise<RoundSettings | null> {
+    return this.rpc('game_round_settings', { _campaign: campaignId });
+  }
+
+  saveRoundSettings(campaignId: string, s: RoundSettings): Promise<boolean> {
+    return this.rpc('game_round_settings_save', { _campaign: campaignId, _auto_resolve: s.autoResolve, _round_hours: s.roundHours });
+  }
+
+  dueRounds(now: number): Promise<string[]> {
+    return this.rpc('game_due_rounds', { _now_ms: Math.floor(now) });
+  }
+
+  userRounds(userId: string): Promise<Record<string, CampaignRoundInfo>> {
+    return this.rpc('game_user_rounds', { _user: userId });
   }
 
   /** Supabase Auth admin-API. `email_confirm` = inget mejl behövs (P3). */

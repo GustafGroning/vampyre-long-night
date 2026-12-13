@@ -12,7 +12,9 @@
  *
  * Extra endpoints, bara här: POST /dev/login {email, password} → {token, user},
  * POST /dev/signup {email, password} → {token, user} (som självregistrering i Supabase),
+ * POST /dev/password {password} med Authorization: Bearer <token> → byter lösenord (som auth.updateUser),
  * POST /dev/resolve → löser aktuell rond som GM.
+ * `round_tick` körs var 30:e sekund, som pg_cron i Supabase (RT4).
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { DEMO_PLAYERS } from '@vampyre/engine';
@@ -84,6 +86,16 @@ createServer(async (req, res) => {
       if (!id) return send(res, json(400, { error: 'e-postadressen finns redan' }));
       return send(res, json(200, { token: tokenFor(id), user: { id, email: email.trim() } }));
     }
+    if (path === '/dev/password') {
+      const auth = request.headers.get('Authorization') ?? '';
+      const id = await userFromToken(auth.startsWith('Bearer ') ? auth.slice(7) : '');
+      const { password } = (await request.json()) as { password?: string };
+      const user = id ? store.users.get(id) : undefined;
+      if (!user) return send(res, json(401, { error: 'inte inloggad' }));
+      if (!password || password.length < 8) return send(res, json(400, { error: 'lösenordet måste ha minst 8 tecken' }));
+      user.password = password;
+      return send(res, json(200, { ok: true }));
+    }
     if (path === '/dev/resolve') {
       return send(res, json(200, await handle({ op: 'gm_resolve', campaignId }, ctx(gmId))));
     }
@@ -93,5 +105,6 @@ createServer(async (req, res) => {
     return send(res, json(500, { error: (e as Error).message }));
   }
 }).listen(PORT, () => {
+  setInterval(() => void handle({ op: 'round_tick' }, ctx(null)).catch(console.error), 30_000);
   console.log(`Spelservern (lokal) på http://localhost:${PORT}, kampanj ${campaignId}`);
 });

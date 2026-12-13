@@ -71,7 +71,9 @@ describe.skipIf(!PG_URL)('SupabaseStore mot Postgres', () => {
 
       const { campaignId } = await gm({ op: 'gm_create_campaign', name: 'PG-test', demo: true });
       await gm({ op: 'gm_assign', campaignId, email: `PRINCE-${tag}@example.test`, role: 'player', playerId: DEMO_PLAYERS.prince });
-      expect(await prince({ op: 'campaigns' })).toEqual([{ campaignId, name: 'PG-test', role: 'player', playerId: DEMO_PLAYERS.prince, stage: 'game' }]);
+      expect(await prince({ op: 'campaigns' })).toMatchObject([
+        { campaignId, name: 'PG-test', role: 'player', playerId: DEMO_PLAYERS.prince, stage: 'game', round: { round: 1, status: 'open', autoResolve: true } },
+      ]);
 
       const s1 = await prince({ op: 'screen', campaignId });
       expect(s1.round).toBe(1);
@@ -88,7 +90,7 @@ describe.skipIf(!PG_URL)('SupabaseStore mot Postgres', () => {
 
       clock += 1000;
       expect(await gm({ op: 'gm_resolve', campaignId })).toMatchObject({ status: 'resolved', round: 1, nextRound: 2 });
-      expect(await prince({ op: 'status', campaignId })).toEqual({ round: 2, phase: 'submission', windowStatus: 'open' });
+      expect(await prince({ op: 'status', campaignId })).toMatchObject({ round: 2, phase: 'submission', windowStatus: 'open', autoResolve: true });
       const s2 = await prince({ op: 'screen', campaignId });
       expect(s2.submission).toBeNull();
       expect(s2.view.events.length).toBeGreaterThan(0);
@@ -205,6 +207,19 @@ describe.skipIf(!PG_URL)('SupabaseStore mot Postgres', () => {
       expect((await gm({ op: 'gm_society', campaignId })).schedule.map((x) => x.round)).toEqual([4]);
       expect(await gm({ op: 'gm_kick', campaignId, userId: ids.prince })).toEqual({ ok: true });
       expect((await prince({ op: 'campaigns' })).find((c) => c.campaignId === campaignId)).toBeUndefined();
+
+      // Rondens klocka (RT1–RT7) mot riktiga RPC:er: lobbykampanjen löses av round_tick.
+      expect((await prince({ op: 'campaigns' })).find((c) => c.campaignId === lobbyId)?.round).toMatchObject({
+        round: 1,
+        status: 'open',
+        autoResolve: true,
+        submitted: false,
+      });
+      expect(await gm({ op: 'gm_round_settings', campaignId: lobbyId, roundHours: 12 })).toEqual({ autoResolve: true, roundHours: 12 });
+      clock += 73 * 3_600_000;
+      expect((await handle({ op: 'round_tick' }, { ...ctx(ids.admin), userId: null })).resolved).toBeGreaterThanOrEqual(1);
+      const ticked = await prince({ op: 'status', campaignId: lobbyId });
+      expect(ticked).toMatchObject({ round: 2, windowStatus: 'open', autoResolve: true, deadline: clock + 12 * 3_600_000 });
 
       // Spelaren kan inte läsa speltabellerna direkt.
       await db.query('set role authenticated');
