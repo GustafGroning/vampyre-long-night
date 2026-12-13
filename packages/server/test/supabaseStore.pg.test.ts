@@ -136,6 +136,19 @@ describe.skipIf(!PG_URL)('SupabaseStore mot Postgres', () => {
       expect((await prince({ op: 'screen', campaignId: lobbyId })).round).toBe(1);
       await expect(prince({ op: 'lobby_leave', campaignId: lobbyId })).rejects.toThrow(/already started/);
 
+      // Inbjudningslänk, GM-roll och borttagning (P32–P37).
+      const invited = (await prince({ op: 'gm_create_lobby', name: 'PG-invite' })).campaignId;
+      const { token } = await prince({ op: 'gm_invite_reset', campaignId: invited });
+      expect(await prince({ op: 'gm_invite', campaignId: invited })).toEqual({ token });
+      expect(await gm({ op: 'invite_info', token: token! })).toEqual({ campaignId: invited, name: 'PG-invite', member: false, closedReason: null });
+      expect(await gm({ op: 'invite_join', token: token! })).toEqual({ campaignId: invited });
+      await prince({ op: 'gm_set_role', campaignId: invited, userId: ids.admin, role: 'gm' });
+      expect((await gm({ op: 'campaigns' })).find((c) => c.campaignId === invited)).toMatchObject({ role: 'gm', stage: 'lobby' });
+      await prince({ op: 'gm_invite_revoke', campaignId: invited });
+      await expect(gm({ op: 'invite_info', token: token! })).rejects.toThrow(/not valid/);
+      await gm({ op: 'gm_delete_lobby', campaignId: invited });
+      expect((await prince({ op: 'campaigns' })).some((c) => c.campaignId === invited)).toBe(false);
+
       // Chattar (C1–C14) mot riktiga RPC:er.
       const group = await prince({ op: 'chat_create', campaignId, playerIds: [DEMO_PLAYERS.baron] });
       if (!group.ok) throw new Error('chat_create');

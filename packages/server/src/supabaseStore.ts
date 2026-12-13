@@ -284,6 +284,24 @@ export class SupabaseStore implements Store, AuthAdmin {
     return this.rpc('game_remove_member', { _campaign: campaignId, _user: userId });
   }
 
+  // Inbjudningslänkar (20261213120000_campaign_invites.sql)
+
+  inviteToken(campaignId: string): Promise<string | null> {
+    return this.rpc('game_invite_get', { _campaign: campaignId });
+  }
+
+  async setInviteToken(campaignId: string, token: string | null, createdBy: string): Promise<void> {
+    await this.rpc('game_invite_set', { _campaign: campaignId, _token: token, _by: createdBy });
+  }
+
+  inviteCampaign(token: string): Promise<{ campaignId: string; name: string } | null> {
+    return this.rpc('game_invite_lookup', { _token: token });
+  }
+
+  deleteLobby(campaignId: string): Promise<boolean> {
+    return this.rpc('game_delete_lobby', { _campaign: campaignId });
+  }
+
   /** Supabase Auth admin-API. `email_confirm` = inget mejl behövs (P3). */
   async createUser(email: string, password: string, displayName?: string): Promise<string> {
     const res = await this.fetch(`${this.cfg.url}/auth/v1/admin/users`, {

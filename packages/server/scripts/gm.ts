@@ -10,14 +10,14 @@
  * Kommandon:
  *   campaigns                                  dina kampanjer
  *   create-user <email> <lösenord> [namn]      skapa konto (plattformsadmin)
- *   create-demo <namn> [deadlineHours]         skapa demokampanjen (plattformsadmin)
+ *   create-demo <namn> [deadlineHours]         skapa demokampanjen (du blir GM)
  *   assign <campaignId> <email> <playerId|gm>  koppla en användare till en spelare
  *   status <campaignId>                        vem har lämnat in och låst
  *   resolve <campaignId> [deadlineHours]       lös ronden och öppna nästa
  *   events <campaignId> [rond]                 hela logen för en löst rond
  *
  * Kampanj med lobby (spelarna väljer själva vampyr, P21–P26):
- *   create-lobby <namn> [maxPlayers]                      ny kampanj i lobbyläge (plattformsadmin)
+ *   create-lobby <namn> [maxPlayers]                      ny kampanj i lobbyläge (du blir GM)
  *   assign-title <campaignId> <email> <titel|none> [förklädnad]
  *                                              ge en spelare en titel: inner_circle, prince, baron,
  *                                              archbishop (+ prince|baron). none tar bort titeln.

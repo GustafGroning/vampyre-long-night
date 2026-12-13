@@ -174,11 +174,13 @@ Plan i `docs/ui/artifacts-tab-plan.md`, beslut S24 och V20–V21.
 - [x] **Lobbyn i GM-gränssnittet:** byggt 2026-12-06 (P27–P29, `docs/backend/campaign-setup-plan.md`): titlar, karta, startstäder, artefakter och start i webben.
 - [ ] **Spara GM:s kartor för återanvändning:** en egen karta finns bara i kampanjens uppsättning. Kopiera från en annan kampanj eller ett kartbibliotek per GM om det behövs.
 - [ ] **Kartredigeraren har ingen ångra-knapp** och sparar inte automatiskt; "Save setup" sparar allt. Byte av baskarta frågar först.
-- [ ] **GM kan inte ta bort en spelare utan titel ur lobbyn** i uppsättningen (bara ta bort titeln). Tråden "GM Vy" bygger `gm_kick`, som kan kopplas in här.
+- [x] **GM kan inte ta bort en spelare utan titel ur lobbyn:** "Remove" (`gm_kick`) i uppsättningen, 2026-12-13 (P34).
 - [ ] **Startsidan märker inte när kampanjen startar:** spelaren i lobbyn får ladda om sidan (texten säger det). Polla `campaigns` eller `lobby` om det blir ett problem.
 - [ ] **Byte av vampyr flyttar spelaren sist i lobbyn** (`lobby_choose` = lämna + gå med), och ordningen bestämmer player-id vid start. Ingen spelpåverkan som vi vet, men om player-id-ordning får betydelse: behåll platsen vid byte.
 - [ ] **Lösenordsåterställning och e-post** kräver egen SMTP i Supabase (P20). Tills dess: admin byter lösenord i dashboarden.
-- [ ] **Självregistrering är öppen för alla som hittar sidan** (P20). Inför skarp drift: stäng "Allow new users to sign up" eller lägg till inbjudningskod/CAPTCHA.
+- [ ] **Självregistrering är öppen för alla som hittar sidan** (P20), och alla kan skapa kampanjer (P32, tak 10 i lobbyläge). Inför skarp drift: CAPTCHA i Supabase Auth om skräpkonton blir ett problem.
+- [ ] **Spelaren kan inte lämna en kampanj själv** (bara GM tar bort). Och en GM i en startad kampanj kan bara lägga till GM:er bland befintliga medlemmar (`gm_set_role`), inte i GM-vyn i webben. — hittad under: inbjudningslänkar (P34–P36)
+- [ ] **Inbjudningslänken gäller tills GM byter eller stänger av den** (ingen utgångstid). Lägg till utgångstid om länkar sprids. — hittad under: inbjudningslänkar (P35)
 - [x] **GM utan spelare har ingen vy i webben** (P18): "Open GM view" (G1).
 
 ## Chattar (in-game chat, 2026-12-02)

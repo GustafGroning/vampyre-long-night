@@ -24,7 +24,7 @@ bash supabase/tests/run.sh                 # kräver Postgres 16-binärer (initd
 
 1. Migrationerna i ordning: `supabase db push`, Supabase-connectorn (`apply_migration`) eller SQL Editor.
 2. Funktionen: `npm run build:function -w @vampyre/server`, sedan `supabase functions deploy game` (läser `config.toml`). `verify_jwt` ska vara på.
-3. Första admin: skapa användaren i dashboarden (Authentication → Users → Add user, med "Auto Confirm") och kör
+3. Plattformsadmin behövs bara för GM-skriptets `create-user` (P33); kampanjer skapas av vem som helst i webben (P32). Admin: skapa användaren i dashboarden (Authentication → Users → Add user, med "Auto Confirm") och kör
    `insert into public.user_roles (user_id, role) select id, 'platform_admin' from auth.users where email = '<din e-post>';`
 4. Resten med GM-skriptet (`packages/server/scripts/gm.ts`): `create-user`, `create-demo`, `assign`, `status`, `resolve`. En kampanj där spelarna väljer egna vampyrer: `create-lobby`, `assign-title` per spelare, `lobby`, `start` (P21–P26).
 5. Självregistrering (P20): Authentication → Sign In / Providers → Email: "Allow new users to sign up" på och "Confirm email" av.
