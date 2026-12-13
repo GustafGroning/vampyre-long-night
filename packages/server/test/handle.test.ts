@@ -637,6 +637,20 @@ describe('lobbyn: välja vampyr till en kampanj (P21–P26)', () => {
       expect(view.map.cities.find((c) => c.id === 'york')?.faction).toBe('sabbat');
     });
 
+    it('gm_map_sources: kartorna i GM:s andra kampanjer med sparad uppsättning (P31)', async () => {
+      const { gm, prince, campaignId } = await lobbyCampaign();
+      expect(await gm({ op: 'gm_map_sources', campaignId })).toEqual({ maps: [] });
+      const other = await gm({ op: 'gm_create_lobby', name: 'Autumn game' });
+      await gm({ op: 'gm_create_lobby', name: 'No setup yet' });
+      await gm({ op: 'gm_setup_save', campaignId: other.campaignId, setup: { map: customMap, placements: {}, artifacts: {} } });
+      // Kampanjens egen karta räknas inte.
+      await gm({ op: 'gm_setup_save', campaignId, setup: { map: { ...customMap, name: 'Own' }, placements: {}, artifacts: {} } });
+      const r = await gm({ op: 'gm_map_sources', campaignId });
+      expect(r.maps.map((m) => [m.campaignId, m.campaignName, m.map.name])).toEqual([[other.campaignId, 'Autumn game', 'Three cities']]);
+      // Spelare får inte se GM:s kartor.
+      await rejects(prince({ op: 'gm_map_sources', campaignId }), 403);
+    });
+
     it('formen kontrolleras; bara GM sparar', async () => {
       const { gm, prince, campaignId } = await lobbyCampaign();
       await rejects(gm({ op: 'gm_setup_save', campaignId, setup: { map: { ...customMap, cities: 'x' } } as never }), 400);

@@ -7,6 +7,7 @@
  */
 import type {
   CampaignSetupConfig,
+  MapTemplate,
   DebateEffectSpec,
   GmAdjustment,
   GmCitySummary,
@@ -128,6 +129,17 @@ export interface GmLobbyRow {
   role: CampaignRole;
   assignment: TitleAssignment | null;
   choice: LobbyChoice | null;
+}
+
+/** En karta GM kan börja från: uppsättningen i en annan kampanj där hen är GM (P31). */
+export interface GmMapSource {
+  campaignId: string;
+  campaignName: string;
+  map: MapTemplate;
+}
+
+export interface GmMapSourcesResponse {
+  maps: GmMapSource[];
 }
 
 export interface GmLobbyResponse {
@@ -383,6 +395,8 @@ export type ApiRequest =
   | { op: 'gm_lobby'; campaignId: string }
   /** Sparar GM:s uppsättning (karta, startstäder, artefakter) i lobbyn (P27). */
   | { op: 'gm_setup_save'; campaignId: string; setup: CampaignSetupConfig }
+  /** Kartorna i GM:s andra kampanjer med sparad uppsättning, att återanvända (P31). */
+  | { op: 'gm_map_sources'; campaignId: string }
   /** Medlem utan titel, så att titeln kan slumpas (P28). */
   | { op: 'gm_add_player'; campaignId: string; email: string; displayName?: string }
   /** Slumpar titlar mellan alla spelare i kampanjen (P28). Antalen måste summera till antalet spelare. */
@@ -454,6 +468,7 @@ export interface ApiResponses {
   gm_assign_title: { ok: true };
   gm_lobby: GmLobbyResponse;
   gm_setup_save: GmLobbyResponse;
+  gm_map_sources: GmMapSourcesResponse;
   gm_add_player: GmLobbyResponse;
   gm_randomize_titles: GmLobbyResponse;
   gm_start_campaign: { campaignId: string; players: { playerId: string; name: string; email: string | null }[] };

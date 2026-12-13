@@ -68,6 +68,7 @@ import type {
   CampaignRole,
   CharacterSaveResponse,
   GmLobbyResponse,
+  GmMapSource,
   LobbyResponse,
   SavedSubmission,
 } from './api.js';
@@ -770,6 +771,19 @@ const handlers: { [K in ApiRequest['op']]: Handler<K> } = {
     const setup = parseSetup(req.setup);
     await changeLobby(ctx, campaignId, (lobby) => ({ ...lobby, setup }));
     return gmLobby(ctx, campaignId);
+  },
+
+  async gm_map_sources(req, ctx) {
+    const campaignId = str(req.campaignId, 'campaignId');
+    await requireGm(ctx, campaignId);
+    // Bara kampanjer där användaren är GM, och bara kartan (inga placeringar eller artefakter).
+    const others = (await ctx.store.userCampaigns(requireUser(ctx))).filter((c) => c.role === 'gm' && c.campaignId !== campaignId);
+    const maps: GmMapSource[] = [];
+    for (const c of others) {
+      const map = (await ctx.store.getLobby(c.campaignId))?.lobby.setup?.map;
+      if (map) maps.push({ campaignId: c.campaignId, campaignName: c.name, map });
+    }
+    return { maps };
   },
 
   async gm_add_player(req, ctx) {

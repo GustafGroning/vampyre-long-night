@@ -172,8 +172,9 @@ Plan i `docs/ui/artifacts-tab-plan.md`, beslut S24 och V20–V21.
 - [ ] **Latent fel i `ActionComposer`:** text-steget anropar `onDone` två gånger (rad ~98). Ingen action har text-parametrar just nu (Chimerstry är borttagen), så det går inte att återskapa i gränssnittet. Kontrollera när en text-action kommer tillbaka.
 - [x] **Gå med i en kampanj med en vampyr från kontot** (lobbyn, K12): byggt 2026-12-02, P21–P26 (`docs/backend/campaign-lobby-plan.md`).
 - [x] **Lobbyn i GM-gränssnittet:** byggt 2026-12-06 (P27–P29, `docs/backend/campaign-setup-plan.md`): titlar, karta, startstäder, artefakter och start i webben.
-- [ ] **Spara GM:s kartor för återanvändning:** en egen karta finns bara i kampanjens uppsättning. Kopiera från en annan kampanj eller ett kartbibliotek per GM om det behövs.
-- [ ] **Kartredigeraren har ingen ångra-knapp** och sparar inte automatiskt; "Save setup" sparar allt. Byte av baskarta frågar först.
+- [x] **Spara GM:s kartor för återanvändning:** byggt 2026-12-13 (P31): karta från en annan kampanj där man är GM, och ladda ner/ladda in kartfil.
+- [ ] **Kartbibliotek i databasen** (namngivna mallar per GM, delade mallar): inte byggt, kräver en migration. P31 täcker det med tidigare kampanjer och kartfiler; bygg om GM:erna saknar det.
+- [x] **Kartredigeraren har ingen ångra-knapp:** byggt 2026-12-13 (P30), Undo/Redo för hela utkastet. Sparar fortfarande inte automatiskt; "Save setup" sparar allt.
 - [ ] **GM kan inte ta bort en spelare utan titel ur lobbyn** i uppsättningen (bara ta bort titeln). Tråden "GM Vy" bygger `gm_kick`, som kan kopplas in här.
 - [ ] **Startsidan märker inte när kampanjen startar:** spelaren i lobbyn får ladda om sidan (texten säger det). Polla `campaigns` eller `lobby` om det blir ett problem.
 - [ ] **Byte av vampyr flyttar spelaren sist i lobbyn** (`lobby_choose` = lämna + gå med), och ordningen bestämmer player-id vid start. Ingen spelpåverkan som vi vet, men om player-id-ordning får betydelse: behåll platsen vid byte.

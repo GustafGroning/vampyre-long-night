@@ -193,3 +193,119 @@ export function freshSeed(): string {
   crypto.getRandomValues(bytes);
   return Array.from(bytes, (n) => n.toString(16)).join('');
 }
+
+// ---------------------------------------------------------------------------
+// Ångra/gör om (P30)
+
+/** Utkastets historik. `merge` = nyckeln för den senaste ändringen; samma nyckel i följd blir ett steg. */
+export interface History<T> {
+  past: T[];
+  present: T;
+  future: T[];
+  merge: string | null;
+}
+
+export const HISTORY_LIMIT = 100;
+
+export function startHistory<T>(present: T): History<T> {
+  return { past: [], present, future: [], merge: null };
+}
+
+/**
+ * Ny version av utkastet. Med samma `merge` som förra ändringen (ett pågående drag,
+ * skrivning i samma fält) ersätts nuvarande version i stället för att ett nytt steg läggs till.
+ */
+export function record<T>(h: History<T>, next: T, merge?: string): History<T> {
+  if (next === h.present) return h;
+  if (merge && merge === h.merge) return { ...h, present: next, future: [] };
+  const past = [...h.past, h.present].slice(-HISTORY_LIMIT);
+  return { past, present: next, future: [], merge: merge ?? null };
+}
+
+export function undo<T>(h: History<T>): History<T> {
+  if (h.past.length === 0) return h;
+  return { past: h.past.slice(0, -1), present: h.past[h.past.length - 1]!, future: [h.present, ...h.future], merge: null };
+}
+
+export function redo<T>(h: History<T>): History<T> {
+  if (h.future.length === 0) return h;
+  return { past: [...h.past, h.present], present: h.future[0]!, future: h.future.slice(1), merge: null };
+}
+
+// ---------------------------------------------------------------------------
+// Kartor från andra kampanjer och kartfiler (P31)
+
+/** Ny karta i utkastet: startstäderna gäller den gamla kartan och rensas; artefakterna ligger kvar. */
+export function replaceMap(setup: CampaignSetupConfig, map: MapTemplate): CampaignSetupConfig {
+  return { ...setup, map, placements: {} };
+}
+
+/** Kartfilen som GM laddar ner: bara kartan, inga spelare. */
+export function mapFileContent(map: MapTemplate): string {
+  return JSON.stringify({ format: MAP_FILE_FORMAT, map }, null, 2);
+}
+
+export function mapFileName(map: MapTemplate): string {
+  const base = cityKeyFromName(map.name || 'map', []) || 'map';
+  return `${base}.map.json`;
+}
+
+export const MAP_FILE_FORMAT = 'vampyre-map-1';
+
+/** Samma tak som servern (P27); servern kontrollerar igen när uppsättningen sparas. */
+const FILE_MAX_CITIES = 100;
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isStr = (v: unknown): v is string => typeof v === 'string';
+
+/**
+ * Läser en kartfil (formatet ovan, eller en bar `MapTemplate`). Kontrollerar formen
+ * så långt att redigeraren kan visa kartan; ett fel ges som text för GM.
+ */
+export function parseMapFile(text: string): { ok: true; map: MapTemplate } | { ok: false; error: string } {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return { ok: false, error: 'The file is not a map file (not JSON).' };
+  }
+  const m = isObj(raw) && isObj(raw.map) ? raw.map : raw;
+  if (!isObj(m) || !Array.isArray(m.cities) || !Array.isArray(m.adjacencies)) {
+    return { ok: false, error: 'The file is not a map file (no cities or connections).' };
+  }
+  if (m.cities.length > FILE_MAX_CITIES) return { ok: false, error: `The map has more than ${FILE_MAX_CITIES} cities.` };
+  const seaRegions = Array.isArray(m.seaRegions) ? m.seaRegions : [];
+  if (!seaRegions.every((r) => isObj(r) && isStr(r.key) && isStr(r.name))) return { ok: false, error: 'A sea region is broken.' };
+  const keys = new Set<string>();
+  for (const [i, c] of m.cities.entries()) {
+    const ok =
+      isObj(c) &&
+      isStr(c.key) &&
+      c.key !== '' &&
+      isStr(c.name) &&
+      Array.isArray(c.seaRegions) &&
+      c.seaRegions.every(isStr) &&
+      isNum(c.stability) &&
+      isNum(c.masquerade) &&
+      isNum(c.intercept) &&
+      isNum(c.bloodFlow) &&
+      (c.position === undefined || (isObj(c.position) && isNum(c.position.x) && isNum(c.position.y)));
+    if (!ok) return { ok: false, error: `City number ${i + 1} is broken.` };
+    if (keys.has(c.key as string)) return { ok: false, error: `Two cities have the key ${c.key as string}.` };
+    keys.add(c.key as string);
+  }
+  for (const p of m.adjacencies) {
+    if (!Array.isArray(p) || p.length !== 2 || !p.every((k) => isStr(k) && keys.has(k))) {
+      return { ok: false, error: 'A connection names a city that is not on the map.' };
+    }
+  }
+  const map = {
+    ...m,
+    key: isStr(m.key) && m.key ? m.key : 'custom',
+    name: isStr(m.name) ? m.name : 'Custom map',
+    provisional: m.provisional === true,
+    seaRegions,
+  } as unknown as MapTemplate;
+  return { ok: true, map: map.cities.some((c) => !c.position) ? fitMap(map) : map };
+}
