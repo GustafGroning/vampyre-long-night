@@ -125,6 +125,16 @@ export interface Store {
   saveState(campaignId: string, expectedVersion: number, state: GameState): Promise<boolean>;
   /** Tar bort en medlem som inte är GM (G11). false = fanns inte, eller är GM. */
   removeMember(campaignId: string, userId: string): Promise<boolean>;
+
+  // Inbjudningslänkar (supabase/migrations/20261213120000_campaign_invites.sql, P35)
+  /** Kampanjens giltiga token, eller null. */
+  inviteToken(campaignId: string): Promise<string | null>;
+  /** Ny token (ersätter den gamla), eller null = återkalla. */
+  setInviteToken(campaignId: string, token: string | null, createdBy: string): Promise<void>;
+  /** Kampanjen bakom en token, eller null om den inte gäller. */
+  inviteCampaign(token: string): Promise<{ campaignId: string; name: string } | null>;
+  /** Tar bort en kampanj som inte startat, med lobby, medlemmar och länk (P37). false = startad eller finns inte. */
+  deleteLobby(campaignId: string): Promise<boolean>;
 }
 
 export interface StoredChatChannel {

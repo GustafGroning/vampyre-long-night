@@ -74,6 +74,7 @@ import type {
 } from './api.js';
 import type { AuthAdmin, LoadedGame, Membership, Store, StoredLobby } from './store.js';
 import { gmHandlers } from './gm.js';
+import { campaignHandlers, requireCampaignQuota } from './campaigns.js';
 
 import { ApiError } from './errors.js';
 import { chatHandlers, syncCombatChats } from './chat.js';
@@ -372,7 +373,7 @@ export const CAMPAIGN_MAPS: Readonly<Record<CampaignMapKey, MapTemplate>> = {
 const issuesText = (issues: readonly CreationIssue[]): string =>
   issues.map((i) => i.message.charAt(0).toUpperCase() + i.message.slice(1)).join('. ');
 
-async function requireLobby(ctx: ServerContext, campaignId: string): Promise<StoredLobby> {
+export async function requireLobby(ctx: ServerContext, campaignId: string): Promise<StoredLobby> {
   const l = await ctx.store.getLobby(campaignId);
   if (!l) throw notFound('The campaign has no lobby');
   return l;
@@ -463,7 +464,7 @@ function parseSetup(v: unknown): CampaignSetupConfig {
 }
 
 /** GM:s lobby med uppsättningen och vad som hindrar start (P27, P29). */
-async function gmLobby(ctx: ServerContext, campaignId: string): Promise<GmLobbyResponse> {
+export async function gmLobby(ctx: ServerContext, campaignId: string): Promise<GmLobbyResponse> {
   const stored = await requireLobby(ctx, campaignId);
   const members = await ctx.store.members(campaignId);
   const setup = stored.lobby.setup ?? null;
@@ -528,6 +529,7 @@ export type Handler<K extends ApiRequest['op']> = (
 const handlers: { [K in ApiRequest['op']]: Handler<K> } = {
   ...chatHandlers,
   ...gmHandlers,
+  ...campaignHandlers,
   async campaigns(_req, ctx) {
     return ctx.store.userCampaigns(requireUser(ctx));
   },
@@ -649,7 +651,9 @@ const handlers: { [K in ApiRequest['op']]: Handler<K> } = {
   },
 
   async gm_create_campaign(req, ctx) {
-    const user = await requireAdmin(ctx);
+    // Alla inloggade får skapa kampanjer och blir GM i dem (P32).
+    const user = requireUser(ctx);
+    await requireCampaignQuota(ctx, user);
     const name = str(req.name, 'name').trim();
     const base = req.demo ? DEMO_INPUT : req.input;
     if (!base) throw bad('Provide demo: true or input');
@@ -719,9 +723,12 @@ const handlers: { [K in ApiRequest['op']]: Handler<K> } = {
   },
 
   async gm_create_lobby(req, ctx) {
-    const user = await requireAdmin(ctx);
+    // Alla inloggade får skapa kampanjer och blir GM i dem (P32).
+    const user = requireUser(ctx);
     const name = str(req.name, 'name').trim();
     if (!name) throw bad('The campaign needs a name');
+    if (name.length > 80) throw bad('The name can have at most 80 characters');
+    await requireCampaignQuota(ctx, user);
     const maxPlayers = req.maxPlayers === undefined ? undefined : int(req.maxPlayers, 'maxPlayers', 1);
     if (maxPlayers !== undefined && maxPlayers > 20) throw bad('At most 20 players');
     const campaignId = ctx.newId();

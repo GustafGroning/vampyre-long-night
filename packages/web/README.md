@@ -27,7 +27,8 @@ npm run typecheck -w @vampyre/web
 | `src/server/` | Spelläget: API-klient, inloggning (`auth.ts`), serverporten och `useRoundWatcher` (ny rond). |
 | `src/Root.tsx` | Inloggning → startsida (kampanjer och "My vampires") → huvudskärmen från servern. |
 | `src/characters/` | "My vampires" (`CharacterList`, `CharacterBuilder`, P18–P19) och lobbyn där spelaren väljer vampyr till en kampanj (`CampaignLobby`, P21–P26). Lobbyn visar vampyrer med annan titel och kan bygga en ny med GM:s titel baserad på en av dem (K21 i characters.md). |
-| `src/gm-setup/` | GM:s uppsättning av en kampanj i lobbyn (P27–P31): spelare och titlar, kartredigeraren (`MapEditor.tsx`), startstäder, artefakter och start. Ändringarna i utkastet är rena funktioner i `setupModel.ts`, liksom Undo/Redo-historiken (P30) och kartfilerna (P31). |
+| `src/home/CampaignEntry.tsx` | Startsidans "New campaign" (alla kan skapa, P32) och "Join" via inbjudningslänk (P36). Länken sparas av `src/server/invite.ts`. |
+| `src/gm-setup/` | GM:s uppsättning av en kampanj i lobbyn (P27–P37): spelare och titlar (Make GM, Remove), inbjudningslänk, GM:er och borttagning (`InviteSection.tsx`, P34–P37), kartredigeraren (`MapEditor.tsx`), startstäder, artefakter och start. Ändringarna i utkastet är rena funktioner i `setupModel.ts`, liksom Undo/Redo-historiken (P30) och kartfilerna (P31). |
 | `src/gm/` | GM-vyn för startade kampanjer (`GmScreen`): granskning av ronden med strykning och rättelser, historik, spelare och städer (sparka), Vampiric Society-schemat och strider (G1–G12). Läser bara serverns GM-svar. |
 | `src/screen/mapModel.ts` | Skalar `PlayerView.map` (bara garanterad information) till kartans rityta. |
 | `src/screen/artifactsModel.ts` | Artifacts-fliken: regelbokens artefakter ur `Content` och kända bärare ur `PlayerView.knownArtifacts` (V20). |

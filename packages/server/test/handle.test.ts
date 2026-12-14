@@ -64,9 +64,9 @@ describe('kampanj och medlemmar', () => {
     expect(await as(users.prince)({ op: 'status', campaignId })).toEqual({ round: 1, phase: 'submission', windowStatus: 'open' });
   });
 
-  it('bara plattformsadmin skapar kampanjer, bara GM kopplar spelare', async () => {
+  it('alla inloggade skapar kampanjer (P32), bara GM kopplar spelare', async () => {
     const { as, users, campaignId } = await demoCampaign();
-    await rejects(as(users.prince)({ op: 'gm_create_campaign', name: 'x', demo: true }), 403);
+    await rejects(as(null)({ op: 'gm_create_campaign', name: 'x', demo: true }), 401);
     await rejects(
       as(users.prince)({ op: 'gm_assign', campaignId, email: 'stranger@example.test', role: 'gm' }),
       403,
@@ -516,9 +516,9 @@ describe('lobbyn: välja vampyr till en kampanj (P21–P26)', () => {
     expect(all.maps.find((m) => m.key === 'british_isles')?.cities.length).toBeGreaterThan(5);
   });
 
-  it('bara admin skapar lobbyn, bara GM ger titlar, ser lobbyn och startar; främlingar ser ingenting', async () => {
+  it('bara GM ger titlar, ser lobbyn och startar; främlingar ser ingenting', async () => {
     const { prince, campaignId, as, users } = await lobbyCampaign();
-    await rejects(prince({ op: 'gm_create_lobby', name: 'x' }), 403);
+    await rejects(as(null)({ op: 'gm_create_lobby', name: 'x' }), 401);
     await rejects(prince({ op: 'gm_assign_title', campaignId, email: 'stranger@example.test', title: 'prince' }), 403);
     await rejects(prince({ op: 'gm_lobby', campaignId }), 403);
     await rejects(prince({ op: 'gm_start_campaign', campaignId, placements: {} }), 403);

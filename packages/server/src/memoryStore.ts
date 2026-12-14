@@ -415,4 +415,42 @@ export class MemoryStore implements Store, AuthAdmin {
     c.members.delete(userId);
     return true;
   }
+
+  // -------------------------------------------------------------------------
+  // Inbjudningslänkar: samma semantik som game_invite_* i 20261213120000_campaign_invites.sql.
+
+  /** Kampanj → token. */
+  readonly invites = new Map<string, string>();
+
+  async inviteToken(campaignId: string): Promise<string | null> {
+    return this.invites.get(campaignId) ?? null;
+  }
+
+  async setInviteToken(campaignId: string, token: string | null): Promise<void> {
+    if (!this.campaign(campaignId)) throw new Error('unknown campaign');
+    if (token === null) {
+      this.invites.delete(campaignId);
+      return;
+    }
+    if (token.length < 32) throw new Error('token too short');
+    for (const [cid, t] of this.invites) if (t === token && cid !== campaignId) throw new Error('duplicate token');
+    this.invites.set(campaignId, token);
+  }
+
+  async inviteCampaign(token: string): Promise<{ campaignId: string; name: string } | null> {
+    for (const [cid, t] of this.invites) {
+      if (t !== token) continue;
+      const c = this.campaign(cid);
+      return c ? { campaignId: c.id, name: c.name } : null;
+    }
+    return null;
+  }
+
+  async deleteLobby(campaignId: string): Promise<boolean> {
+    const c = this.campaign(campaignId);
+    if (!c || c.state || !c.lobby || c.lobby.started) return false;
+    this.campaigns.delete(campaignId);
+    this.invites.delete(campaignId);
+    return true;
+  }
 }

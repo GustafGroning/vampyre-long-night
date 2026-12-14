@@ -28,6 +28,7 @@ import {
 import type { GmLobbyResponse, GmLobbyRow, GmMapSource } from '@vampyre/server/api';
 import type { ApiClient } from '../server/apiClient';
 import { titleLabel } from '../characters/CampaignLobby';
+import { InviteSection } from './InviteSection';
 import { MapEditor } from './MapEditor';
 import {
   BASE_MAPS,
@@ -212,6 +213,7 @@ export function GmCampaignSetup({
       {notice && <p role="status">{notice}</p>}
 
       <PlayersSection api={api} campaignId={campaignId} lobby={lobby} busy={busy} run={run} />
+      <InviteSection api={api} campaignId={campaignId} name={name} lobby={lobby} busy={busy} run={run} onDeleted={onClose} />
 
       <section aria-label="Map">
         <h3>Map</h3>
@@ -396,6 +398,7 @@ function PlayersSection({
             <th>Player</th>
             <th>Title</th>
             <th>Vampire</th>
+            <th />
           </tr>
         </thead>
         <tbody>
@@ -418,6 +421,36 @@ function PlayersSection({
                 </select>
               </td>
               <td>{r.choice ? `${r.choice.build.name}, ${content.clans[r.choice.build.clan].name}` : 'not chosen yet'}</td>
+              <td>
+                {r.role === 'gm' ? (
+                  'GM'
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      aria-label={`Make ${who(r)} a GM`}
+                      onClick={() => void run(async () => {
+                        await api.call({ op: 'gm_set_role', campaignId, userId: r.userId, role: 'gm' });
+                        return api.call({ op: 'gm_lobby', campaignId });
+                      })}
+                    >
+                      Make GM
+                    </button>{' '}
+                    <button
+                      type="button"
+                      disabled={busy}
+                      aria-label={`Remove ${who(r)} from the campaign`}
+                      onClick={() => void run(async () => {
+                        await api.call({ op: 'gm_kick', campaignId, userId: r.userId });
+                        return api.call({ op: 'gm_lobby', campaignId });
+                      })}
+                    >
+                      Remove
+                    </button>
+                  </>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>

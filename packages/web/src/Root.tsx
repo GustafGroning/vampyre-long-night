@@ -12,6 +12,8 @@ import { CampaignLobby } from './characters/CampaignLobby';
 import { GmCampaignSetup } from './gm-setup/GmCampaignSetup';
 import { CharacterList } from './characters/CharacterList';
 import { GmScreen } from './gm/GmScreen';
+import { JoinInvite, NewCampaignForm } from './home/CampaignEntry';
+import { pendingInvite } from './server/invite';
 import { ApiClientError, type ApiClient } from './server/apiClient';
 import type { AuthClient, AuthUser } from './server/auth';
 import { loadServerScreen, type LoadedScreen } from './server/serverPort';
@@ -116,6 +118,7 @@ export function LoginForm({ auth }: { auth: AuthClient }) {
       }}
     >
       <h1>Vampyre: The Long Night</h1>
+      {pendingInvite() && <p role="status">You have been invited to a campaign. Sign in or create an account to join it.</p>}
       {signup && <p role="note">{NO_EMAIL_NOTICE}</p>}
       <label>
         Email
@@ -185,25 +188,33 @@ function AccountBar({
   );
 }
 
-/** Startsidan: kampanjer man hör till (bara admin skapar kampanjer) och kontots vampyrer. */
+/**
+ * Startsidan: kampanjer man hör till och kontots vampyrer. Alla kan skapa en
+ * kampanj (P32) och gå med via en inbjudningslänk (P36).
+ */
 function HomeScreen({
   api,
   campaigns,
   error,
   onOpen,
   onOpenGmChats,
+  onCampaignsChanged,
 }: {
   api: ApiClient;
   campaigns: CampaignSummary[] | null;
   error: string | null;
   onOpen: (o: Opened) => void;
   onOpenGmChats: (id: string) => void;
+  /** Kampanjlistan har ändrats (ny, borttagen, gått med). */
+  onCampaignsChanged: () => void;
 }) {
   // Räknas upp när vampyrerna ändras, så att lobbyerna och listan laddar om varandra.
   const [refreshKey, setRefreshKey] = useState(0);
   const changed = () => setRefreshKey((n) => n + 1);
   // GM:s uppsättning av en kampanj i lobbyläge (P27).
   const [setupFor, setSetupFor] = useState<CampaignSummary | null>(null);
+  // Inbjudningslänk som väntar (sparad före inloggningen).
+  const [invite, setInvite] = useState<string | null>(() => pendingInvite());
   if (setupFor) {
     return (
       <GmCampaignSetup
@@ -213,18 +224,29 @@ function HomeScreen({
         onClose={() => {
           setSetupFor(null);
           changed();
+          onCampaignsChanged();
         }}
       />
     );
   }
   return (
     <main className="home">
+      {invite && (
+        <JoinInvite
+          api={api}
+          token={invite}
+          onDone={(joined) => {
+            setInvite(null);
+            if (joined) onCampaignsChanged();
+          }}
+        />
+      )}
       <section aria-label="My campaigns">
         <h2>My campaigns</h2>
         {error && <p role="alert">{error}</p>}
         {!campaigns && !error && <p>Loading…</p>}
         {campaigns && campaigns.length === 0 && (
-          <p>You are not in any campaign yet. Campaigns are created by the admin, who adds you.</p>
+          <p>You are not in any campaign yet. Create one, or ask a GM for an invite link.</p>
         )}
         {campaigns && campaigns.length > 0 && (
           <ul className="campaign-list">
@@ -269,6 +291,13 @@ function HomeScreen({
             ))}
           </ul>
         )}
+        <NewCampaignForm
+          api={api}
+          onCreated={(c) => {
+            onCampaignsChanged();
+            setSetupFor(c);
+          }}
+        />
       </section>
       <CharacterList api={api} refreshKey={refreshKey} onChange={changed} />
     </main>
@@ -359,6 +388,17 @@ export function Root({ auth, api }: { auth: AuthClient; api: ApiClient }) {
       });
   }, [api, auth, user]);
 
+  // Laddar om kampanjlistan utan att stänga något (ny kampanj, gått med via länk).
+  const refreshCampaigns = () => {
+    api
+      .call({ op: 'campaigns' })
+      .then((list) => {
+        setCampaigns(list);
+        setError(null);
+      })
+      .catch((e: unknown) => setError(message(e)));
+  };
+
   const open = (o: Opened | null) => {
     rememberOpen(o);
     setOpened(o);
@@ -396,7 +436,14 @@ export function Root({ auth, api }: { auth: AuthClient; api: ApiClient }) {
     return (
       <>
         {bar}
-        <HomeScreen api={api} campaigns={campaigns} error={error} onOpen={open} onOpenGmChats={setGmChats} />
+        <HomeScreen
+          api={api}
+          campaigns={campaigns}
+          error={error}
+          onOpen={open}
+          onOpenGmChats={setGmChats}
+          onCampaignsChanged={refreshCampaigns}
+        />
       </>
     );
   }

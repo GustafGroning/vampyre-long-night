@@ -49,7 +49,7 @@ export function createSupabaseAuth(url: string, anonKey: string): AuthClient {
       if (error) return { error: `Could not create the account: ${error.message}` };
       // Utan session kräver Supabase e-postbekräftelse, som inte fungerar utan SMTP.
       if (!data.session) {
-        return { error: 'The account was created but requires email confirmation, which is not enabled. Tell the admin.' };
+        return { error: 'The account was created but requires email confirmation, which is not enabled. Tell the person who runs the site.' };
       }
       return { error: null };
     },
