@@ -121,7 +121,7 @@ export function CampaignLobby({
     <div className="campaign-lobby" aria-label={`Lobby for ${campaign.name}`}>
       <p>
         {lobby?.started
-          ? 'The campaign has started. Reload the page to open it.'
+          ? 'The campaign has started. It can be opened here within half a minute.'
           : 'The campaign has not started yet.'}
       </p>
       {error && <p role="alert">{error}</p>}

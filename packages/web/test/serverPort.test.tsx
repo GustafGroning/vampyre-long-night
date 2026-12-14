@@ -133,8 +133,9 @@ describe('serverporten', () => {
   });
 
   it('isNewRound: bara rond och fas räknas', () => {
-    const s = { round: 1, phase: 'submission', windowStatus: 'open' as const };
+    const s = { round: 1, phase: 'submission', windowStatus: 'open' as const, deadline: 1, autoResolve: true };
     expect(isNewRound(s, { ...s, windowStatus: 'closed' })).toBe(false);
+    expect(isNewRound(s, { ...s, deadline: 2 })).toBe(false);
     expect(isNewRound(s, { ...s, round: 2 })).toBe(true);
     expect(isNewRound(s, { ...s, phase: 'finished' })).toBe(true);
   });

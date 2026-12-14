@@ -37,6 +37,38 @@ export interface CampaignSummary {
   playerId: string | null;
   /** `lobby`: kampanjen har inte startat, spelarna väljer vampyr (P22). */
   stage: CampaignStage;
+  /** Aktuell rond för en startad kampanj (S-f, S-g). Saknas i lobbyn. */
+  round?: CampaignRoundInfo;
+}
+
+/** Startsidans rad om rondens läge (RT6). Bara användarens egen lista. */
+export interface CampaignRoundInfo {
+  round: number;
+  maxRounds: number;
+  phase: string;
+  status: RoundStatus;
+  /** Epoch ms. */
+  deadline: number;
+  /** Ronden löses automatiskt vid deadline (RT2). */
+  autoResolve: boolean;
+  submitted: boolean;
+  locked: boolean;
+}
+
+/** Kampanjens rondinställningar (RT2). */
+export interface RoundSettings {
+  /** Ronden löses automatiskt vid deadline eller när alla låst, utan GM:s godkännande. */
+  autoResolve: boolean;
+  /** Längden på nästa rond i timmar (1–1440). */
+  roundHours: number;
+}
+
+/** Svar från `round_tick` (RT4): bara antal, inget om kampanjerna. */
+export interface RoundTickResponse {
+  checked: number;
+  resolved: number;
+  /** Stängda men inte lösta (rättelser som inte går ihop, paus för strid eller fel). */
+  held: number;
 }
 
 export type CampaignStage = 'lobby' | 'game';
@@ -58,7 +90,8 @@ export interface ScreenResponse {
   campaignId: string;
   round: number;
   phase: string;
-  window: { status: RoundStatus; deadline: number };
+  /** `autoResolve`: ronden löses automatiskt vid deadline (RT2). */
+  window: { status: RoundStatus; deadline: number; autoResolve?: boolean };
   /** Spelarens filtrerade vy (buildPlayerView). Aldrig GameState. */
   view: PlayerView;
   /** Spelarens lista i aktuell rond, eller null om inget är inlämnat. */
@@ -70,6 +103,10 @@ export interface StatusResponse {
   round: number;
   phase: string;
   windowStatus: RoundStatus;
+  /** Epoch ms. GM kan flytta den när ronden öppnas igen (G6). */
+  deadline: number;
+  /** Ronden löses automatiskt vid deadline (RT2). */
+  autoResolve: boolean;
 }
 
 export type SubmitResponse = { ok: true } | { ok: false; errors: string[] };
@@ -443,6 +480,14 @@ export type ApiRequest =
    * GM: minst en spelare. Samma grupp som en befintlig chatt nekas (C3).
    */
   | { op: 'chat_create'; campaignId: string; playerIds: string[]; title?: string }
+  /**
+   * Löser ronder som är redo (deadline passerad eller alla låsta) i kampanjer med
+   * automatisk upplösning (RT4). Kräver ingen inloggning: gör bara det som ändå ska ske.
+   * Anropas av pg_cron varje minut (supabase/cron/round_tick.sql).
+   */
+  | { op: 'round_tick' }
+  /** Bara GM: läser rondinställningarna, eller ändrar dem om fälten finns (RT2). */
+  | { op: 'gm_round_settings'; campaignId: string; autoResolve?: boolean; roundHours?: number }
   /** Bara GM: öppnar en combat-chatt (skapas alltid, C4). Kroken för stridsflödet. */
   | { op: 'gm_chat_combat_open'; campaignId: string; playerIds: string[]; title?: string }
   /** Bara GM: avslutar en combat-chatt (läsbar, men ingen kan skriva, C5). */
@@ -512,6 +557,8 @@ export interface ApiResponses {
   gm_delete_lobby: { ok: true };
   invite_info: InviteInfoResponse;
   invite_join: { campaignId: string };
+  round_tick: RoundTickResponse;
+  gm_round_settings: RoundSettings;
 }
 
 /** Kampanjens inbjudningslänk (P35). Webben bygger adressen `?invite=<token>`. */

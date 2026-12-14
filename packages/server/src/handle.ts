@@ -75,6 +75,7 @@ import type {
 import type { AuthAdmin, LoadedGame, Membership, Store, StoredLobby } from './store.js';
 import { gmHandlers } from './gm.js';
 import { campaignHandlers, requireCampaignQuota } from './campaigns.js';
+import { advanceRound, roundTimerHandlers } from './roundTimer.js';
 
 import { ApiError } from './errors.js';
 import { chatHandlers, syncCombatChats } from './chat.js';
@@ -530,8 +531,17 @@ const handlers: { [K in ApiRequest['op']]: Handler<K> } = {
   ...chatHandlers,
   ...gmHandlers,
   ...campaignHandlers,
+  ...roundTimerHandlers,
   async campaigns(_req, ctx) {
-    return ctx.store.userCampaigns(requireUser(ctx));
+    const user = requireUser(ctx);
+    const list = await ctx.store.userCampaigns(user);
+    if (!list.some((c) => c.stage === 'game')) return list;
+    const rounds = await ctx.store.userRounds(user);
+    // Rondens läge per startad kampanj (RT6): startsidan visar deadline och om listan är inlämnad.
+    return list.map((c) => {
+      const r = c.stage === 'game' ? rounds[c.campaignId] : undefined;
+      return r ? { ...c, round: r } : c;
+    });
   },
 
   async characters(_req, ctx) {
@@ -582,11 +592,12 @@ const handlers: { [K in ApiRequest['op']]: Handler<K> } = {
     const playerId = requirePlayer(m, game.state);
     const view = buildPlayerView(game.state, content(ctx), playerId, { events: game.previousEvents });
     const subs = game.round.round === game.state.round ? await ctx.store.listSubmissions(campaignId, game.round.round) : {};
+    const settings = await ctx.store.roundSettings(campaignId);
     return {
       campaignId,
       round: game.state.round,
       phase: game.state.phase,
-      window: { status: game.round.status, deadline: game.round.deadline },
+      window: { status: game.round.status, deadline: game.round.deadline, autoResolve: settings?.autoResolve ?? false },
       view,
       // Bara den egna listan, aldrig andras.
       submission: saved(subs[playerId]),
@@ -596,8 +607,23 @@ const handlers: { [K in ApiRequest['op']]: Handler<K> } = {
   async status(req, ctx) {
     const campaignId = str(req.campaignId, 'campaignId');
     await requireMember(ctx, campaignId);
-    const game = await loadGame(ctx, campaignId);
-    return { round: game.state.round, phase: game.state.phase, windowStatus: game.round.status };
+    let game = await loadGame(ctx, campaignId);
+    let settings = await ctx.store.roundSettings(campaignId);
+    // Deadline passerad i en automatisk kampanj: lös nu i stället för att vänta på
+    // nästa tick (RT5). Bara en av de samtidiga anropen vinner (game_close_round).
+    if (settings?.autoResolve && game.round.status === 'open' && ctx.now() >= game.round.deadline) {
+      if ((await advanceRound(ctx, campaignId)) !== 'skipped') {
+        game = await loadGame(ctx, campaignId);
+        settings = await ctx.store.roundSettings(campaignId);
+      }
+    }
+    return {
+      round: game.state.round,
+      phase: game.state.phase,
+      windowStatus: game.round.status,
+      deadline: game.round.deadline,
+      autoResolve: settings?.autoResolve ?? false,
+    };
   },
 
   async submit(req, ctx) {
@@ -673,6 +699,7 @@ const handlers: { [K in ApiRequest['op']]: Handler<K> } = {
       seed: ctx.randomSeed(),
       deadline: ctx.now() + hours(req.deadlineHours) * 3_600_000,
     });
+    await ctx.store.saveRoundSettings(campaignId, { autoResolve: true, roundHours: hours(req.deadlineHours) });
     return { campaignId, players: sortedIds(state.players).map((id) => ({ playerId: id, name: state.players[id]!.name })) };
   },
 
@@ -904,6 +931,8 @@ const handlers: { [K in ApiRequest['op']]: Handler<K> } = {
       players: built.value.playerIds,
     });
     if (!ok) throw conflict('The lobby changed while the campaign was starting. Try again.');
+    // Första rondens längd blir kampanjens rondlängd; automatisk upplösning är på (RT2).
+    await ctx.store.saveRoundSettings(campaignId, { autoResolve: true, roundHours: hours(req.deadlineHours) });
     return {
       campaignId,
       players: Object.entries(built.value.playerIds).map(([userId, playerId]) => ({

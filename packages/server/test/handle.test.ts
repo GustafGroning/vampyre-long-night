@@ -58,10 +58,17 @@ describe('kampanj och medlemmar', () => {
   it('admin skapar demokampanjen i rond 1 med öppen inlämning', async () => {
     const { created, as, users, campaignId } = await demoCampaign();
     expect(created.players.map((p) => p.playerId)).toContain(DEMO_PLAYERS.prince);
-    expect(await as(users.prince)({ op: 'campaigns' })).toEqual([
-      { campaignId, name: 'Demo', role: 'player', playerId: DEMO_PLAYERS.prince, stage: 'game' },
+    expect(await as(users.prince)({ op: 'campaigns' })).toMatchObject([
+      {
+        campaignId,
+        name: 'Demo',
+        role: 'player',
+        playerId: DEMO_PLAYERS.prince,
+        stage: 'game',
+        round: { round: 1, status: 'open', submitted: false, locked: false },
+      },
     ]);
-    expect(await as(users.prince)({ op: 'status', campaignId })).toEqual({ round: 1, phase: 'submission', windowStatus: 'open' });
+    expect(await as(users.prince)({ op: 'status', campaignId })).toMatchObject({ round: 1, phase: 'submission', windowStatus: 'open' });
   });
 
   it('alla inloggade skapar kampanjer (P32), bara GM kopplar spelare', async () => {
@@ -226,7 +233,7 @@ describe('upplösning och ny rond', () => {
     const r = await as(users.admin)({ op: 'gm_resolve', campaignId, deadlineHours: 24 });
     expect(r).toMatchObject({ status: 'resolved', round: 1, nextRound: 2 });
 
-    expect(await p({ op: 'status', campaignId })).toEqual({ round: 2, phase: 'submission', windowStatus: 'open' });
+    expect(await p({ op: 'status', campaignId })).toMatchObject({ round: 2, phase: 'submission', windowStatus: 'open' });
     const s = await p({ op: 'screen', campaignId });
     expect(s.round).toBe(2);
     expect(s.submission).toBeNull();
@@ -303,7 +310,7 @@ describe('HTTP', () => {
       );
     const ok = await call({ op: 'status', campaignId: t.campaignId }, 'prince-token');
     expect(ok.status).toBe(200);
-    expect(await ok.json()).toEqual({ round: 1, phase: 'submission', windowStatus: 'open' });
+    expect(await ok.json()).toMatchObject({ round: 1, phase: 'submission', windowStatus: 'open' });
     const anon = await call({ op: 'status', campaignId: t.campaignId });
     expect(anon.status).toBe(401);
     expect(await anon.json()).toEqual({ error: { code: 'unauthenticated', message: 'You are not signed in' } });
@@ -561,8 +568,8 @@ describe('lobbyn: välja vampyr till en kampanj (P21–P26)', () => {
       { playerId: 'player-1', name: 'Second Prince', email: 'prince@example.test' },
       { playerId: 'player-2', name: 'Baron Jack', email: 'baron@example.test' },
     ]);
-    expect(await prince({ op: 'campaigns' })).toEqual([
-      { campaignId, name: 'Lobby', role: 'player', playerId: 'player-1', stage: 'game' },
+    expect(await prince({ op: 'campaigns' })).toMatchObject([
+      { campaignId, name: 'Lobby', role: 'player', playerId: 'player-1', stage: 'game', round: { round: 1, autoResolve: true } },
     ]);
     const screen = await prince({ op: 'screen', campaignId });
     expect(screen.round).toBe(1);

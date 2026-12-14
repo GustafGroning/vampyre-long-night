@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { ActionPanel } from './components/ActionPanel';
 import { ArtifactsTab } from './components/ArtifactsTab';
 import { CitiesTab } from './components/CitiesTab';
@@ -13,7 +13,8 @@ import { ChatPanel, type ChatPanelProps } from './chat/ChatPanel';
 /** Chattarna finns bara mot en server (inte i demoläget). */
 export type ChatSetup = Omit<ChatPanelProps, 'onUnread'>;
 
-export function App({ port, chat }: { port: PlayerScreenPort; chat?: ChatSetup }) {
+/** `roundBanner`: rondraden (deadline) i spelläget; demoläget har ingen klocka. */
+export function App({ port, chat, roundBanner }: { port: PlayerScreenPort; chat?: ChatSetup; roundBanner?: ReactNode }) {
   const data = useMemo(() => port.load(), [port]);
   const [tab, setTab] = useState<TabId>('map');
   const [unread, setUnread] = useState(0);
@@ -32,6 +33,7 @@ export function App({ port, chat }: { port: PlayerScreenPort; chat?: ChatSetup }
   return (
     <div className="main-screen">
       <header className="top-bar">
+        {roundBanner}
         <ResourceBar resources={data.resources} />
       </header>
       <main className="main-area">

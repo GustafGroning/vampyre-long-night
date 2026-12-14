@@ -161,14 +161,14 @@ Plan i `docs/ui/artifacts-tab-plan.md`, beslut S24 och V20–V21.
 - [ ] **GM-rättelser är ett litet set** (G4): blood, VP, stad, stadsvärde, controller. Saknas: minions (flytta, bränna, ge), artefakter, torpor, problems/specials. Lägg till när ett verkligt fel kräver det.
 - [ ] **GM-verktyget på kommandoraden** har inte granskningen (`close`, `approve`); bara `resolve`.
 - [ ] **Pausad upplösning (strid) kan inte återupptas.** `gm_resolve` sparar `RoundResolution` och sätter ronden till `suspended`, men det finns ingen operation för interrupt-svar och `continueResolution`. Byggs med combat (B6).
-- [ ] **Automatisk upplösning vid deadline** (M10): kräver `pg_cron` + `pg_net` eller en schemalagd funktion. Idag löser GM.
+- [x] **Automatisk upplösning vid deadline** (M10): klart 2026-12-13, pg_cron → `round_tick` (RT1–RT6 i `docs/decisions/round-timer.md`).
 - [ ] **Realtime i stället för polling** (P6). Kräver en tabell per spelare som får läsas, t.ex. en "ny rond"-signal utan innehåll.
 - [ ] **Content per kampanj** (B4): server och klient använder `DEFAULT_CONTENT`.
 - [ ] **Invites:** spelare kopplas med e-post av GM (`gm_assign`). Den gamla `invites`-tabellen används inte.
 - [ ] **Osparat utkast mellan omladdningar:** bara den inlämnade listan finns kvar. Ett halvfärdigt utkast försvinner.
 - [ ] **Gamla tabeller i Supabase** (`characters`, `rounds`, `actions`, `combats` m.fl.) och funktionerna `submit_action`, `gm_advance_round`, `create_campaign_with_gm` används inte och läcker via RLS om de fylls. Ta bort eller stäng när Gustaf ok:at.
 - [ ] **Migrationerna från juni 2026** finns bara i projektet (`supabase_migrations.schema_migrations`), inte som filer. Hämta in dem så att `supabase db reset` fungerar lokalt.
-- [ ] **Deadline syns inte på första sidan** (gapanalysen 2A/11). Servern skickar `window.deadline` i `screen`, men UI:t visar den inte.
+- [x] (klart 2026-12-13, RT7) **Deadline syns inte på första sidan** (gapanalysen 2A/11). Servern skickar `window.deadline` i `screen`, men UI:t visar den inte.
 - [ ] **Latent fel i `ActionComposer`:** text-steget anropar `onDone` två gånger (rad ~98). Ingen action har text-parametrar just nu (Chimerstry är borttagen), så det går inte att återskapa i gränssnittet. Kontrollera när en text-action kommer tillbaka.
 - [x] **Gå med i en kampanj med en vampyr från kontot** (lobbyn, K12): byggt 2026-12-02, P21–P26 (`docs/backend/campaign-lobby-plan.md`).
 - [x] **Lobbyn i GM-gränssnittet:** byggt 2026-12-06 (P27–P29, `docs/backend/campaign-setup-plan.md`): titlar, karta, startstäder, artefakter och start i webben.
@@ -176,7 +176,7 @@ Plan i `docs/ui/artifacts-tab-plan.md`, beslut S24 och V20–V21.
 - [ ] **Kartbibliotek i databasen** (namngivna mallar per GM, delade mallar): inte byggt, kräver en migration. P31 täcker det med tidigare kampanjer och kartfiler; bygg om GM:erna saknar det.
 - [x] **Kartredigeraren har ingen ångra-knapp:** byggt 2026-12-13 (P30), Undo/Redo för hela utkastet. Sparar fortfarande inte automatiskt; "Save setup" sparar allt.
 - [x] **GM kan inte ta bort en spelare utan titel ur lobbyn:** "Remove" (`gm_kick`) i uppsättningen, 2026-12-13 (P34).
-- [ ] **Startsidan märker inte när kampanjen startar:** spelaren i lobbyn får ladda om sidan (texten säger det). Polla `campaigns` eller `lobby` om det blir ett problem.
+- [x] (klart 2026-12-13, RT7: startsidan pollar `campaigns`) **Startsidan märker inte när kampanjen startar:** spelaren i lobbyn får ladda om sidan (texten säger det).
 - [ ] **Byte av vampyr flyttar spelaren sist i lobbyn** (`lobby_choose` = lämna + gå med), och ordningen bestämmer player-id vid start. Ingen spelpåverkan som vi vet, men om player-id-ordning får betydelse: behåll platsen vid byte.
 - [ ] **Lösenordsåterställning och e-post** kräver egen SMTP i Supabase (P20). Tills dess: admin byter lösenord i dashboarden.
 - [ ] **Självregistrering är öppen för alla som hittar sidan** (P20), och alla kan skapa kampanjer (P32, tak 10 i lobbyläge). Inför skarp drift: CAPTCHA i Supabase Auth om skräpkonton blir ett problem.
@@ -190,3 +190,8 @@ Plan i `docs/ui/artifacts-tab-plan.md`, beslut S24 och V20–V21.
 - Combat-chattar följer `Combat.attacker/defender`. Ska minions som hjälper till (`assistingMinions`, Bodyguard) också få vara med i chatten? Inte nu: bara de två sidorna. — hittad under: automatiska combat-chattar (C15)
 - Ringklockan kan också ersätta rondpollingen (`useRoundWatcher`): servern ringer när ronden löses. — hittad under: chattarna
 - Chattens skrivfält hamnar delvis under skärmkanten på låga fönster (layouten för `.main-area`). — hittad under: chattarna
+
+## Rondens klocka (2026-12-13)
+
+- [ ] **Notis när en rond löses eller deadline närmar sig:** ingen mejlserver. Ringklockan (Realtime) kunde pinga spelarna när `round_tick` löst en rond. — hittad under: rondens klocka
+- [ ] **En rond som väntar på GM (`held`) syns bara i GM-vyn:** GM får ingen signal om att automatisk upplösning stannade (rättelser som inte går ihop, strid). Kunde visas på startsidan för GM. — hittad under: rondens klocka
