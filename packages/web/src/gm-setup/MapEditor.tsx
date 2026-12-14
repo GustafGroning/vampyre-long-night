@@ -36,7 +36,8 @@ export function MapEditor({
   homeOf,
 }: {
   setup: CampaignSetupConfig;
-  onChange: (next: CampaignSetupConfig) => void;
+  /** `merge`: ändringar med samma nyckel i följd blir ett steg att ångra (P30). */
+  onChange: (next: CampaignSetupConfig, merge?: string) => void;
   /** Stadstitlar som börjar i staden: deras sekt gäller där (K16). */
   homeOf: (cityKey: string) => { name: string; sect: Faction } | null;
 }) {
@@ -44,7 +45,8 @@ export function MapEditor({
   const [selected, setSelected] = useState<string | null>(null);
   const [newName, setNewName] = useState('');
   const svgRef = useRef<SVGSVGElement>(null);
-  const drag = useRef<{ key: string; moved: boolean } | null>(null);
+  const drag = useRef<{ key: string; moved: boolean; id: number } | null>(null);
+  const drags = useRef(0);
   const map = setup.map;
   const byKey = new Map(map.cities.map((c) => [c.key, c]));
   const city = selected ? byKey.get(selected) ?? null : null;
@@ -113,7 +115,7 @@ export function MapEditor({
           onPointerMove={(e) => {
             if (!drag.current || mode !== 'select') return;
             drag.current.moved = true;
-            onChange(moveCity(setup, drag.current.key, toMap(e)));
+            onChange(moveCity(setup, drag.current.key, toMap(e)), `move:${drag.current.key}:${drag.current.id}`);
           }}
           onPointerUp={() => {
             drag.current = null;
@@ -144,7 +146,7 @@ export function MapEditor({
                   e.stopPropagation();
                   if (mode === 'add') return;
                   clickCity(c.key);
-                  if (mode === 'select') drag.current = { key: c.key, moved: false };
+                  if (mode === 'select') drag.current = { key: c.key, moved: false, id: ++drags.current };
                 }}
               >
                 <title>
@@ -208,7 +210,7 @@ function CityPanel({
   setup: CampaignSetupConfig;
   city: CityTemplate;
   home: { name: string; sect: Faction } | null;
-  onChange: (next: CampaignSetupConfig) => void;
+  onChange: (next: CampaignSetupConfig, merge?: string) => void;
   onRemove: () => void;
 }) {
   const field = (f: CityField, label: string) => (
@@ -218,7 +220,7 @@ function CityPanel({
         type="number"
         min={0}
         value={city[f]}
-        onChange={(e) => onChange(setCityField(setup, city.key, f, e.target.value === '' ? 0 : Number(e.target.value)))}
+        onChange={(e) => onChange(setCityField(setup, city.key, f, e.target.value === '' ? 0 : Number(e.target.value)), `field:${city.key}:${f}`)}
       />
     </label>
   );
@@ -229,7 +231,7 @@ function CityPanel({
     <section aria-label={`City ${city.name}`} className="city-panel">
       <h4>{city.name}</h4>
       <label>
-        Name <input value={city.name} onChange={(e) => onChange(setCityField(setup, city.key, 'name', e.target.value))} />
+        Name <input value={city.name} onChange={(e) => onChange(setCityField(setup, city.key, 'name', e.target.value), `field:${city.key}:name`)} />
       </label>
       <label>
         Sect at start{' '}
