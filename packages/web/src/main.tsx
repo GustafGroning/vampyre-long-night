@@ -4,6 +4,7 @@ import { App } from './App';
 import { Root } from './Root';
 import { createApiClient } from './server/apiClient';
 import { createDevAuth, createSupabaseAuth } from './server/auth';
+import { captureInvite } from './server/invite';
 import { createDemoPort, isDemoPlayerKey } from './screen/demo';
 import './styles.css';
 
@@ -13,6 +14,8 @@ import './styles.css';
  * - Lokal server: VITE_DEV_SERVER_URL satt (npm run dev:server -w @vampyre/server).
  * - Demo: annars, eller med ?demo. Demokampanjen körs i webbläsaren; ?player= väljer spelare.
  */
+// En inbjudningslänk sparas före inloggningen och tas bort ur adressen (P36).
+captureInvite();
 const params = new URLSearchParams(window.location.search);
 const env = import.meta.env;
 const supabaseUrl = env.VITE_SUPABASE_URL as string | undefined;

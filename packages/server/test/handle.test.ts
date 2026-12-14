@@ -58,15 +58,22 @@ describe('kampanj och medlemmar', () => {
   it('admin skapar demokampanjen i rond 1 med öppen inlämning', async () => {
     const { created, as, users, campaignId } = await demoCampaign();
     expect(created.players.map((p) => p.playerId)).toContain(DEMO_PLAYERS.prince);
-    expect(await as(users.prince)({ op: 'campaigns' })).toEqual([
-      { campaignId, name: 'Demo', role: 'player', playerId: DEMO_PLAYERS.prince, stage: 'game' },
+    expect(await as(users.prince)({ op: 'campaigns' })).toMatchObject([
+      {
+        campaignId,
+        name: 'Demo',
+        role: 'player',
+        playerId: DEMO_PLAYERS.prince,
+        stage: 'game',
+        round: { round: 1, status: 'open', submitted: false, locked: false },
+      },
     ]);
-    expect(await as(users.prince)({ op: 'status', campaignId })).toEqual({ round: 1, phase: 'submission', windowStatus: 'open' });
+    expect(await as(users.prince)({ op: 'status', campaignId })).toMatchObject({ round: 1, phase: 'submission', windowStatus: 'open' });
   });
 
-  it('bara plattformsadmin skapar kampanjer, bara GM kopplar spelare', async () => {
+  it('alla inloggade skapar kampanjer (P32), bara GM kopplar spelare', async () => {
     const { as, users, campaignId } = await demoCampaign();
-    await rejects(as(users.prince)({ op: 'gm_create_campaign', name: 'x', demo: true }), 403);
+    await rejects(as(null)({ op: 'gm_create_campaign', name: 'x', demo: true }), 401);
     await rejects(
       as(users.prince)({ op: 'gm_assign', campaignId, email: 'stranger@example.test', role: 'gm' }),
       403,
@@ -226,7 +233,7 @@ describe('upplösning och ny rond', () => {
     const r = await as(users.admin)({ op: 'gm_resolve', campaignId, deadlineHours: 24 });
     expect(r).toMatchObject({ status: 'resolved', round: 1, nextRound: 2 });
 
-    expect(await p({ op: 'status', campaignId })).toEqual({ round: 2, phase: 'submission', windowStatus: 'open' });
+    expect(await p({ op: 'status', campaignId })).toMatchObject({ round: 2, phase: 'submission', windowStatus: 'open' });
     const s = await p({ op: 'screen', campaignId });
     expect(s.round).toBe(2);
     expect(s.submission).toBeNull();
@@ -303,7 +310,7 @@ describe('HTTP', () => {
       );
     const ok = await call({ op: 'status', campaignId: t.campaignId }, 'prince-token');
     expect(ok.status).toBe(200);
-    expect(await ok.json()).toEqual({ round: 1, phase: 'submission', windowStatus: 'open' });
+    expect(await ok.json()).toMatchObject({ round: 1, phase: 'submission', windowStatus: 'open' });
     const anon = await call({ op: 'status', campaignId: t.campaignId });
     expect(anon.status).toBe(401);
     expect(await anon.json()).toEqual({ error: { code: 'unauthenticated', message: 'You are not signed in' } });
@@ -516,9 +523,9 @@ describe('lobbyn: välja vampyr till en kampanj (P21–P26)', () => {
     expect(all.maps.find((m) => m.key === 'british_isles')?.cities.length).toBeGreaterThan(5);
   });
 
-  it('bara admin skapar lobbyn, bara GM ger titlar, ser lobbyn och startar; främlingar ser ingenting', async () => {
+  it('bara GM ger titlar, ser lobbyn och startar; främlingar ser ingenting', async () => {
     const { prince, campaignId, as, users } = await lobbyCampaign();
-    await rejects(prince({ op: 'gm_create_lobby', name: 'x' }), 403);
+    await rejects(as(null)({ op: 'gm_create_lobby', name: 'x' }), 401);
     await rejects(prince({ op: 'gm_assign_title', campaignId, email: 'stranger@example.test', title: 'prince' }), 403);
     await rejects(prince({ op: 'gm_lobby', campaignId }), 403);
     await rejects(prince({ op: 'gm_start_campaign', campaignId, placements: {} }), 403);
@@ -561,8 +568,8 @@ describe('lobbyn: välja vampyr till en kampanj (P21–P26)', () => {
       { playerId: 'player-1', name: 'Second Prince', email: 'prince@example.test' },
       { playerId: 'player-2', name: 'Baron Jack', email: 'baron@example.test' },
     ]);
-    expect(await prince({ op: 'campaigns' })).toEqual([
-      { campaignId, name: 'Lobby', role: 'player', playerId: 'player-1', stage: 'game' },
+    expect(await prince({ op: 'campaigns' })).toMatchObject([
+      { campaignId, name: 'Lobby', role: 'player', playerId: 'player-1', stage: 'game', round: { round: 1, autoResolve: true } },
     ]);
     const screen = await prince({ op: 'screen', campaignId });
     expect(screen.round).toBe(1);
@@ -635,6 +642,20 @@ describe('lobbyn: välja vampyr till en kampanj (P21–P26)', () => {
       const view = (await prince({ op: 'screen', campaignId })).view;
       expect(view.cities.find((c) => c.id === 'york')?.allegiance).toBe('sabbat');
       expect(view.map.cities.find((c) => c.id === 'york')?.faction).toBe('sabbat');
+    });
+
+    it('gm_map_sources: kartorna i GM:s andra kampanjer med sparad uppsättning (P31)', async () => {
+      const { gm, prince, campaignId } = await lobbyCampaign();
+      expect(await gm({ op: 'gm_map_sources', campaignId })).toEqual({ maps: [] });
+      const other = await gm({ op: 'gm_create_lobby', name: 'Autumn game' });
+      await gm({ op: 'gm_create_lobby', name: 'No setup yet' });
+      await gm({ op: 'gm_setup_save', campaignId: other.campaignId, setup: { map: customMap, placements: {}, artifacts: {} } });
+      // Kampanjens egen karta räknas inte.
+      await gm({ op: 'gm_setup_save', campaignId, setup: { map: { ...customMap, name: 'Own' }, placements: {}, artifacts: {} } });
+      const r = await gm({ op: 'gm_map_sources', campaignId });
+      expect(r.maps.map((m) => [m.campaignId, m.campaignName, m.map.name])).toEqual([[other.campaignId, 'Autumn game', 'Three cities']]);
+      // Spelare får inte se GM:s kartor.
+      await rejects(prince({ op: 'gm_map_sources', campaignId }), 403);
     });
 
     it('formen kontrolleras; bara GM sparar', async () => {

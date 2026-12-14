@@ -9,6 +9,7 @@ import type { ApiClient } from '../server/apiClient';
 import { CorrectionForm, describeAdjustment } from './Corrections';
 import { STATUS_LABEL, formatTime, message, signed } from './format';
 import { Rundown } from './Rundown';
+import { RoundSettings } from './RoundSettings';
 
 function BeforeAfter({ preview }: { preview: GmPreviewResponse }) {
   return (
@@ -61,6 +62,7 @@ export function RoundTab({
   const [busy, setBusy] = useState(false);
   const [hoursText, setHoursText] = useState('72');
   const [confirmApprove, setConfirmApprove] = useState(false);
+  const [autoResolve, setAutoResolve] = useState<boolean | null>(null);
 
   const loadPreview = useCallback(async () => {
     try {
@@ -113,6 +115,18 @@ export function RoundTab({
         <p>
           Deadline {formatTime(overview.window.deadline)}. {submitted} of {active} vampires have submitted.
         </p>
+        {status === 'open' && autoResolve === true && (
+          <p role="note">
+            The round resolves automatically at the deadline, or when every player has locked. Close it for review to stop
+            that.
+          </p>
+        )}
+        {reviewing && autoResolve === true && (
+          <p role="note">
+            While the round is closed for review it does not resolve automatically. If you reopen it, it resolves at the new
+            deadline with your strikes and corrections.
+          </p>
+        )}
         {status === 'suspended' && (
           <p role="note">The resolution is paused by a combat. Combat is not built in the engine yet, so it cannot continue.</p>
         )}
@@ -169,6 +183,15 @@ export function RoundTab({
         )}
         {error && <p role="alert">{error}</p>}
       </section>
+
+      <RoundSettings
+        api={api}
+        campaignId={campaignId}
+        onLoaded={(s) => {
+          setAutoResolve(s.autoResolve);
+          setHoursText(String(s.roundHours));
+        }}
+      />
 
       {preview && (
         <>

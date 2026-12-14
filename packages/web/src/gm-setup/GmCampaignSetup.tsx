@@ -5,7 +5,7 @@
  * "Save setup". Slumpningen körs med motorns funktioner och en ny seed, så att
  * GM ser resultatet och kan ändra det. Ingen design; bara flödet.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ARTIFACT_KEYS,
   DEFAULT_CONTENT,
@@ -21,14 +21,32 @@ import {
   type CampaignLobby,
   type CampaignSetupConfig,
   type DisguiseTitle,
+  type MapTemplate,
   type Faction,
   type Title,
 } from '@vampyre/engine';
-import type { GmLobbyResponse, GmLobbyRow } from '@vampyre/server/api';
+import type { GmLobbyResponse, GmLobbyRow, GmMapSource } from '@vampyre/server/api';
 import type { ApiClient } from '../server/apiClient';
 import { titleLabel } from '../characters/CampaignLobby';
+import { InviteSection } from './InviteSection';
 import { MapEditor } from './MapEditor';
-import { BASE_MAPS, freshSeed, newSetup, setArtifacts, setPlacement, type BaseMapKey } from './setupModel';
+import {
+  BASE_MAPS,
+  freshSeed,
+  mapFileContent,
+  mapFileName,
+  newSetup,
+  parseMapFile,
+  record,
+  redo,
+  replaceMap,
+  setArtifacts,
+  setPlacement,
+  startHistory,
+  undo,
+  type BaseMapKey,
+  type History,
+} from './setupModel';
 
 const content = DEFAULT_CONTENT;
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong');
@@ -64,7 +82,10 @@ export function GmCampaignSetup({
   onClose: () => void;
 }) {
   const [lobby, setLobby] = useState<GmLobbyResponse | null>(null);
-  const [draft, setDraft] = useState<CampaignSetupConfig | null>(null);
+  // Utkastet med historik för Undo/Redo (P30).
+  const [history, setHistory] = useState<History<CampaignSetupConfig> | null>(null);
+  const draft = history?.present ?? null;
+  const [mapSources, setMapSources] = useState<GmMapSource[]>([]);
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -74,7 +95,7 @@ export function GmCampaignSetup({
   const apply = useCallback((l: GmLobbyResponse, keepDraft: boolean) => {
     setLobby(l);
     if (!keepDraft) {
-      setDraft(l.setup ?? newSetup('british_isles'));
+      setHistory(startHistory(l.setup ?? newSetup('british_isles')));
       setDirty(l.setup === null);
     }
   }, []);
@@ -84,6 +105,11 @@ export function GmCampaignSetup({
       .call({ op: 'gm_lobby', campaignId })
       .then((l) => apply(l, false))
       .catch((e: unknown) => setError(message(e)));
+    // Kartor från GM:s andra kampanjer (P31); fel här stoppar inte uppsättningen.
+    api
+      .call({ op: 'gm_map_sources', campaignId })
+      .then((r) => setMapSources(r.maps))
+      .catch(() => setMapSources([]));
   }, [api, campaignId, apply]);
 
   /** Serveranrop som ger en ny lobby; utkastet ligger kvar om det inte är det som sparas. */
@@ -102,11 +128,36 @@ export function GmCampaignSetup({
     }
   };
 
-  const change = (next: CampaignSetupConfig) => {
-    setDraft(next);
+  const change = (next: CampaignSetupConfig, merge?: string) => {
+    setHistory((h) => (h ? record(h, next, merge) : startHistory(next)));
     setDirty(true);
     setNotice(null);
   };
+  const step = (dir: 'undo' | 'redo') => {
+    setHistory((h) => (h ? (dir === 'undo' ? undo(h) : redo(h)) : h));
+    setDirty(true);
+    setNotice(null);
+  };
+  const canUndo = (history?.past.length ?? 0) > 0;
+  const canRedo = (history?.future.length ?? 0) > 0;
+
+  // Ctrl/Cmd+Z och Ctrl/Cmd+Shift+Z (Ctrl+Y) utanför textfält, som i andra redigerare.
+  const stepRef = useRef(step);
+  stepRef.current = step;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      const k = e.key.toLowerCase();
+      if (k === 'z' && !e.shiftKey) stepRef.current('undo');
+      else if ((k === 'z' && e.shiftKey) || k === 'y') stepRef.current('redo');
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const engineLobby = useMemo(() => (lobby ? lobbyFromRows(campaignId, lobby.rows) : null), [lobby, campaignId]);
 
@@ -123,7 +174,10 @@ export function GmCampaignSetup({
     return null;
   };
 
-  const save = () => run(() => api.call({ op: 'gm_setup_save', campaignId, setup: draft }), false, 'Setup saved.');
+  // Historiken ligger kvar efter sparning, så att GM kan ångra även det som sparats.
+  const save = async () => {
+    if (await run(() => api.call({ op: 'gm_setup_save', campaignId, setup: draft }), true, 'Setup saved.')) setDirty(false);
+  };
 
   if (started) {
     return (
@@ -147,25 +201,34 @@ export function GmCampaignSetup({
         <button type="button" disabled={busy || !dirty} onClick={() => void save()}>
           Save setup
         </button>
+        <button type="button" disabled={!canUndo} onClick={() => step('undo')} title="Undo (Ctrl+Z)">
+          Undo
+        </button>
+        <button type="button" disabled={!canRedo} onClick={() => step('redo')} title="Redo (Ctrl+Shift+Z)">
+          Redo
+        </button>
         {dirty ? <span className="hint">Unsaved changes</span> : <span className="hint">All changes saved</span>}
       </header>
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
 
       <PlayersSection api={api} campaignId={campaignId} lobby={lobby} busy={busy} run={run} />
+      <InviteSection api={api} campaignId={campaignId} name={name} lobby={lobby} busy={busy} run={run} onDeleted={onClose} />
 
       <section aria-label="Map">
         <h3>Map</h3>
         <BaseMapPicker
-          onPick={(key) => {
-            if (draft.map.cities.length === 0 || window.confirm('Replace the current map? Starting cities on it are cleared.')) {
-              change({ ...newSetup(key), artifacts: draft.artifacts });
-            }
-          }}
+          sources={mapSources}
+          onPick={(map) => change(replaceMap(draft, map))}
+          onError={setError}
+          current={draft.map}
         />{' '}
         <button type="button" onClick={() => change({ ...draft, map: randomizeCityFeatures(draft.map, freshSeed()) })}>
           Randomize problems and specials
         </button>
+        <p className="hint">
+          Undo and Redo cover the map, starting cities and artifacts until you leave this page. Titles and players are saved at once.
+        </p>
         <MapEditor setup={draft} onChange={change} homeOf={homeOf} />
       </section>
 
@@ -194,23 +257,100 @@ export function GmCampaignSetup({
   );
 }
 
-function BaseMapPicker({ onPick }: { onPick: (key: BaseMapKey) => void }) {
-  const [key, setKey] = useState<BaseMapKey>('british_isles');
+type MapChoice = `base:${BaseMapKey}` | `campaign:${string}`;
+
+/**
+ * Var kartan kommer ifrån: en inbyggd karta, en annan kampanj där GM är GM, eller
+ * en kartfil (P31). Att byta karta rensar startstäderna; det går att ångra.
+ */
+function BaseMapPicker({
+  sources,
+  current,
+  onPick,
+  onError,
+}: {
+  sources: GmMapSource[];
+  current: MapTemplate;
+  onPick: (map: MapTemplate) => void;
+  onError: (message: string | null) => void;
+}) {
+  const [choice, setChoice] = useState<MapChoice>('base:british_isles');
+  const file = useRef<HTMLInputElement>(null);
+  const pickMap = (map: MapTemplate) => {
+    if (current.cities.length === 0 || window.confirm('Replace the current map? Starting cities on it are cleared.')) {
+      onPick(map);
+      onError(null);
+    }
+  };
+  const use = () => {
+    if (choice.startsWith('base:')) {
+      pickMap(newSetup(choice.slice(5) as BaseMapKey).map);
+      return;
+    }
+    const src = sources.find((m) => `campaign:${m.campaignId}` === choice);
+    if (src) pickMap(src.map);
+  };
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([mapFileContent(current)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = mapFileName(current);
+    a.click();
+    URL.revokeObjectURL(url);
+  };
   return (
-    <span>
+    <span className="map-picker">
       <label>
         Start from{' '}
-        <select value={key} onChange={(e) => setKey(e.target.value as BaseMapKey)}>
-          {(Object.keys(BASE_MAPS) as BaseMapKey[]).map((k) => (
-            <option key={k} value={k}>
-              {BASE_MAPS[k].label}
-            </option>
-          ))}
+        <select value={choice} onChange={(e) => setChoice(e.target.value as MapChoice)}>
+          <optgroup label="Built-in maps">
+            {(Object.keys(BASE_MAPS) as BaseMapKey[]).map((k) => (
+              <option key={k} value={`base:${k}`}>
+                {BASE_MAPS[k].label}
+              </option>
+            ))}
+          </optgroup>
+          {sources.length > 0 && (
+            <optgroup label="From your other campaigns">
+              {sources.map((m) => (
+                <option key={m.campaignId} value={`campaign:${m.campaignId}`}>
+                  {`${m.campaignName}: ${m.map.name} (${m.map.cities.length} cities)`}
+                </option>
+              ))}
+            </optgroup>
+          )}
         </select>
       </label>{' '}
-      <button type="button" onClick={() => onPick(key)}>
+      <button type="button" onClick={use}>
         Use this map
+      </button>{' '}
+      <button type="button" onClick={download}>
+        Download map
+      </button>{' '}
+      <button type="button" onClick={() => file.current?.click()}>
+        Load map from file
       </button>
+      <input
+        ref={file}
+        type="file"
+        accept=".json,application/json"
+        aria-label="Map file"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (!f) return;
+          // FileReader i stället för File.text(): fungerar överallt, även i jsdom.
+          const reader = new FileReader();
+          reader.onload = () => {
+            const res = parseMapFile(typeof reader.result === 'string' ? reader.result : '');
+            if (res.ok) pickMap(res.map);
+            else onError(res.error);
+          };
+          reader.onerror = () => onError('Could not read the file.');
+          reader.readAsText(f);
+        }}
+      />
     </span>
   );
 }
@@ -258,6 +398,7 @@ function PlayersSection({
             <th>Player</th>
             <th>Title</th>
             <th>Vampire</th>
+            <th />
           </tr>
         </thead>
         <tbody>
@@ -280,6 +421,36 @@ function PlayersSection({
                 </select>
               </td>
               <td>{r.choice ? `${r.choice.build.name}, ${content.clans[r.choice.build.clan].name}` : 'not chosen yet'}</td>
+              <td>
+                {r.role === 'gm' ? (
+                  'GM'
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      aria-label={`Make ${who(r)} a GM`}
+                      onClick={() => void run(async () => {
+                        await api.call({ op: 'gm_set_role', campaignId, userId: r.userId, role: 'gm' });
+                        return api.call({ op: 'gm_lobby', campaignId });
+                      })}
+                    >
+                      Make GM
+                    </button>{' '}
+                    <button
+                      type="button"
+                      disabled={busy}
+                      aria-label={`Remove ${who(r)} from the campaign`}
+                      onClick={() => void run(async () => {
+                        await api.call({ op: 'gm_kick', campaignId, userId: r.userId });
+                        return api.call({ op: 'gm_lobby', campaignId });
+                      })}
+                    >
+                      Remove
+                    </button>
+                  </>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>

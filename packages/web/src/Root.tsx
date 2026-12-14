@@ -3,8 +3,8 @@
  * Startsidan visar kampanjerna man hör till och kontots vampyrer (P18).
  * Ingen design här heller; bara flödet.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { CampaignSummary } from '@vampyre/server/api';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { CampaignSummary, RoundStatus, StatusResponse } from '@vampyre/server/api';
 import { App, type ChatSetup } from './App';
 import { ChatPanel } from './chat/ChatPanel';
 import { createChatPort } from './chat/chatPort';
@@ -12,10 +12,15 @@ import { CampaignLobby } from './characters/CampaignLobby';
 import { GmCampaignSetup } from './gm-setup/GmCampaignSetup';
 import { CharacterList } from './characters/CharacterList';
 import { GmScreen } from './gm/GmScreen';
+import { JoinInvite, NewCampaignForm } from './home/CampaignEntry';
+import { pendingInvite } from './server/invite';
 import { ApiClientError, type ApiClient } from './server/apiClient';
 import type { AuthClient, AuthUser } from './server/auth';
 import { loadServerScreen, type LoadedScreen } from './server/serverPort';
 import { useRoundWatcher } from './server/useRoundWatcher';
+import { RoundBanner, useNow } from './round/RoundBanner';
+import { campaignLine } from './round/roundText';
+import { ChangePassword } from './account/ChangePassword';
 
 /**
  * Öppen kampanj i den här fliken. sessionStorage: en omladdning stannar i
@@ -50,6 +55,9 @@ function rememberOpen(o: Opened | null): void {
     // Bara en bekvämlighet.
   }
 }
+
+/** Startsidans polling av kampanjlistan (S-f). */
+export const CAMPAIGNS_POLL_MS = 30_000;
 
 /** Utan ringklocka (lokal server) pollas chattarna ofta; det kostar inga Edge Function-anrop. */
 const DEV_CHAT_POLL_MS = 5_000;
@@ -116,6 +124,7 @@ export function LoginForm({ auth }: { auth: AuthClient }) {
       }}
     >
       <h1>Vampyre: The Long Night</h1>
+      {pendingInvite() && <p role="status">You have been invited to a campaign. Sign in or create an account to join it.</p>}
       {signup && <p role="note">{NO_EMAIL_NOTICE}</p>}
       <label>
         Email
@@ -185,25 +194,36 @@ function AccountBar({
   );
 }
 
-/** Startsidan: kampanjer man hör till (bara admin skapar kampanjer) och kontots vampyrer. */
+/**
+ * Startsidan: kampanjer man hör till och kontots vampyrer. Alla kan skapa en
+ * kampanj (P32) och gå med via en inbjudningslänk (P36).
+ */
 function HomeScreen({
   api,
+  auth,
   campaigns,
   error,
   onOpen,
   onOpenGmChats,
+  onCampaignsChanged,
 }: {
   api: ApiClient;
+  auth: AuthClient;
   campaigns: CampaignSummary[] | null;
   error: string | null;
   onOpen: (o: Opened) => void;
   onOpenGmChats: (id: string) => void;
+  /** Kampanjlistan har ändrats (ny, borttagen, gått med). */
+  onCampaignsChanged: () => void;
 }) {
+  const now = useNow();
   // Räknas upp när vampyrerna ändras, så att lobbyerna och listan laddar om varandra.
   const [refreshKey, setRefreshKey] = useState(0);
   const changed = () => setRefreshKey((n) => n + 1);
   // GM:s uppsättning av en kampanj i lobbyläge (P27).
   const [setupFor, setSetupFor] = useState<CampaignSummary | null>(null);
+  // Inbjudningslänk som väntar (sparad före inloggningen).
+  const [invite, setInvite] = useState<string | null>(() => pendingInvite());
   if (setupFor) {
     return (
       <GmCampaignSetup
@@ -213,18 +233,29 @@ function HomeScreen({
         onClose={() => {
           setSetupFor(null);
           changed();
+          onCampaignsChanged();
         }}
       />
     );
   }
   return (
     <main className="home">
+      {invite && (
+        <JoinInvite
+          api={api}
+          token={invite}
+          onDone={(joined) => {
+            setInvite(null);
+            if (joined) onCampaignsChanged();
+          }}
+        />
+      )}
       <section aria-label="My campaigns">
         <h2>My campaigns</h2>
         {error && <p role="alert">{error}</p>}
         {!campaigns && !error && <p>Loading…</p>}
         {campaigns && campaigns.length === 0 && (
-          <p>You are not in any campaign yet. Campaigns are created by the admin, who adds you.</p>
+          <p>You are not in any campaign yet. Create one, or ask a GM for an invite link.</p>
         )}
         {campaigns && campaigns.length > 0 && (
           <ul className="campaign-list">
@@ -241,6 +272,11 @@ function HomeScreen({
                   />
                 ) : (
                   <>
+                    {c.round && (
+                      <span className="campaign-round" data-testid={`campaign-round-${c.campaignId}`}>
+                        {campaignLine(c.round, now, c.playerId !== null)}
+                      </span>
+                    )}
                     {c.role === 'gm' && (
                       <button
                         type="button"
@@ -269,22 +305,41 @@ function HomeScreen({
             ))}
           </ul>
         )}
+        <NewCampaignForm
+          api={api}
+          onCreated={(c) => {
+            onCampaignsChanged();
+            setSetupFor(c);
+          }}
+        />
       </section>
       <CharacterList api={api} refreshKey={refreshKey} onChange={changed} />
+      <ChangePassword auth={auth} />
     </main>
   );
+}
+
+/** Rondens läge som rondraden visar; uppdateras av pollingen (RT7). */
+interface LiveRound {
+  status: RoundStatus;
+  deadline: number;
+  autoResolve: boolean;
 }
 
 /** Laddar skärmen, och laddar om den när ronden har bytts. */
 function ServerScreen({ api, auth, campaignId }: { api: ApiClient; auth: AuthClient; campaignId: string }) {
   const chat = useChatSetup(api, auth, campaignId);
   const [loaded, setLoaded] = useState<LoadedScreen | null>(null);
+  const [live, setLive] = useState<LiveRound | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [newRound, setNewRound] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      setLoaded(await loadServerScreen(api, campaignId));
+      const next = await loadServerScreen(api, campaignId);
+      const w = next.screen.window;
+      setLoaded(next);
+      setLive({ status: w.status, deadline: w.deadline, autoResolve: w.autoResolve ?? false });
       setError(null);
       setNewRound(false);
     } catch (e) {
@@ -298,13 +353,25 @@ function ServerScreen({ api, auth, campaignId }: { api: ApiClient; auth: AuthCli
   }, [load]);
 
   if (error && !loaded) return <p role="alert">{error}</p>;
-  if (!loaded) return <p>Loading…</p>;
+  if (!loaded || !live) return <p>Loading…</p>;
+  const s = loaded.screen;
+  const banner = (
+    <RoundBanner
+      state={{ round: s.round, maxRounds: s.view.maxRounds, phase: s.phase, status: live.status, deadline: live.deadline, autoResolve: live.autoResolve }}
+    />
+  );
   return (
     <>
-      <WatchRound api={api} loaded={loaded} onNewRound={() => setNewRound(true)} onReload={load} />
+      <WatchRound
+        api={api}
+        loaded={loaded}
+        onNewRound={() => setNewRound(true)}
+        onReload={load}
+        onStatus={(st) => setLive({ status: st.windowStatus, deadline: st.deadline, autoResolve: st.autoResolve })}
+      />
       {newRound && <p role="status">New round, loading…</p>}
       {/* key: ny rond = ny skärm, så listan och panelens state nollställs. */}
-      <App key={`${loaded.screen.campaignId}:${loaded.screen.round}:${loaded.screen.phase}`} port={loaded.port} chat={chat} />
+      <App key={`${s.campaignId}:${s.round}:${s.phase}`} port={loaded.port} chat={chat} roundBanner={banner} />
     </>
   );
 }
@@ -314,17 +381,25 @@ function WatchRound({
   loaded,
   onNewRound,
   onReload,
+  onStatus,
 }: {
   api: ApiClient;
   loaded: LoadedScreen;
   onNewRound: () => void;
   onReload: () => Promise<void>;
+  onStatus: (s: StatusResponse) => void;
 }) {
   const s = loaded.screen;
-  useRoundWatcher(api, s.campaignId, { round: s.round, phase: s.phase, windowStatus: s.window.status }, () => {
-    onNewRound();
-    void onReload();
-  });
+  useRoundWatcher(
+    api,
+    s.campaignId,
+    { round: s.round, phase: s.phase },
+    () => {
+      onNewRound();
+      void onReload();
+    },
+    { onStatus },
+  );
   return null;
 }
 
@@ -358,6 +433,43 @@ export function Root({ auth, api }: { auth: AuthClient; api: ApiClient }) {
         setError(message(e));
       });
   }, [api, auth, user]);
+
+  // Laddar om kampanjlistan utan att stänga något (ny kampanj, gått med via länk).
+  const refreshCampaigns = () => {
+    api
+      .call({ op: 'campaigns' })
+      .then((list) => {
+        setCampaigns(list);
+        setError(null);
+      })
+      .catch((e: unknown) => setError(message(e)));
+  };
+
+  // Startsidan frågar om kampanjerna igen var 30:e sekund och när man kommer tillbaka
+  // till den, så att en kampanj som startat eller en ny rond syns utan omladdning (S-f).
+  const homeVisits = useRef(0);
+  useEffect(() => {
+    homeVisits.current = 0;
+  }, [user]);
+  useEffect(() => {
+    if (!user || opened || gmChats) return;
+    const refresh = () => {
+      if (document.visibilityState === 'hidden') return;
+      api
+        .call({ op: 'campaigns' })
+        .then(setCampaigns)
+        .catch(() => {
+          // Nätfel: försök igen vid nästa tick.
+        });
+    };
+    if (homeVisits.current++ > 0) refresh();
+    const id = setInterval(refresh, CAMPAIGNS_POLL_MS);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [api, user, opened, gmChats]);
 
   const open = (o: Opened | null) => {
     rememberOpen(o);
@@ -396,7 +508,15 @@ export function Root({ auth, api }: { auth: AuthClient; api: ApiClient }) {
     return (
       <>
         {bar}
-        <HomeScreen api={api} campaigns={campaigns} error={error} onOpen={open} onOpenGmChats={setGmChats} />
+        <HomeScreen
+          api={api}
+          auth={auth}
+          campaigns={campaigns}
+          error={error}
+          onOpen={open}
+          onOpenGmChats={setGmChats}
+          onCampaignsChanged={refreshCampaigns}
+        />
       </>
     );
   }

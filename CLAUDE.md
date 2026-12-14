@@ -42,7 +42,7 @@ Varje paket har en README med filkarta: `packages/engine/README.md`, `packages/s
 
 - Motorn V1 ska bara ha aktioner som löses automatiskt. Aktioner som kräver GM-bedömning är "not-fixed" och borttagna ur motorn (`docs/engine/not-fixed-actions.md`, ett test vaktar listan). Tärningsslag med seedad slump och spelarens egna val räknas som automatiska.
 - Dold information är central: kartan och vyerna visar bara det spelaren garanterat vet, ingen last-known-location. En läcka är en spelbrytande bugg.
-- Justicars finns inte i V1. GM tilldelar titel per kampanj. Bara plattformsadmin skapar kampanjer.
+- Justicars finns inte i V1. GM tilldelar titel per kampanj. Alla inloggade kan skapa kampanjer och blir GM i dem; GM är en roll per kampanj (`campaign_members.role`), inte på kontonivå. Spelare går med via en inbjudningslänk (P32–P37). Ingen e-post: allt ska fungera utan SMTP.
 - Motorn körs på servern i spelet (SPEC B1). Klienten räknar bara utkastanalys från `PlayerView`.
 - Besluten är numrerade och står i `docs/decisions/`: `state.md` (S), `round.md`, `views.md` (V), `catalog.md` (K), `characters.md` (K), `effects.md` (E), `anarch.md` (AN), `server.md` (P), `society.md` (SOC), `chat.md` (C), `gm.md` (G). Läs rätt fil innan du ändrar modellen, och lägg nya beslut där.
 
@@ -70,6 +70,7 @@ Varje paket har en README med filkarta: `packages/engine/README.md`, `packages/s
 - All text som syns på sidan är på engelska: gränssnittet i `packages/web`, och felmeddelanden, etiketter och skäl från servern och motorn som når spelaren. Kodkommentarer och dokument får vara på svenska.
 - Hoppa inte direkt till implementation: research -> plan -> implement -> validera. Spara research och planer som filer i repot så kontexten överlever mellan sessioner (särskilt viktigt i molnsessioner).
 - Sidofynd som inte hör till nuvarande scope går i `BACKLOG.md`, inte in i planen.
+- Trello-brädet "Vampyre: long night" (https://trello.com/b/K408Zlsy/vampyre-long-night): när PR:en för ett kort är mergad flyttar agenten kortet till listan "In progress - design" (byggt, redo för designerns genomgång). Inte till Done.
 - Spelmotorn ska vara deterministisk. Allt som regelboken lämnar åt GM:s bedömning ska lösas explicit och spåras i SPEC.md Part C (eller i `docs/decisions/`).
 - Ny motorkod i `packages/engine`, ny serverlogik i `packages/server` (mot `Store`, inte direkt mot databasen), ny UI-kod i `packages/web` (bara via porten och `PlayerView`).
 - Ändras databasen: ny migration i `supabase/migrations/`, SQL-test i `supabase/tests/`, och säg till Gustaf att den ska köras och att funktionen `game` ska driftsättas om.

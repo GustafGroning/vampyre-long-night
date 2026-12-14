@@ -7,6 +7,7 @@
  */
 import type {
   CampaignSetupConfig,
+  MapTemplate,
   DebateEffectSpec,
   GmAdjustment,
   GmCitySummary,
@@ -36,6 +37,38 @@ export interface CampaignSummary {
   playerId: string | null;
   /** `lobby`: kampanjen har inte startat, spelarna väljer vampyr (P22). */
   stage: CampaignStage;
+  /** Aktuell rond för en startad kampanj (S-f, S-g). Saknas i lobbyn. */
+  round?: CampaignRoundInfo;
+}
+
+/** Startsidans rad om rondens läge (RT6). Bara användarens egen lista. */
+export interface CampaignRoundInfo {
+  round: number;
+  maxRounds: number;
+  phase: string;
+  status: RoundStatus;
+  /** Epoch ms. */
+  deadline: number;
+  /** Ronden löses automatiskt vid deadline (RT2). */
+  autoResolve: boolean;
+  submitted: boolean;
+  locked: boolean;
+}
+
+/** Kampanjens rondinställningar (RT2). */
+export interface RoundSettings {
+  /** Ronden löses automatiskt vid deadline eller när alla låst, utan GM:s godkännande. */
+  autoResolve: boolean;
+  /** Längden på nästa rond i timmar (1–1440). */
+  roundHours: number;
+}
+
+/** Svar från `round_tick` (RT4): bara antal, inget om kampanjerna. */
+export interface RoundTickResponse {
+  checked: number;
+  resolved: number;
+  /** Stängda men inte lösta (rättelser som inte går ihop, paus för strid eller fel). */
+  held: number;
 }
 
 export type CampaignStage = 'lobby' | 'game';
@@ -57,7 +90,8 @@ export interface ScreenResponse {
   campaignId: string;
   round: number;
   phase: string;
-  window: { status: RoundStatus; deadline: number };
+  /** `autoResolve`: ronden löses automatiskt vid deadline (RT2). */
+  window: { status: RoundStatus; deadline: number; autoResolve?: boolean };
   /** Spelarens filtrerade vy (buildPlayerView). Aldrig GameState. */
   view: PlayerView;
   /** Spelarens lista i aktuell rond, eller null om inget är inlämnat. */
@@ -69,6 +103,10 @@ export interface StatusResponse {
   round: number;
   phase: string;
   windowStatus: RoundStatus;
+  /** Epoch ms. GM kan flytta den när ronden öppnas igen (G6). */
+  deadline: number;
+  /** Ronden löses automatiskt vid deadline (RT2). */
+  autoResolve: boolean;
 }
 
 export type SubmitResponse = { ok: true } | { ok: false; errors: string[] };
@@ -128,6 +166,17 @@ export interface GmLobbyRow {
   role: CampaignRole;
   assignment: TitleAssignment | null;
   choice: LobbyChoice | null;
+}
+
+/** En karta GM kan börja från: uppsättningen i en annan kampanj där hen är GM (P31). */
+export interface GmMapSource {
+  campaignId: string;
+  campaignName: string;
+  map: MapTemplate;
+}
+
+export interface GmMapSourcesResponse {
+  maps: GmMapSource[];
 }
 
 export interface GmLobbyResponse {
@@ -383,6 +432,8 @@ export type ApiRequest =
   | { op: 'gm_lobby'; campaignId: string }
   /** Sparar GM:s uppsättning (karta, startstäder, artefakter) i lobbyn (P27). */
   | { op: 'gm_setup_save'; campaignId: string; setup: CampaignSetupConfig }
+  /** Kartorna i GM:s andra kampanjer med sparad uppsättning, att återanvända (P31). */
+  | { op: 'gm_map_sources'; campaignId: string }
   /** Medlem utan titel, så att titeln kan slumpas (P28). */
   | { op: 'gm_add_player'; campaignId: string; email: string; displayName?: string }
   /** Slumpar titlar mellan alla spelare i kampanjen (P28). Antalen måste summera till antalet spelare. */
@@ -429,10 +480,31 @@ export type ApiRequest =
    * GM: minst en spelare. Samma grupp som en befintlig chatt nekas (C3).
    */
   | { op: 'chat_create'; campaignId: string; playerIds: string[]; title?: string }
+  /**
+   * Löser ronder som är redo (deadline passerad eller alla låsta) i kampanjer med
+   * automatisk upplösning (RT4). Kräver ingen inloggning: gör bara det som ändå ska ske.
+   * Anropas av pg_cron varje minut (supabase/cron/round_tick.sql).
+   */
+  | { op: 'round_tick' }
+  /** Bara GM: läser rondinställningarna, eller ändrar dem om fälten finns (RT2). */
+  | { op: 'gm_round_settings'; campaignId: string; autoResolve?: boolean; roundHours?: number }
   /** Bara GM: öppnar en combat-chatt (skapas alltid, C4). Kroken för stridsflödet. */
   | { op: 'gm_chat_combat_open'; campaignId: string; playerIds: string[]; title?: string }
   /** Bara GM: avslutar en combat-chatt (läsbar, men ingen kan skriva, C5). */
-  | { op: 'gm_chat_combat_close'; campaignId: string; channelId: string };
+  | { op: 'gm_chat_combat_close'; campaignId: string; channelId: string }
+  // Kampanjer utan admin och inbjudningslänkar (P32–P37)
+  /** Gör en medlem till GM eller tar bort GM-rollen (P34). */
+  | { op: 'gm_set_role'; campaignId: string; userId: string; role: CampaignRole }
+  /** Kampanjens inbjudningslänk (token), eller null (P35). */
+  | { op: 'gm_invite'; campaignId: string }
+  /** Ny länk; den gamla slutar gälla. */
+  | { op: 'gm_invite_reset'; campaignId: string }
+  | { op: 'gm_invite_revoke'; campaignId: string }
+  /** Tar bort en kampanj som inte startat (P37). */
+  | { op: 'gm_delete_lobby'; campaignId: string }
+  /** Vad länken leder till, innan man går med (P36). */
+  | { op: 'invite_info'; token: string }
+  | { op: 'invite_join'; token: string };
 
 export type ApiOp = ApiRequest['op'];
 
@@ -454,6 +526,7 @@ export interface ApiResponses {
   gm_assign_title: { ok: true };
   gm_lobby: GmLobbyResponse;
   gm_setup_save: GmLobbyResponse;
+  gm_map_sources: GmMapSourcesResponse;
   gm_add_player: GmLobbyResponse;
   gm_randomize_titles: GmLobbyResponse;
   gm_start_campaign: { campaignId: string; players: { playerId: string; name: string; email: string | null }[] };
@@ -477,6 +550,30 @@ export interface ApiResponses {
   chat_create: ChatCreateResponse;
   gm_chat_combat_open: { channel: ChatChannelSummary };
   gm_chat_combat_close: { ok: true };
+  gm_set_role: { ok: true };
+  gm_invite: GmInviteResponse;
+  gm_invite_reset: GmInviteResponse;
+  gm_invite_revoke: GmInviteResponse;
+  gm_delete_lobby: { ok: true };
+  invite_info: InviteInfoResponse;
+  invite_join: { campaignId: string };
+  round_tick: RoundTickResponse;
+  gm_round_settings: RoundSettings;
+}
+
+/** Kampanjens inbjudningslänk (P35). Webben bygger adressen `?invite=<token>`. */
+export interface GmInviteResponse {
+  token: string | null;
+}
+
+/** Vad en inbjudningslänk leder till (P36). */
+export interface InviteInfoResponse {
+  campaignId: string;
+  name: string;
+  /** Användaren är redan med i kampanjen. */
+  member: boolean;
+  /** Varför man inte kan gå med (startad eller full), eller null. */
+  closedReason: string | null;
 }
 
 export type ApiErrorCode =
